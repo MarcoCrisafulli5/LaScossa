@@ -76,12 +76,24 @@ export interface EsaPubblico {
   letturaIndizioMs: number;
 }
 
+export type StatoDate = "SceltaRound" | "AttesaDomanda" | "DomandaInGioco" | "RoundFinito";
+
+export interface DatePubblico {
+  stato: StatoDate;
+  anni: { etichetta: string; stato: StatoOpzione }[]; // vuoto se nessun round è aperto
+  domanda: string; // vuota finché la domanda non è in gioco
+  aperturaRoundMs: number; // ora del server: da qui gli anni compaiono uno ogni comparsaAnnoMs
+  comparsaAnnoMs: number;
+  attesaEsitoMs: number;
+}
+
 export interface VistaPubblico {
   blackout: boolean;
   riquadro: Riquadro;
   modalita: Modalita | null;
   estas: EstasPubblico | null;
   esa: EsaPubblico | null;
+  date: DatePubblico | null;
 }
 
 // ------------------------------------------------------------------ plancia
@@ -102,8 +114,6 @@ export interface EstasPlancia {
   statoDomanda: "" | "Mostrata" | "Selezionata" | "Giusta" | "Sbagliata" | "Rivelata";
   domandaConclusa: boolean;
   opzioni: { etichetta: string; stato: StatoOpzione; corretta: boolean }[];
-  concorrenteDiTurno: number;
-  numeroConcorrenti: number;
   attesaEsitoMs: number; // config: per quanto la plancia blocca "prossimo" dopo un giudizio
 }
 
@@ -120,6 +130,23 @@ export interface EsaPlancia {
   anteprima: FrasePlancia | null; // in AttesaFrase: la prossima, solo per i conduttori
   timer: TimerVista;
   letturaIndizioMs: number;
+}
+
+export interface DomandaDatePlancia {
+  testo: string;
+  annoCorretto: string;
+}
+
+export interface DatePlancia {
+  stato: StatoDate;
+  round: { nome: string; totale: number; giocate: number }[]; // nome = i 4 anni
+  roundCorrente: number;
+  anni: { etichetta: string; stato: StatoOpzione; corretta: boolean }[];
+  domanda: DomandaDatePlancia | null; // in gioco
+  anteprima: DomandaDatePlancia | null; // in AttesaDomanda: la prossima, solo per i conduttori
+  statoDomanda: "" | "Mostrata" | "Selezionata" | "Giusta" | "Sbagliata" | "Rivelata";
+  domandaConclusa: boolean;
+  attesaEsitoMs: number;
 }
 
 export interface EventoRegistrato {
@@ -151,12 +178,19 @@ export interface VistaPlancia {
   blackout: boolean;
   riquadro: Riquadro;
   numeroConcorrenti: number;
-  contenuti: { estasCategorie: number; estasOggetti: number; esaFrasi: number };
+  contenuti: {
+    estasCategorie: number;
+    estasOggetti: number;
+    esaFrasi: number;
+    dateRound: number;
+    dateDomande: number;
+  };
   modalita: (Modalita & { disponibile: boolean; giocata: boolean })[];
   modalitaAttiva: Modalita | null;
   statoModalita: string;
   estas: EstasPlancia | null;
   esa: EsaPlancia | null;
+  date: DatePlancia | null;
   ammessi: EventoAmmesso[];
   debug: {
     lunghezzaRegistro: number;

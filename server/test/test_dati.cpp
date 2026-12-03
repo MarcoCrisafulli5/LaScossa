@@ -123,3 +123,47 @@ TEST_CASE("carica_dati: cartella completa e file mancanti") {
     CHECK(std::any_of(dati.avvisi.begin(), dati.avvisi.end(),
                       [](const std::string& a) { return a.find("mod2_esa.csv") != std::string::npos; }));
 }
+
+TEST_CASE("date: round dagli anni, ordine del file, avvisi ed errori con file e riga") {
+    std::vector<std::string> avvisi;
+    const auto round = leggi_date(leggi_csv("anno1;anno2;anno3;anno4;domanda;anno_corretto\n"
+                                            "1914;1939;1945;1968;Inizio della Prima guerra mondiale;1914\n"
+                                            "1492;1789;1861;1946;Proclamazione del Regno d'Italia;1861\n"
+                                            "1914;1939;1945;1968;Fine della Seconda guerra mondiale;1945\n"
+                                            "1914;1939;1945;1968;Fine della Seconda guerra mondiale;1945\n",
+                                            "d.csv"),
+                                  "d.csv", avvisi);
+    REQUIRE(round.size() == 2);
+    CHECK(round[0].anni[3] == "1968");
+    REQUIRE(round[0].domande.size() == 3);  // righe non contigue dello stesso round
+    CHECK(round[0].domande[1].testo == "Fine della Seconda guerra mondiale");
+    CHECK(round[0].domande[1].corretta == 2);
+    CHECK(round[1].domande[0].corretta == 2);
+    REQUIRE(avvisi.size() == 1);
+    CHECK(avvisi[0].find("ripetuta") != std::string::npos);
+
+    const std::string intest = "anno1;anno2;anno3;anno4;domanda;anno_corretto\n";
+    const auto errore = [&](const std::string& righe) {
+        return leggi_date(leggi_csv(intest + righe, "d.csv"), "d.csv", avvisi);
+    };
+    CHECK_THROWS_WITH_AS(errore("1914;1939;;1968;X;1914\n"), doctest::Contains("d.csv riga 2: anno3"), ErroreDati);
+    CHECK_THROWS_WITH_AS(errore("1914;'39;1945;1968;X;1914\n"), doctest::Contains("anno2"), ErroreDati);
+    CHECK_THROWS_WITH_AS(errore("1914;1939;1914;1968;X;1914\n"), doctest::Contains("due volte"), ErroreDati);
+    CHECK_THROWS_WITH_AS(errore("1914;1939;1945;1968;;1914\n"), "d.csv riga 2: domanda vuota", ErroreDati);
+    CHECK_THROWS_WITH_AS(errore("1914;1939;1945;1968;X;1918\n"), doctest::Contains("anno_corretto"), ErroreDati);
+    CHECK_THROWS_WITH_AS(errore("1914;1939;1945;1968;X;1914\n1939;1914;1945;1968;Y;1939\n"),
+                         doctest::Contains("d.csv riga 3: gli anni sono quelli del round di riga 2"), ErroreDati);
+    CHECK(errore("-44;476;800;1492;Morte di Giulio Cesare;-44\n")[0].domande[0].corretta == 0);  // avanti Cristo
+}
+
+TEST_CASE("config: tempi di Date in millisecondi") {
+    Configurazione cfg;
+    Impostazioni imp;
+    CHECK(cfg.date.attesa_esito_ms == 2000);
+    CHECK(cfg.date.comparsa_anno_ms == 1000);
+    leggi_config(R"({"date":{"attesaEsitoMs":1500,"comparsaAnnoMs":0}})", cfg, imp);
+    CHECK(cfg.date.attesa_esito_ms == 1500);
+    CHECK(cfg.date.comparsa_anno_ms == 0);  // 0 = tutti gli anni insieme
+    CHECK_THROWS_WITH_AS(leggi_config(R"({"date":{"comparsaAnnoMs":9000}})", cfg, imp),
+                         doctest::Contains("date.comparsaAnnoMs"), ErroreDati);
+}

@@ -5,6 +5,7 @@
 // SceltaCategoria -> AttesaOggetto -> (MOSTRA_DOMANDA) OggettoInGioco -> (PROSSIMA_DOMANDA)
 // AttesaOggetto ... -> CategoriaFinita. In AttesaOggetto il pubblico vede solo la categoria,
 // così i conduttori possono soffermarsi su regole e dubbi prima di rivelare l'oggetto.
+// Niente turni (03/12): chi risponde lo decidono i conduttori, PASSA_TURNO è rifiutato.
 #pragma once
 
 #include <optional>
@@ -13,7 +14,6 @@
 
 #include "lascossa/ciclo_domanda.hpp"
 #include "lascossa/modalita.hpp"
-#include "lascossa/turni.hpp"
 
 namespace lascossa {
 
@@ -34,7 +34,7 @@ public:
     static constexpr int kEstas = 0;
     static constexpr int kNonEstas = 1;
 
-    Estas(std::vector<CategoriaEstas> categorie, int numero_concorrenti);
+    explicit Estas(std::vector<CategoriaEstas> categorie);
 
     IdModalita id() const override { return IdModalita::Estas; }
     Esito gestisci(const Evento& e, Traccia* t) override;
@@ -47,8 +47,6 @@ public:
     // In AttesaOggetto: l'oggetto che MOSTRA_DOMANDA porterà in gioco (anteprima per la plancia).
     const OggettoEstas* prossimo_oggetto() const;
     const CicloDomanda* domanda() const { return domanda_ ? &*domanda_ : nullptr; }
-    int concorrente_di_turno() const { return turni_.corrente(); }
-    int numero_concorrenti() const { return turni_.numero(); }
     const std::vector<CategoriaEstas>& categorie() const { return categorie_; }
     // Oggetti della categoria già portati in gioco (compreso quello corrente).
     std::size_t giocati(int cat) const {
@@ -71,7 +69,6 @@ private:
 
     std::vector<CategoriaEstas> categorie_;
     std::vector<std::size_t> prossimo_;  // per categoria: indice del prossimo oggetto non ancora giocato
-    Turni turni_;
     Stato stato_ = Stato::SceltaCategoria;
     int categoria_ = -1;
     std::size_t oggetto_ = 0;

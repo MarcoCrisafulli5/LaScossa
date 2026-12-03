@@ -24,12 +24,17 @@ paths:
 
 - Un'azione = un pulsante grande e ben etichettato. Nessuna finestra di conferma durante il gioco:
   gli errori si correggono con "Annulla ultima azione".
-- Pulsanti "segna" (conferma, passa turno) separati da quelli "mostra" (rivela, prossimo).
+- Pulsanti "segna" (conferma) separati da quelli "mostra" (rivela, prossimo).
 - I rifiuti del server compaiono come messaggio temporaneo con il motivo.
 
 ## Pubblico
 
 - Palco 16:9 centrato; tutte le misure in unità `cqw`/`cqh` del palco, così scala su ogni proiettore.
 - Testi grandi e ad alto contrasto. Mai messaggi di errore o di connessione davanti alla sala.
+- **La domanda di ogni modalità** (oggetto di Estas, domanda di Date, …) va nel riquadro comune
+  `.riquadro-domanda` (chiaro, bordo giallo; colori `--domanda-*`), deciso il 03/12: è l'elemento su cui
+  deve cadere l'occhio. Le risposte restano scure sotto.
+- Il riquadro punteggio sta in alto a destra (fino a ~77cqw da sinistra e ~26cqh dall'alto): titoli e
+  domande non entrano in quella zona.
 - Colori, logo e font solo come variabili CSS in `stile.css` (grafica segnaposto, sostituibile).
   Non riprodurre marchi o grafiche de L'Eredità.

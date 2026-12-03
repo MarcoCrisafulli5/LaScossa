@@ -8,6 +8,7 @@
 #include <string_view>
 #include <vector>
 
+#include "lascossa/date.hpp"
 #include "lascossa/esa.hpp"
 #include "lascossa/esito.hpp"
 #include "lascossa/estas.hpp"
@@ -28,15 +29,24 @@ struct ConfigEsa {
     int timer_risposta_ms = 30000;  // conto alla rovescia dopo il terzo indizio
 };
 
+// Parametri della modalità 3 (config.json: date.attesaEsitoMs, date.comparsaAnnoMs). Solo presentazione:
+// la macchina a stati non li usa, viaggiano nelle viste.
+struct ConfigDate {
+    int attesa_esito_ms = 2000;   // suspense come in Estas (RC-06)
+    int comparsa_anno_ms = 1000;  // all'apertura del round gli anni compaiono uno ogni comparsa_anno_ms
+};
+
 struct Configurazione {
     int numero_concorrenti = 4;
     ConfigEstas estas;
     ConfigEsa esa;
+    ConfigDate date;
 };
 
 struct Contenuti {
     std::vector<CategoriaEstas> estas;
     std::vector<FraseEsa> esa;
+    std::vector<RoundDate> date;
     // le altre modalità si aggiungeranno qui
 };
 

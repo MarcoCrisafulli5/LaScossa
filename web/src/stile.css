@@ -16,6 +16,11 @@
   --sbagliata: #e5383b;
   --soluzione: #1fbf5b;
 
+  /* riquadro della domanda sul pubblico (03/12): chiaro sullo sfondo scuro, l'occhio cade lì */
+  --domanda-sfondo: #f2f3fa;
+  --domanda-testo: #0d1021;
+  --domanda-bordo: #ffd23f;
+
   /* timer di gioco (RC-05) */
   --timer: #ffd23f;
   --timer-finale: #e5383b;     /* ultimi 5 secondi */
@@ -105,7 +110,7 @@ input, textarea {
 .griglia-modalita small { font-weight: 400; color: var(--testo-tenue); }
 .lista-avvisi { margin: 0.5rem 0 0; padding-left: 1.2em; color: var(--selezione); font-size: 0.9em; }
 
-.estas { display: grid; grid-template-columns: 280px 1fr; gap: 1rem; }
+.estas, .date { display: grid; grid-template-columns: 280px 1fr; gap: 1rem; }
 .categorie { display: grid; gap: 0.5rem; }
 .categorie button { text-align: left; display: flex; justify-content: space-between; gap: 0.5em; }
 .oggetto { font-size: 2.6em; font-weight: 800; margin: 0.2em 0; }
@@ -116,9 +121,12 @@ input, textarea {
 .opzioni-plancia button { font-size: 1.5em; padding: 1em; position: relative; }
 .opzioni-plancia .corretta-segno { position: absolute; top: 0.3em; right: 0.5em; font-size: 0.55em; font-weight: 700; color: var(--giusta); }
 .opzioni-plancia .opzione.giusta .corretta-segno { color: #fff; }
+.anni-plancia { grid-template-columns: repeat(4, 1fr); }
+.anno-plancia { background: var(--superficie-2); border: 2px solid var(--bordo); font-size: 1.5em; font-weight: 700; padding: 0.6em; text-align: center; position: relative; border-radius: var(--raggio); }
+.anno-plancia .corretta-segno { position: absolute; top: 0.3em; right: 0.5em; font-size: 0.55em; font-weight: 700; color: var(--giusta); }
+.domanda-plancia { font-size: 2em; font-weight: 800; margin: 0.2em 0; }
 .gruppi { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
 .gruppi > div { background: var(--superficie-2); border-radius: var(--raggio); padding: 0.7rem 0.9rem; }
-.turno { font-size: 1.1em; }
 
 .riquadro-plancia textarea { width: 100%; min-height: 5em; resize: vertical; }
 .riquadro-plancia .anteprima { margin-top: 0.5rem; font-size: 0.85em; }
@@ -147,7 +155,8 @@ input, textarea {
 .palco.nero { background: #000; }
 .logo { font-size: 11cqw; font-weight: 900; color: var(--accento); letter-spacing: 0.04em; text-shadow: 0 0 4cqw rgba(255, 210, 63, 0.35); grid-row: 1 / -1; }
 .palco.nero .logo { font-size: 4cqw; opacity: 0.25; }
-.categoria-pubblico { font-size: 3.6cqw; font-weight: 700; color: var(--accento); text-transform: uppercase; letter-spacing: 0.05em; }
+/* Titolo in alto: resta nella metà centrale (25–75cqw) e va a capo, così non finisce sotto il riquadro punteggio. */
+.categoria-pubblico { max-width: 50cqw; font-size: 3.6cqw; line-height: 1.15; font-weight: 700; color: var(--accento); text-transform: uppercase; letter-spacing: 0.05em; text-wrap: balance; }
 .categoria-sola {
   grid-row: 1 / -1;
   font-size: 7cqw;
@@ -159,7 +168,18 @@ input, textarea {
   padding: 0 6cqw;
   text-wrap: balance;
 }
-.oggetto-pubblico { font-size: 7.5cqw; font-weight: 900; line-height: 1.1; padding: 0 4cqw; }
+/* La domanda di ogni modalità (oggetto di Estas, domanda di Date, …) sta in questo riquadro. */
+.riquadro-domanda {
+  max-width: 84cqw;
+  padding: 1.8cqw 4cqw;
+  color: var(--domanda-testo);
+  background: var(--domanda-sfondo);
+  border: 0.5cqw solid var(--domanda-bordo);
+  border-radius: 2cqw;
+  box-shadow: 0 0 3cqw rgba(0, 0, 0, 0.45);
+  text-wrap: balance;
+}
+.oggetto-pubblico { font-size: 6.5cqw; font-weight: 900; line-height: 1.1; }
 .opzioni-pubblico { display: grid; grid-template-columns: 1fr 1fr; gap: 4cqw; width: 80%; }
 /* :where() azzera la specificità di .opzione: così gli stati (.opzione.selezionata/.giusta/.sbagliata,
    più sopra) vincono su sfondo e bordo. Senza, questa regola veniva dopo e li copriva sul proiettore. */
@@ -173,13 +193,44 @@ input, textarea {
   transition: background 0.25s, border-color 0.25s;
 }
 .opzioni-pubblico .opzione.soluzione { border: 0.6cqw dashed var(--soluzione); }
+/* Date: titolo, domanda alta sul palco, anni 2 × 2 nello spazio che resta. La domanda parte sempre
+   da 27cqh, sotto il riquadro punteggio, e una domanda lunga cresce verso il basso. Gli anni stanno
+   ancorati in basso: non si spostano quando la domanda compare. */
+.date-pubblico {
+  grid-row: 1 / -1;
+  align-self: stretch;
+  justify-self: stretch;
+  display: grid;
+  grid-template-rows: 18cqh 9cqh auto 1fr;
+  justify-items: center;
+}
+.date-pubblico > .categoria-pubblico { grid-row: 1; align-self: center; }
+.date-pubblico > .domanda-pubblico { grid-row: 3; }
+.date-pubblico > .anni-pubblico { grid-row: 4; align-self: end; margin: 2cqh 0 5cqh; }
+.domanda-pubblico { font-size: 3.8cqw; font-weight: 900; line-height: 1.15; }
+.anni-pubblico { display: grid; grid-template-columns: 1fr 1fr; gap: 2cqw 4cqw; width: 56cqw; }
+/* :where() come in .opzioni-pubblico: gli stati (.opzione.giusta, …) devono vincere su sfondo e bordo. */
+.anni-pubblico :where(.opzione) {
+  font-size: 4.6cqw;
+  font-weight: 900;
+  padding: 0.6cqw 1cqw;
+  border-radius: 2cqw;
+  border: 0.5cqw solid var(--bordo);
+  background: var(--superficie-2);
+  transition: background 0.25s, border-color 0.25s, opacity 0.4s;
+}
+.anni-pubblico .opzione.soluzione { border: 0.6cqw dashed var(--soluzione); }
+.anni-pubblico .opzione.nascosto { opacity: 0; }
+/* Riquadro punteggio in alto a destra (03/12): in basso copriva le opzioni. Largo al massimo 22cqw,
+   fuori dalla fascia centrale del titolo. */
 .riquadro-pubblico {
   position: absolute;
-  right: 3cqw;
-  bottom: 3cqw;
-  max-width: 45cqw;
-  padding: 1.5cqw 2.5cqw;
-  font-size: 2.4cqw;
+  right: 2cqw;
+  top: 2cqw;
+  max-width: 22cqw;
+  padding: 1.2cqw 1.8cqw;
+  font-size: 2cqw;
+  line-height: 1.2;
   font-weight: 700;
   white-space: pre-line;
   text-align: left;

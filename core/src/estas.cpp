@@ -13,8 +13,8 @@ Esito non_ammesso(TipoEvento ev, Estas::Stato s) {
 }
 }  // namespace
 
-Estas::Estas(std::vector<CategoriaEstas> categorie, int numero_concorrenti)
-    : categorie_(std::move(categorie)), prossimo_(categorie_.size(), 0), turni_(numero_concorrenti) {}
+Estas::Estas(std::vector<CategoriaEstas> categorie)
+    : categorie_(std::move(categorie)), prossimo_(categorie_.size(), 0) {}
 
 std::string_view Estas::nome(Stato s) {
     switch (s) {
@@ -124,10 +124,6 @@ Esito Estas::su_attesa_oggetto(const Evento& e, Traccia* t) {
                 return Esito::rifiuto("categoria già scelta");
             }
             return apri_categoria(e.arg, e.tipo, t);
-        case TipoEvento::PassaTurno:
-            turni_.passa();
-            traccia(t, kMacchina, nome(stato_), e.tipo, nome(stato_));
-            return Esito::ok();
         case TipoEvento::AvviaSerata:
         case TipoEvento::ScegliModalita:
         case TipoEvento::FineModalita:
@@ -139,6 +135,7 @@ Esito Estas::su_attesa_oggetto(const Evento& e, Traccia* t) {
         case TipoEvento::ProssimaDomanda:
         case TipoEvento::Seleziona:
         case TipoEvento::Conferma:
+        case TipoEvento::PassaTurno:
         case TipoEvento::MostraRiquadro:
         case TipoEvento::NascondiRiquadro:
         case TipoEvento::AggiornaRiquadro:
@@ -155,19 +152,8 @@ Esito Estas::su_attesa_oggetto(const Evento& e, Traccia* t) {
 Esito Estas::su_oggetto_in_gioco(const Evento& e, Traccia* t) {
     switch (e.tipo) {
         case TipoEvento::Seleziona:
+        case TipoEvento::Conferma:
         case TipoEvento::Rivela: return domanda_->gestisci(e, t);
-        case TipoEvento::Conferma: {
-            Esito r = domanda_->gestisci(e, t);
-            // Ipotesi da confermare: dopo una risposta sbagliata il turno passa al concorrente successivo.
-            if (r && domanda_->stato() == CicloDomanda::Stato::Sbagliata) {
-                turni_.passa();
-            }
-            return r;
-        }
-        case TipoEvento::PassaTurno:
-            turni_.passa();
-            traccia(t, kMacchina, nome(stato_), e.tipo, nome(stato_));
-            return Esito::ok();
         case TipoEvento::ProssimaDomanda:
             // Prima del prossimo oggetto il pubblico torna a vedere solo la categoria.
             if (!domanda_->conclusa()) {
@@ -191,6 +177,7 @@ Esito Estas::su_oggetto_in_gioco(const Evento& e, Traccia* t) {
         case TipoEvento::BlackoutOn:
         case TipoEvento::BlackoutOff:
         case TipoEvento::MostraDomanda:
+        case TipoEvento::PassaTurno:
         case TipoEvento::MostraRiquadro:
         case TipoEvento::NascondiRiquadro:
         case TipoEvento::AggiornaRiquadro:

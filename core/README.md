@@ -23,6 +23,7 @@ evento senza gestirlo in ogni `switch` blocca la build.
 | `core/include/lascossa/ciclo_domanda.hpp` | Ciclo comune di una domanda a scelta |
 | `core/include/lascossa/estas.hpp` | Modalità 1, Estas o non Estas |
 | `core/include/lascossa/esa.hpp` | Modalità 2, ESA |
+| `core/include/lascossa/date.hpp` | Modalità 3, Date |
 | `core/include/lascossa/timer.hpp` | `TimerGioco`: timer di gioco senza orologio (l'ora arriva dagli eventi) |
 | `core/include/lascossa/serata.hpp` | Macchina della serata, contiene la modalità attiva |
 | `core/include/lascossa/partita.hpp` | Punto d'ingresso: registro eventi, annulla, replay |
@@ -47,6 +48,7 @@ In `AttesaOggetto` il pubblico vede solo la categoria, così i conduttori posson
 la plancia vede già l'oggetto in arrivo (`prossimo_oggetto()`). L'oggetto si consuma solo con `MOSTRA_DOMANDA`:
 cambiare categoria durante l'attesa non lo brucia.
 Cambio categoria possibile a ogni oggetto, solo a esito dato o in attesa; una categoria ripresa continua dall'oggetto successivo.
+Niente turni (03/12): chi risponde lo decidono i conduttori, `PASSA_TURNO` è rifiutato.
 
 **ESA**: `AttesaFrase` → (`MOSTRA_DOMANDA`) `InGioco` → `Indovinata` (`CONFERMA_GIUSTA`) / `Rivelata` (`RIVELA`) /
 `Scaduta` (`TIMER_SCADUTO`) → (`PROSSIMA_DOMANDA`) `AttesaFrase` … → `Finita`.
@@ -54,6 +56,13 @@ Cambio categoria possibile a ogni oggetto, solo a esito dato o in attesa; una ca
 `timer_risposta_ms`. Indizi e conto alla rovescia usano lo stesso timer, così la pausa generale ferma entrambi.
 `CONFERMA_SBAGLIATA` è rifiutato (si riprova finché c'è tempo); da `Scaduta` il conduttore può ancora dare la
 risposta per giusta, se è arrivata allo scadere. Niente turni.
+
+**Date**: `SceltaRound` → (`SCEGLI_CATEGORIA`) `AttesaDomanda` → (`MOSTRA_DOMANDA`) `DomandaInGioco` →
+(`PROSSIMA_DOMANDA`, solo a domanda conclusa) `AttesaDomanda` … → `RoundFinito`.
+Un round sono 4 anni e N domande; la domanda è un `CicloDomanda` con `riprova_dopo_errore`: l'anno sbagliato
+resta rosso e non si sceglie più, e la domanda resta aperta finché è giusta o rivelata. Gli anni tornano neutri a
+ogni domanda. `apertura_round_ms()` (ora dell'evento che ha aperto il round) serve al browser per far comparire
+gli anni uno alla volta. Niente turni (`PASSA_TURNO` rifiutato). Un round ripreso continua dalla domanda successiva.
 
 **Timer di gioco** (`TimerGioco`): `Spento` → `Corre` ⇄ `InPausa` → `Fermo` (esito prima della scadenza) o
 `Scaduto` (`TIMER_SCADUTO`). La modalità lo espone con `prossima_scadenza()`, `pausa_timer()`, `riprendi_timer()`;
@@ -73,7 +82,7 @@ Il server non invia lo stato interno, ma due proiezioni calcolate da `viste.hpp`
 - **`VistaPubblico`**: categoria, oggetto, stato grafico delle opzioni (`neutra`, `selezionata`, `giusta`,
   `sbagliata`, `soluzione`), blackout, riquadro. Le sue struct non hanno campi per la soluzione: la
   soluzione arriva al pubblico solo come stato di un'opzione già giudicata o rivelata.
-- **`VistaPlancia`**: tutto, comprese soluzione, categorie con oggetti giocati, turno, modalità
+- **`VistaPlancia`**: tutto, comprese soluzione, categorie con oggetti giocati, modalità
   disponibili, ultimi eventi, rifiutati e transizioni per il debug.
 - **`eventi_ammessi()`**: prova ogni evento (con gli argomenti possibili) su una **copia** della
   serata (`Serata(const Serata&)` clona la modalità con `Modalita::clona()`). La plancia abilita
@@ -85,7 +94,6 @@ elencano tutti i valori degli enum (un test verifica che siano completi).
 
 ## Ipotesi da confermare
 
-- Estas: dopo una risposta sbagliata il turno passa al concorrente successivo; dopo una giusta resta.
 - Estas: opzione 0 = Estas, 1 = Non Estas.
 - Le macchine non leggono l'orologio: l'ora arriva dentro l'evento.
 

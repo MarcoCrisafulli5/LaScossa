@@ -256,3 +256,44 @@ TEST_CASE("ESA: ripresa dopo un crash con un timer che correva -> pausa generale
     CHECK(r2.partita().serata().in_pausa());
     CHECK(r2.partita().registro().size() == r.partita().registro().size());
 }
+
+TEST_CASE("Date: il pubblico vede gli anni e la domanda, mai l'anno giusto prima del giudizio") {
+    test::CartellaTemporanea d;
+    prepara(d, R"({"concorrenti":{"numero":3},"date":{"comparsaAnnoMs":700}})");
+    d.scrivi("contenuti/mod3_date.csv",
+             "anno1;anno2;anno3;anno4;domanda;anno_corretto\n"
+             "1914;1939;1945;1968;Inizio della Prima guerra mondiale;1914\n"
+             "1914;1939;1945;1968;Sbarco sulla Luna;1969\n");
+    // anno_corretto fuori dal round: i dati non si caricano
+    CHECK_THROWS_AS(Regia(d.percorso(), true), ErroreDati);
+    d.scrivi("contenuti/mod3_date.csv",
+             "anno1;anno2;anno3;anno4;domanda;anno_corretto\n"
+             "1914;1939;1945;1968;Inizio della Prima guerra mondiale;1914\n"
+             "1914;1939;1945;1969;Primo uomo sulla Luna;1969\n");
+    Sala s(d, true);
+    s.invia("AVVIA_SERATA");
+    s.invia("SCEGLI_MODALITA", static_cast<int>(IdModalita::Date));
+    auto out = s.regia.messaggio(kPlancia, evento("r", "SCEGLI_CATEGORIA", 0), 4000);
+    const json vp = per(out, kPlancia).back()["vista"]["date"];
+    CHECK(vp["round"][0]["nome"] == "1914 · 1939 · 1945 · 1968");
+    CHECK(vp["anteprima"]["annoCorretto"] == "1914");
+    const json pub = per(out, kPubblico).back()["vista"]["date"];
+    CHECK(pub["stato"] == "AttesaDomanda");
+    CHECK(pub["anni"].size() == 4);
+    CHECK(pub["aperturaRoundMs"] == 4000);
+    CHECK(pub["comparsaAnnoMs"] == 700);
+    CHECK(pub["domanda"] == "");
+    CHECK(per(out, kPubblico).back().dump().find("Prima guerra") == std::string::npos);
+
+    out = s.invia("MOSTRA_DOMANDA");
+    std::string pubblico = per(out, kPubblico).back().dump();
+    CHECK(pubblico.find("Prima guerra") != std::string::npos);
+    CHECK(pubblico.find("corrett") == std::string::npos);
+    CHECK(pubblico.find("soluzione") == std::string::npos);
+    CHECK(pubblico.find("giusta") == std::string::npos);
+    CHECK(pubblico.find("Luna") == std::string::npos);  // domande future
+
+    s.invia("SELEZIONA", 0);
+    out = s.invia("CONFERMA");
+    CHECK(per(out, kPubblico).back()["vista"]["date"]["anni"][0]["stato"] == "giusta");
+}

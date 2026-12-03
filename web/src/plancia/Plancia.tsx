@@ -4,6 +4,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { useConnessione, type StatoConnessione } from "../connessione";
 import { ammesso, type NomeEvento, type VistaPlancia } from "../protocollo";
+import { DatePlancia } from "./DatePlancia";
 import { EsaPlancia } from "./EsaPlancia";
 import { EstasPlancia } from "./EstasPlancia";
 
@@ -133,6 +134,13 @@ function Lobby({ v, invia }: { v: VistaPlancia; invia: Invia }) {
         Estas o non Estas: <b>{v.contenuti.estasCategorie}</b> categorie, <b>{v.contenuti.estasOggetti}</b> oggetti{" "}
         <span className="tenue">(da contenuti/mod1_estas.csv)</span>
       </p>
+      <p>
+        ESA: <b>{v.contenuti.esaFrasi}</b> frasi <span className="tenue">(da contenuti/mod2_esa.csv)</span>
+      </p>
+      <p>
+        Date: <b>{v.contenuti.dateRound}</b> round, <b>{v.contenuti.dateDomande}</b> domande{" "}
+        <span className="tenue">(da contenuti/mod3_date.csv)</span>
+      </p>
       <Avvisi avvisi={v.server.avvisi} />
       <div className="azioni" style={{ marginTop: "1rem" }}>
         <Pulsante v={v} invia={invia} evento="AVVIA_SERATA" className="primario">
@@ -180,6 +188,8 @@ function InGioco({ v, invia }: { v: VistaPlancia; invia: Invia }) {
         <EstasPlancia v={v} e={v.estas} invia={invia} />
       ) : v.esa ? (
         <EsaPlancia v={v} e={v.esa} invia={invia} />
+      ) : v.date ? (
+        <DatePlancia v={v} d={v.date} invia={invia} />
       ) : (
         <p className="tenue">Modalità senza plancia.</p>
       )}

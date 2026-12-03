@@ -26,7 +26,8 @@ Segui i passi nell'ordine. Estas (`core/src/estas.cpp`) è il modello da imitare
    - `gestisci()` con uno `switch` sullo stato; un gestore `su_<stato>()` per stato con `switch` su
      **tutti** i `TipoEvento`, senza `default`.
    - Riusa `CicloDomanda` per le domande a scelta (con `riprova_dopo_errore` se l'errore non chiude
-     la domanda, come in Date) e `Turni` per il turno.
+     la domanda, come in Date). Estas, ESA e Date non gestiscono turni (li decidono i conduttori):
+     se una modalità ne ha bisogno, chiedi prima all'utente.
    - `clona()` = `std::make_unique<Classe>(*this)`: la classe deve restare copiabile.
    - Getter di sola lettura per tutto ciò che le viste devono mostrare.
 2. Se servono eventi nuovi: aggiungili a `TipoEvento` **e** a `kTuttiGliEventi` in `eventi.hpp`, e
@@ -54,7 +55,9 @@ Segui i passi nell'ordine. Estas (`core/src/estas.cpp`) è il modello da imitare
 
 1. `protocollo.ts`: tipi `XxxPlancia` / `XxxPubblico` identici al JSON.
 2. `plancia/XxxPlancia.tsx`: pulsanti abilitati solo con `ammesso(...)`; "segna" separato da "mostra".
-3. `pubblico/Pubblico.tsx`: ramo per la modalità; misure in `cqw`, colori da variabili CSS.
+3. `pubblico/Pubblico.tsx`: ramo per la modalità; misure in `cqw`, colori da variabili CSS. La domanda
+   va nel riquadro comune `.riquadro-domanda`; niente testo nella zona del riquadro punteggio (in alto a
+   destra). Verifica visiva con Chrome headless, anche con una domanda lunga e il punteggio visibile.
 4. `plancia/Plancia.tsx` → `InGioco`: mostra il componente nuovo.
 
 ## 4. Chiusura

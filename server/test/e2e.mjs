@@ -55,7 +55,7 @@ verifica(pubblico.vista?.modalita === null, "pubblico: schermata di attesa");
 
 let r = await invia(plancia, "AVVIA_SERATA");
 verifica(r.tipo === "ack" && r.ms < 500, `AVVIA_SERATA ack in ${r.ms.toFixed(1)} ms (requisito RC-01: < 500 ms)`);
-r = await invia(plancia, "SCEGLI_MODALITA", 2);  // Date: non ancora implementata
+r = await invia(plancia, "SCEGLI_MODALITA", 3);  // La Scossa: non ancora implementata
 verifica(r.tipo === "reject", `modalità non implementata rifiutata: "${r.motivo}"`);
 await invia(plancia, "SCEGLI_MODALITA", 0);
 const cat = plancia.vista.estas.categorie.length - 1;
@@ -76,6 +76,7 @@ verifica(!JSON.stringify(pubblico.ricevuti).match(/appartiene|corretta/), "pubbl
 verifica(Number.isInteger(pubblico.vista.estas.attesaEsitoMs) &&
          pubblico.vista.estas.attesaEsitoMs === plancia.vista.estas.attesaEsitoMs,
   `attesa dell'esito da config uguale su plancia e pubblico (${pubblico.vista.estas.attesaEsitoMs} ms)`);
+verifica((await invia(plancia, "PASSA_TURNO")).tipo === "reject", "Estas: il turno lo gestiscono i conduttori");
 
 await invia(plancia, "SELEZIONA", sbagliata);
 verifica(pubblico.vista.estas.opzioni[sbagliata].stato === "selezionata", "selezione in giallo");
@@ -130,6 +131,37 @@ await invia(plancia, "RIPRENDI_GENERALE");
 await invia(plancia, "RIVELA");
 verifica(pubblico.vista.esa.frase === soluzioneEsa && pubblico.vista.esa.timer.stato === "fermo",
   "ESA: rivela mostra la frase e ferma il timer");
+
+// --- Date: anni del round, l'anno sbagliato resta rosso, si va avanti solo con quello giusto
+await invia(plancia, "FINE_MODALITA");
+r = await invia(plancia, "SCEGLI_MODALITA", 2);
+verifica(r.tipo === "ack" && pubblico.vista.date?.stato === "SceltaRound", "Date: si sceglie il round");
+r = await invia(plancia, "SCEGLI_CATEGORIA", 0);
+const oraRound = pubblico.ricevuti.at(-1).oraServer;
+const anteprimaDate = plancia.vista.date.anteprima;
+verifica(pubblico.vista.date.anni.length === 4 && pubblico.vista.date.domanda === "" &&
+         Math.abs(pubblico.vista.date.aperturaRoundMs - oraRound) < 1000,
+  "Date: in attesa il pubblico vede i 4 anni (compaiono dall'apertura del round), senza domanda");
+verifica(!JSON.stringify(pubblico.ricevuti).includes(anteprimaDate.testo), "Date: la domanda in arrivo resta in plancia");
+await invia(plancia, "MOSTRA_DOMANDA");
+const giustoDate = plancia.vista.date.anni.findIndex((a) => a.corretta);
+const sbagliatoDate = (giustoDate + 1) % 4;
+verifica(pubblico.vista.date.domanda === anteprimaDate.testo && !JSON.stringify(pubblico.vista.date).match(/corrett/),
+  "Date: domanda al pubblico, senza l'anno giusto");
+await invia(plancia, "SELEZIONA", sbagliatoDate);
+await invia(plancia, "CONFERMA");
+verifica(pubblico.vista.date.anni[sbagliatoDate].stato === "sbagliata", "Date: anno sbagliato in rosso");
+r = await invia(plancia, "PROSSIMA_DOMANDA");
+verifica(r.tipo === "reject", `Date: niente domanda nuova prima della risposta giusta: "${r.motivo}"`);
+r = await invia(plancia, "PASSA_TURNO");
+verifica(r.tipo === "reject", "Date: il turno lo gestiscono i conduttori");
+await invia(plancia, "SELEZIONA", giustoDate);
+await invia(plancia, "CONFERMA");
+verifica(pubblico.vista.date.anni[giustoDate].stato === "giusta" &&
+         pubblico.vista.date.anni[sbagliatoDate].stato === "sbagliata", "Date: giusto in verde, il rosso resta");
+r = await invia(plancia, "PROSSIMA_DOMANDA");
+verifica(r.tipo === "ack" && pubblico.vista.date.anni.every((a) => a.stato === "neutra"),
+  "Date: domanda successiva con gli anni di nuovo neutri");
 
 plancia.ws.send(JSON.stringify({ tipo: "ping" }));
 await attendi(100);

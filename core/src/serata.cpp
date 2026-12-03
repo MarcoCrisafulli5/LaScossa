@@ -29,8 +29,8 @@ Serata::Serata(const Serata& altra)
 bool Serata::disponibile(IdModalita m) {
     switch (m) {
         case IdModalita::Estas:
-        case IdModalita::Esa: return true;
-        case IdModalita::Date:
+        case IdModalita::Esa:
+        case IdModalita::Date: return true;
         case IdModalita::LaScossa:
         case IdModalita::Triello:
         case IdModalita::Centos:
@@ -61,10 +61,10 @@ std::unique_ptr<Modalita> Serata::crea_modalita(int id) const {
     }
     switch (static_cast<IdModalita>(id)) {
         case IdModalita::Estas:
-            return std::make_unique<Estas>(contenuti_.estas, cfg_.numero_concorrenti);
+            return std::make_unique<Estas>(contenuti_.estas);
         case IdModalita::Esa:
             return std::make_unique<Esa>(contenuti_.esa, cfg_.esa.lettura_indizio_ms, cfg_.esa.timer_risposta_ms);
-        case IdModalita::Date:
+        case IdModalita::Date: return std::make_unique<Date>(contenuti_.date);
         case IdModalita::LaScossa:
         case IdModalita::Triello:
         case IdModalita::Centos:

@@ -1,5 +1,6 @@
 // Modalità 1 in plancia: categorie, oggetto con soluzione, risposta del concorrente,
 // pulsanti "segna" (conferma) separati da quelli "mostra" (rivela, prossimo oggetto).
+// Niente turni: chi risponde lo decidono i conduttori.
 
 import { useAttesaEsito } from "../attesaEsito";
 import { ammesso, type EstasPlancia as Estas, type VistaPlancia } from "../protocollo";
@@ -59,13 +60,7 @@ export function EstasPlancia({ v, e, invia }: { v: VistaPlancia; e: Estas; invia
               <button className="primario" disabled={!ammesso(v, "MOSTRA_DOMANDA")} onClick={() => invia("MOSTRA_DOMANDA")}>
                 Mostra oggetto
               </button>
-              <button disabled={!ammesso(v, "PASSA_TURNO")} onClick={() => invia("PASSA_TURNO")}>
-                Passa turno
-              </button>
             </div>
-            <p className="turno">
-              Di turno: concorrente <b>{e.concorrenteDiTurno + 1}</b> di {e.numeroConcorrenti}
-            </p>
           </>
         )}
         {e.oggetto !== null && (
@@ -99,13 +94,7 @@ export function EstasPlancia({ v, e, invia }: { v: VistaPlancia; e: Estas; invia
                   <button className="primario" disabled={!ammesso(v, "CONFERMA")} onClick={() => invia("CONFERMA")}>
                     Conferma risposta
                   </button>
-                  <button disabled={!ammesso(v, "PASSA_TURNO")} onClick={() => invia("PASSA_TURNO")}>
-                    Passa turno
-                  </button>
                 </div>
-                <p className="turno">
-                  Di turno: concorrente <b>{e.concorrenteDiTurno + 1}</b> di {e.numeroConcorrenti}
-                </p>
               </div>
               <div>
                 <h3 style={{ marginTop: 0 }}>Mostra</h3>

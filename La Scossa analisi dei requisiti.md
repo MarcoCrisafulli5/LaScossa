@@ -87,7 +87,7 @@ Due tipi di timer (deciso il 27/11). Timer di gioco: gestiti dalla regia nel ser
 | RC-09 | Contenuti caricati da file (domande, categorie, date, parole, foto), modificabili senza toccare il codice | Must |
 | RC-10 | Scorciatoie da tastiera per le azioni più frequenti. non necessario ma potrebbe tornare utile. | Should |
 | RC-11 | Effetti sonori (giusto, sbagliato, scossa, timer scaduto) attivabili dalla plancia | Could |
-| RC-12 | Punteggio o montepremi: lo tengono i conduttori. L'app offre un riquadro a comparsa, compilato in plancia, che si mostra e si nasconde sullo schermo pubblico a comando | Da definire |
+| RC-12 | Punteggio o montepremi: lo tengono i conduttori. L'app offre un riquadro a comparsa, compilato in plancia, che si mostra e si nasconde sullo schermo pubblico a comando, in alto a destra (deciso il 03/12) | Da definire |
 | RC-13 | Segnare le domande già usate, per non riproporle nella stessa serata | MUST |
 | RC-14 | Riprendere la partita dopo un ricaricamento accidentale della pagina | MUST |
 
@@ -99,7 +99,7 @@ Un file CSV per modalità, una riga per domanda o oggetto, separatore punto e vi
 | --- | --- |
 | mod1\_estas.csv | categoria; oggetto; appartiene (si/no) |
 | mod2\_esa.csv | indizio1; indizio2; indizio3; soluzione |
-| mod3\_date.csv | round; anno1; anno2; anno3; anno4; domanda; anno\_corretto (una riga per domanda, stessi 4 anni ripetuti nelle righe dello stesso round) |
+| mod3\_date.csv | anno1; anno2; anno3; anno4; domanda; anno\_corretto (una riga per domanda; le righe con gli stessi 4 anni, nello stesso ordine, formano un round: il nome del round sono i suoi anni. Deciso il 03/12, prima c'era una colonna round) |
 | mod4\_lascossa.csv | round; domanda; alt1 … alt9; sbagliata (1-9) |
 | mod5\_triello.csv | materia; domanda; a; b; c; d; corretta (a-d); valore (punti o SCOSSA) |
 | mod6\_centos.csv | domanda; risposta |
@@ -122,9 +122,9 @@ Per ogni modalità: cosa mostra lo schermo pubblico, cosa offre la plancia e cos
 
 | Modalità | Schermo pubblico | Plancia conduttori | Da chiarire |
 | --- | --- | --- | --- |
-| 1. Estas o non Estas | Categoria in alto, oggetto corrente; due pulsanti (Estas / Non Estas) che si illuminano sulla risposta data. Prima di ogni oggetto compare solo la categoria, grande, per soffermarsi su regole e dubbi senza la domanda a schermo (deciso il 25/11) | Elenco categorie (più di 10 oggetti ciascuna) con la soluzione accanto a ogni oggetto; cambio categoria a ogni domanda; segna giusto o sbagliato; mentre il pubblico vede solo la categoria, anteprima dell'oggetto in arrivo con la soluzione e pulsante "Mostra oggetto" | Risolto: segue la regola giallo → verde/rosso di RC-06. Quanti oggetti per concorrente? |
+| 1. Estas o non Estas | Categoria in alto, oggetto corrente; due pulsanti (Estas / Non Estas) che si illuminano sulla risposta data. Prima di ogni oggetto compare solo la categoria, grande, per soffermarsi su regole e dubbi senza la domanda a schermo (deciso il 25/11) | Elenco categorie (più di 10 oggetti ciascuna) con la soluzione accanto a ogni oggetto; cambio categoria a ogni domanda; segna giusto o sbagliato; mentre il pubblico vede solo la categoria, anteprima dell'oggetto in arrivo con la soluzione e pulsante "Mostra oggetto" | Risolto: segue la regola giallo → verde/rosso di RC-06. Turni non gestiti dall'app: chi risponde lo decidono i conduttori (deciso il 03/12). Quanti oggetti per concorrente? |
 | 2. ESA | Indizi che compaiono in sequenza, poi timer; frase corretta rivelata | Frase soluzione sempre visibile; avvio sequenza indizi; pulsante "Rivela" in qualsiasi momento; giudizio del conduttore sulla frase esatta | Risolto il 27/11: sempre 3 indizi, uno ogni 3 s (parametro, svelati dal frontend); il timer è un timer di gioco del server, parte dopo il terzo indizio, si ferma con la Pausa generale e allo scadere rivela la frase. Niente turni: allo scadere frase nuova e concorrente nuovo. Durata del timer da definire (30 s provvisori). |
-| 3. Date | Domanda e 4 date; la data sbagliata diventa rossa e resta rossa | Data corretta evidenziata; clic su una data = risposta del concorrente di turno; errore passa al successivo; nuova domanda solo dopo risposta giusta; pulsante cambio round (cambia le date) | Risolto: date solo come anno (es. 1968); ogni round ha 4 date proprie e può avere più domande, in numero libero. |
+| 3. Date | Domanda in alto e sotto le 4 date, su due righe e due colonne (deciso il 03/12); la data sbagliata diventa rossa e resta rossa | Data corretta evidenziata; clic su una data = risposta del concorrente di turno; dopo un errore risponde un altro concorrente (scelto dai conduttori); nuova domanda solo dopo risposta giusta; pulsante cambio round (cambia le date) | Risolto: date solo come anno (es. 1968); ogni round ha 4 date proprie e può avere più domande, in numero libero. Deciso il 03/12: all'apertura del round i 4 anni compaiono uno alla volta (intervallo date.comparsaAnnoMs in config, 1 s); prima di ogni domanda il pubblico vede solo gli anni e la plancia l'anteprima con la risposta ("Mostra domanda"); gli anni nell'ordine del CSV e di nuovo neutri a ogni domanda; si passa alla domanda successiva dopo quella giusta o con "Rivela"; il turno non lo gestisce l'app ma i conduttori. |
 | 4. La Scossa | Domanda in alto e 9 alternative | Alternativa sbagliata evidenziata; clic sull'alternativa scelta; cambio round (domanda + 9 alternative) | Risolto: l'alternativa scelta si evidenzia prima (colore di selezione: parametro grafico, definito nel frontend), poi diventa verde se corretta e rossa se è quella sbagliata (la scossa). Cosa succede al concorrente dopo la scossa: rinviato a una fase successiva. |
 | 5. Triello | Materia del round, domanda, 4 alternative, valore (punti o scossa) | 6 round per materia; risposta corretta evidenziata; il round finisce alla risposta giusta | Gestione punti rinviata dalle regole; chi sceglie il valore? È a turni tra 3 concorrenti? |
 | 6. Centos | Domanda a risposta aperta, timer a 5 s per turno, concorrente di turno | Risposta sempre visibile; timer avviato dai conduttori; passaggio automatico del turno ogni 5 s o a risposta sbagliata | Prima versione: si gioca solo il turno di risposta, senza vincitore né conteggio. Regole di vittoria ed eliminazione rinviate, con la struttura predisposta per aggiungerle. |
@@ -156,7 +156,7 @@ Da chiarire:
 ## 6. Requisiti non funzionali
 
 - **Funziona offline.** La sala potrebbe non avere internet: l'app parte da file locali, senza server né installazioni (ipotesi: basta aprire un file HTML in Chrome o Edge).
-- **Leggibile da lontano.** Schermo pubblico in 16:9, testi grandi e ad alto contrasto, pensato per un proiettore anche poco luminoso.
+- **Leggibile da lontano.** Schermo pubblico in 16:9, testi grandi e ad alto contrasto, pensato per un proiettore anche poco luminoso. In ogni modalità la domanda ha un riquadro proprio che fa contrasto con lo sfondo, così l'occhio cade lì (deciso il 03/12).
 - **Affidabile in diretta.** Nessun clic deve rompere la partita; ogni azione è annullabile; un ricaricamento non perde lo stato.
 - **Semplice per i conduttori.** Un'azione = un pulsante grande, ben etichettato; nessuna finestra di conferma durante il gioco.
 - **Contenuti separati dal codice.** Ogni anno si cambiano domande e foto senza programmatore, idealmente da un foglio di calcolo. Tutti i parametri di gioco (tempi di lettura, durate dei timer, numero di indizi, modalità escluse dalla regola giallo/verde/rosso) stanno in un unico file di configurazione, con valori predefiniti modificabili senza toccare il codice.

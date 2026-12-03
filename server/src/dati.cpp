@@ -5,6 +5,7 @@
 #include <cctype>
 #include <fstream>
 #include <map>
+#include <optional>
 #include <sstream>
 
 #include <nlohmann/json.hpp>
@@ -16,6 +17,7 @@ namespace {
 constexpr std::size_t kMinimoOggettiPerCategoria = 11;  // regole: "più di 10 oggetti per categoria"
 constexpr int kMassimoConcorrenti = 20;
 constexpr int kMassimaAttesaEsitoMs = 10000;  // oltre 10 s la suspense blocca la plancia troppo a lungo
+constexpr int kMassimaComparsaAnnoMs = 5000;  // 4 anni in al massimo 15 s
 constexpr int kMassimoSecondi = 600;           // limite per i tempi in secondi della config
 
 // Legge sezione.chiave in secondi interi (1..kMassimoSecondi) e lo restituisce in ms; se manca, `ms`.
@@ -27,6 +29,30 @@ void secondi(const nlohmann::json& j, const char* sezione, const char* chiave, i
                          std::to_string(kMassimoSecondi) + " (secondi)");
     }
     ms = v.get<int>() * 1000;
+}
+
+// Legge sezione.chiave in millisecondi interi (0..massimo); se manca, `ms` resta com'è.
+void millisecondi(const nlohmann::json& j, const char* sezione, const char* chiave, int massimo, int& ms) {
+    if (!j.contains(sezione) || !j[sezione].is_object() || !j[sezione].contains(chiave)) return;
+    const auto& v = j[sezione][chiave];
+    if (!v.is_number_integer() || v.get<int>() < 0 || v.get<int>() > massimo) {
+        throw ErroreDati(std::string("config.json: ") + sezione + "." + chiave + " deve essere un intero tra 0 e " +
+                         std::to_string(massimo));
+    }
+    ms = v.get<int>();
+}
+
+// Un anno valido: solo cifre, al massimo 4, con un "-" davanti per gli anni avanti Cristo.
+std::optional<int> anno(const std::string& s) {
+    const std::size_t inizio = !s.empty() && s[0] == '-' ? 1 : 0;
+    const std::size_t cifre = s.size() - inizio;
+    if (cifre == 0 || cifre > 4) return std::nullopt;
+    int n = 0;
+    for (std::size_t i = inizio; i < s.size(); ++i) {
+        if (s[i] < '0' || s[i] > '9') return std::nullopt;
+        n = n * 10 + (s[i] - '0');
+    }
+    return inizio == 1 ? -n : n;
 }
 
 std::string minuscolo(std::string s) {
@@ -70,14 +96,9 @@ void leggi_config(std::string_view testo, Configurazione& cfg, Impostazioni& imp
         }
         cfg.numero_concorrenti = n;
     }
-    if (j.contains("estas") && j["estas"].contains("attesaEsitoMs")) {
-        const auto& a = j["estas"]["attesaEsitoMs"];
-        if (!a.is_number_integer() || a.get<int>() < 0 || a.get<int>() > kMassimaAttesaEsitoMs) {
-            throw ErroreDati("config.json: estas.attesaEsitoMs deve essere un intero tra 0 e " +
-                             std::to_string(kMassimaAttesaEsitoMs));
-        }
-        cfg.estas.attesa_esito_ms = a.get<int>();
-    }
+    millisecondi(j, "estas", "attesaEsitoMs", kMassimaAttesaEsitoMs, cfg.estas.attesa_esito_ms);
+    millisecondi(j, "date", "attesaEsitoMs", kMassimaAttesaEsitoMs, cfg.date.attesa_esito_ms);
+    millisecondi(j, "date", "comparsaAnnoMs", kMassimaComparsaAnnoMs, cfg.date.comparsa_anno_ms);
     secondi(j, "esa", "tempoLetturaIndizioSec", cfg.esa.lettura_indizio_ms);
     secondi(j, "esa", "timerRispostaSec", cfg.esa.timer_risposta_ms);
     if (j.contains("plancia") && j["plancia"].contains("pin")) {
@@ -160,6 +181,69 @@ std::vector<FraseEsa> leggi_esa(const TabellaCsv& t, std::string_view nome_file,
     return frasi;
 }
 
+std::vector<RoundDate> leggi_date(const TabellaCsv& t, std::string_view nome_file, std::vector<std::string>& avvisi) {
+    const std::array<std::size_t, kAnniDate> c_anni = {t.colonna("anno1", nome_file), t.colonna("anno2", nome_file),
+                                                        t.colonna("anno3", nome_file), t.colonna("anno4", nome_file)};
+    const std::size_t c_dom = t.colonna("domanda", nome_file);
+    const std::size_t c_cor = t.colonna("anno_corretto", nome_file);
+
+    std::vector<RoundDate> round;
+    std::vector<std::size_t> riga_round;  // riga in cui compare per la prima volta ogni round
+    for (const RigaCsv& r : t.righe) {
+        const auto campo = [&](std::size_t c) { return c < r.campi.size() ? r.campi[c] : std::string(); };
+        const std::string pos = posizione(nome_file, r.numero);
+
+        std::array<std::string, kAnniDate> anni;
+        std::array<int, kAnniDate> valori{};
+        for (std::size_t i = 0; i < kAnniDate; ++i) {
+            anni[i] = campo(c_anni[i]);
+            const auto a = anno(anni[i]);
+            if (!a) {
+                throw ErroreDati(pos + "anno" + std::to_string(i + 1) + " deve essere un anno (es. 1968), trovato \"" +
+                                 anni[i] + "\"");
+            }
+            valori[i] = *a;
+            for (std::size_t k = 0; k < i; ++k) {
+                if (valori[k] == valori[i]) throw ErroreDati(pos + "l'anno " + anni[i] + " compare due volte");
+            }
+        }
+        const std::string testo = campo(c_dom);
+        if (testo.empty()) throw ErroreDati(pos + "domanda vuota");
+        const auto corretto = anno(campo(c_cor));
+        const auto it_cor = corretto ? std::find(valori.begin(), valori.end(), *corretto) : valori.end();
+        if (it_cor == valori.end()) {
+            throw ErroreDati(pos + "anno_corretto \"" + campo(c_cor) + "\" non è uno dei 4 anni della riga");
+        }
+        const int indice = static_cast<int>(it_cor - valori.begin());
+
+        // Stessi anni nello stesso ordine = stesso round. Stessi anni in un altro ordine è quasi certamente
+        // un errore di battitura: si ferma l'avvio invece di creare un secondo round.
+        auto stessi = [&](const RoundDate& x) { return x.anni == anni; };
+        auto it = std::find_if(round.begin(), round.end(), stessi);
+        if (it == round.end()) {
+            std::array<int, kAnniDate> ordinati = valori;
+            std::sort(ordinati.begin(), ordinati.end());
+            for (std::size_t k = 0; k < round.size(); ++k) {
+                std::array<int, kAnniDate> altri{};
+                for (std::size_t i = 0; i < kAnniDate; ++i) altri[i] = *anno(round[k].anni[i]);
+                std::sort(altri.begin(), altri.end());
+                if (altri == ordinati) {
+                    throw ErroreDati(pos + "gli anni sono quelli del round di riga " + std::to_string(riga_round[k]) +
+                                     " ma in un altro ordine: scrivili nello stesso ordine");
+                }
+            }
+            round.push_back({anni, {}});
+            riga_round.push_back(r.numero);
+            it = round.end() - 1;
+        }
+        if (std::any_of(it->domande.begin(), it->domande.end(), [&](const DomandaDate& d) { return d.testo == testo; })) {
+            avvisi.push_back(pos + "domanda \"" + testo + "\" ripetuta nel round " + nome_round(*it));
+        }
+        it->domande.push_back({testo, indice});
+    }
+    return round;
+}
+
 DatiSerata carica_dati(const std::filesystem::path& cartella) {
     DatiSerata d;
     const auto config = cartella / "config.json";
@@ -182,6 +266,12 @@ DatiSerata carica_dati(const std::filesystem::path& cartella) {
         d.contenuti.esa = leggi_esa(leggi_csv(leggi_file(esa), "mod2_esa.csv"), "mod2_esa.csv", d.avvisi);
     }
     if (d.contenuti.esa.empty()) d.avvisi.push_back("mod2_esa.csv: nessuna frase, ESA non si può giocare");
+
+    const auto date = cartella / "contenuti" / "mod3_date.csv";
+    if (std::filesystem::exists(date)) {
+        d.contenuti.date = leggi_date(leggi_csv(leggi_file(date), "mod3_date.csv"), "mod3_date.csv", d.avvisi);
+    }
+    if (d.contenuti.date.empty()) d.avvisi.push_back("mod3_date.csv: nessuna domanda, Date non si può giocare");
     return d;
 }
 

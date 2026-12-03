@@ -16,7 +16,7 @@ Formato definito nella sezione 4.1 dei requisiti. Chi li prepara non è un progr
 | --- | --- |
 | mod1_estas.csv | categoria; oggetto; appartiene (si/no) |
 | mod2_esa.csv | indizio1; indizio2; indizio3; soluzione |
-| mod3_date.csv | round; anno1; anno2; anno3; anno4; domanda; anno_corretto |
+| mod3_date.csv | anno1; anno2; anno3; anno4; domanda; anno_corretto (stessi 4 anni nello stesso ordine = stesso round; deciso il 03/12) |
 | mod4_lascossa.csv | round; domanda; alt1 … alt9; sbagliata (1-9) |
 | mod5_triello.csv | materia; domanda; a; b; c; d; corretta (a-d); valore (punti o SCOSSA) |
 | mod6_centos.csv | domanda; risposta |

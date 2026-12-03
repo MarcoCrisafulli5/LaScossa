@@ -5,8 +5,8 @@ import { useEffect } from "react";
 import { useAttesaEsito } from "../attesaEsito";
 import { BarraTimer } from "../BarraTimer";
 import { useConnessione } from "../connessione";
-import { trascorso, useOraServer } from "../orologio";
-import type { EsaPubblico, EstasPubblico } from "../protocollo";
+import { oraServer, trascorso, useOraServer } from "../orologio";
+import type { DatePubblico, EsaPubblico, EstasPubblico } from "../protocollo";
 
 export function Pubblico() {
   const { vista } = useConnessione("pubblico");
@@ -33,6 +33,8 @@ export function Pubblico() {
           <Estas e={vista.estas} />
         ) : vista.esa ? (
           <Esa e={vista.esa} />
+        ) : vista.date ? (
+          <ModalitaDate d={vista.date} />
         ) : (
           <div className="logo">LA SCOSSA</div>
         )}
@@ -58,7 +60,7 @@ function Estas({ e }: { e: EstasPubblico }) {
   return (
     <>
       <div className="categoria-pubblico">{e.categoria || "Estas o non Estas"}</div>
-      <div className="oggetto-pubblico">{e.oggetto}</div>
+      <div className="riquadro-domanda oggetto-pubblico">{e.oggetto}</div>
       {e.opzioni.length > 0 ? (
         <div className="opzioni-pubblico">
           {e.opzioni.map((o, i) => (
@@ -100,5 +102,41 @@ function Esa({ e }: { e: EsaPubblico }) {
       </div>
       <BarraTimer t={e.timer} ora={ora} classe="barra-pubblico" />
     </>
+  );
+}
+
+function ModalitaDate({ d }: { d: DatePubblico }) {
+  // Suspense come in Estas: l'anno appena confermato resta giallo per attesaEsitoMs.
+  const inAttesa = useAttesaEsito(
+    `${d.aperturaRoundMs}|${d.domanda}`,
+    d.anni.map((a) => a.stato),
+    d.attesaEsitoMs,
+  );
+  // All'apertura del round gli anni compaiono uno ogni comparsaAnnoMs, contati dall'ora del server
+  // dell'evento: una pagina ricaricata riprende dallo stesso punto. Con la domanda in gioco si vedono tutti.
+  const fineComparsa = d.aperturaRoundMs + Math.max(0, d.anni.length - 1) * d.comparsaAnnoMs;
+  const inComparsa = d.stato === "AttesaDomanda" && d.comparsaAnnoMs > 0 && oraServer() < fineComparsa;
+  const ora = useOraServer(inComparsa);
+  const visibili = inComparsa
+    ? Math.min(d.anni.length, Math.floor((ora - d.aperturaRoundMs) / d.comparsaAnnoMs) + 1)
+    : d.anni.length;
+
+  if (d.anni.length === 0) return <div className="categoria-sola">Date</div>;
+  // Impaginazione propria: domanda nel riquadro in alto, i 4 anni sotto su due righe e due colonne.
+  return (
+    <div className="date-pubblico">
+      <div className="categoria-pubblico">Date</div>
+      {d.domanda && <div className="riquadro-domanda domanda-pubblico">{d.domanda}</div>}
+      <div className="anni-pubblico">
+        {d.anni.map((a, i) => (
+          <div
+            key={a.etichetta}
+            className={`opzione ${i === inAttesa ? "selezionata" : a.stato}${i < visibili ? "" : " nascosto"}`}
+          >
+            {a.etichetta}
+          </div>
+        ))}
+      </div>
+    </div>
   );
 }

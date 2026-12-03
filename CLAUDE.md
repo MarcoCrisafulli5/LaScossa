@@ -27,11 +27,11 @@ Regole dettagliate in `.claude/rules/` (architettura e dominio sempre; C++, web 
 
 ## Stato (aggiornare quando cambia)
 
-- Fatto: core FSM (serata, ciclo domanda, Estas, ESA, partita con registro/annulla/replay), timer di
+- Fatto: core FSM (serata, ciclo domanda, Estas, ESA, Date, partita con registro/annulla/replay), timer di
   gioco (`TimerGioco` + thread nel server, pausa generale, annulla/ripresa in pausa), proiezioni
   plancia/pubblico ed eventi ammessi, server Crow + WebSocket, CSV/config, registro `.jsonl` con
   ripresa dopo crash, plancia/pubblico/debug in React, Dockerfile.
-- Da fare: modalità 3–7, duelli come seconda partita (RC-15…20, punti aperti in sezione 5.1 dei
+- Da fare: modalità 4–7, duelli come seconda partita (RC-15…20, punti aperti in sezione 5.1 dei
   requisiti), timer liberi della plancia (RC-05), generatore dei tipi dallo
   schema JSON, `RICARICA_CONTENUTI` a caldo, scorciatoie da tastiera, suoni, grafica definitiva.
 
@@ -63,7 +63,7 @@ node server/test/e2e.mjs 8099
 ## Struttura
 
 ```text
-core/        libreria C++ senza dipendenze: eventi, FSM (serata, ciclo_domanda, estas, esa), timer, partita, viste
+core/        libreria C++ senza dipendenze: eventi, FSM (serata, ciclo_domanda, estas, esa, date), timer, partita, viste
 server/src/  csv, dati (config + CSV), registro_file (.jsonl), json_viste, regia (protocollo), main (Crow)
 server/test/ test doctest della regia e dei dati; e2e.mjs
 web/src/     protocollo.ts (tipi dei messaggi), connessione.ts, orologio.ts (ora del server, timer),

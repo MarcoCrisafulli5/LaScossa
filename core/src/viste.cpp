@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <array>
 
+#include "lascossa/date.hpp"
 #include "lascossa/esa.hpp"
 #include "lascossa/estas.hpp"
 
@@ -61,8 +62,6 @@ EstasPlancia estas_plancia(const Estas& m) {
         v.categorie.push_back({c.nome, c.oggetti.size(), m.giocati(static_cast<int>(i))});
     }
     v.categoria_corrente = m.categoria();
-    v.concorrente_di_turno = m.concorrente_di_turno();
-    v.numero_concorrenti = m.numero_concorrenti();
     if (const OggettoEstas* p = m.prossimo_oggetto()) {
         v.anteprima = p->nome;
         v.anteprima_appartiene = p->appartiene;
@@ -120,10 +119,67 @@ EsaPlancia esa_plancia(const Esa& m) {
     return v;
 }
 
+// ------------------------------------------------------------ Date
+
+const Date* come_date(const Modalita* m) {
+    return m != nullptr && m->id() == IdModalita::Date ? dynamic_cast<const Date*>(m) : nullptr;
+}
+
+const RoundDate* round_aperto(const Date& m) {
+    if (m.round_corrente() < 0) return nullptr;
+    return &m.round()[static_cast<std::size_t>(m.round_corrente())];
+}
+
+DatePubblico date_pubblico(const Date& m) {
+    DatePubblico v;
+    v.stato = std::string(m.nome_stato());
+    v.apertura_round_ms = m.apertura_round_ms();
+    const RoundDate* r = round_aperto(m);
+    const bool anni_visibili = m.stato() == Date::Stato::AttesaDomanda || m.stato() == Date::Stato::DomandaInGioco;
+    if (r == nullptr || !anni_visibili) return v;
+    const CicloDomanda* d = m.domanda();
+    for (std::size_t i = 0; i < kAnniDate; ++i) {
+        v.anni.push_back({r->anni[i], d != nullptr ? stato_opzione(*d, static_cast<int>(i)) : StatoOpzione::Neutra});
+    }
+    if (const DomandaDate* q = m.domanda_corrente()) v.domanda = q->testo;
+    return v;
+}
+
+DatePlancia date_plancia(const Date& m) {
+    DatePlancia v;
+    v.stato = std::string(m.nome_stato());
+    for (std::size_t i = 0; i < m.round().size(); ++i) {
+        const RoundDate& r = m.round()[i];
+        v.round.push_back({nome_round(r), r.domande.size(), m.giocate(static_cast<int>(i))});
+    }
+    v.round_corrente = m.round_corrente();
+    const RoundDate* r = round_aperto(m);
+    const DomandaDate* q = m.domanda_corrente();
+    const DomandaDate* p = m.prossima_domanda();
+    const CicloDomanda* d = m.domanda();
+    if (r != nullptr) {
+        const DomandaDate* di_riferimento = q != nullptr ? q : p;
+        for (std::size_t i = 0; i < kAnniDate; ++i) {
+            const int k = static_cast<int>(i);
+            v.anni.push_back({r->anni[i], d != nullptr ? stato_opzione(*d, k) : StatoOpzione::Neutra,
+                              di_riferimento != nullptr && di_riferimento->corretta == k});
+        }
+        const auto anno = [&](const DomandaDate& x) { return r->anni[static_cast<std::size_t>(x.corretta)]; };
+        if (q != nullptr) v.domanda = DomandaDatePlancia{q->testo, anno(*q)};
+        if (p != nullptr) v.anteprima = DomandaDatePlancia{p->testo, anno(*p)};
+    }
+    if (q != nullptr && d != nullptr) {
+        v.stato_domanda = std::string(CicloDomanda::nome(d->stato()));
+        v.domanda_conclusa = d->conclusa();
+    }
+    return v;
+}
+
 // Argomenti da provare per gli eventi che ne hanno uno, in base alla modalità attiva.
 std::vector<int> argomenti(TipoEvento t, const Serata& s) {
     std::vector<int> args;
     const Estas* estas = come_estas(s.modalita());
+    const Date* date = come_date(s.modalita());
     switch (t) {
         case TipoEvento::ScegliModalita:
             for (IdModalita m : kTutteLeModalita) args.push_back(static_cast<int>(m));
@@ -132,10 +188,16 @@ std::vector<int> argomenti(TipoEvento t, const Serata& s) {
             if (estas != nullptr) {
                 for (std::size_t i = 0; i < estas->categorie().size(); ++i) args.push_back(static_cast<int>(i));
             }
+            if (date != nullptr) {
+                for (std::size_t i = 0; i < date->round().size(); ++i) args.push_back(static_cast<int>(i));
+            }
             break;
         case TipoEvento::Seleziona:
             if (estas != nullptr && estas->domanda() != nullptr) {
                 for (int i = 0; i < estas->domanda()->num_opzioni(); ++i) args.push_back(i);
+            }
+            if (date != nullptr && date->domanda() != nullptr) {
+                for (int i = 0; i < date->domanda()->num_opzioni(); ++i) args.push_back(i);
             }
             break;
         case TipoEvento::AvviaSerata:
@@ -212,6 +274,11 @@ VistaPubblico vista_pubblico(const Partita& p) {
             v.estas->attesa_esito_ms = s.configurazione().estas.attesa_esito_ms;
         }
         if (const Esa* e = come_esa(s.modalita())) v.esa = esa_pubblico(*e);
+        if (const Date* d = come_date(s.modalita())) {
+            v.date = date_pubblico(*d);
+            v.date->comparsa_anno_ms = s.configurazione().date.comparsa_anno_ms;
+            v.date->attesa_esito_ms = s.configurazione().date.attesa_esito_ms;
+        }
     }
     return v;
 }
@@ -229,6 +296,8 @@ VistaPlancia vista_plancia(const Partita& p, std::size_t quanti_debug) {
     v.contenuti.estas_categorie = s.contenuti().estas.size();
     for (const CategoriaEstas& c : s.contenuti().estas) v.contenuti.estas_oggetti += c.oggetti.size();
     v.contenuti.esa_frasi = s.contenuti().esa.size();
+    v.contenuti.date_round = s.contenuti().date.size();
+    for (const RoundDate& r : s.contenuti().date) v.contenuti.date_domande += r.domande.size();
 
     for (IdModalita m : kTutteLeModalita) {
         const bool giocata = std::find(s.giocate().begin(), s.giocate().end(), m) != s.giocate().end();
@@ -242,6 +311,10 @@ VistaPlancia vista_plancia(const Partita& p, std::size_t quanti_debug) {
             v.estas->attesa_esito_ms = s.configurazione().estas.attesa_esito_ms;
         }
         if (const Esa* e = come_esa(s.modalita())) v.esa = esa_plancia(*e);
+        if (const Date* d = come_date(s.modalita())) {
+            v.date = date_plancia(*d);
+            v.date->attesa_esito_ms = s.configurazione().date.attesa_esito_ms;
+        }
     }
     v.ammessi = eventi_ammessi(p);
 

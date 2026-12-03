@@ -70,6 +70,17 @@ struct EsaPubblico {
     std::int64_t lettura_indizio_ms = 0;
 };
 
+// Date: gli anni del round (con lo stato grafico) e la domanda in gioco. Nessun campo dice quale
+// anno è giusto: lo si vede solo quando è giudicato (verde) o rivelato.
+struct DatePubblico {
+    std::string stato;  // stato della macchina Date
+    std::vector<OpzionePubblico> anni;  // vuoto se nessun round è aperto
+    std::string domanda;                // vuota finché la domanda non è in gioco
+    std::int64_t apertura_round_ms = 0;  // ora del server: da qui gli anni compaiono uno alla volta
+    int comparsa_anno_ms = 0;            // da config
+    int attesa_esito_ms = 0;             // da config: quanto resta giallo un anno appena giudicato
+};
+
 struct VistaPubblico {
     bool blackout = false;
     bool riquadro_visibile = false;
@@ -77,6 +88,7 @@ struct VistaPubblico {
     std::optional<IdModalita> modalita;  // nullopt: schermata di attesa con il logo
     std::optional<EstasPubblico> estas;
     std::optional<EsaPubblico> esa;
+    std::optional<DatePubblico> date;
 };
 
 // ---------------------------------------------------------------- plancia
@@ -116,8 +128,6 @@ struct EstasPlancia {
     std::string stato_domanda;  // vuoto se nessun oggetto è in gioco
     bool domanda_conclusa = false;
     std::vector<OpzionePlancia> opzioni;
-    int concorrente_di_turno = 0;  // 0-based; anonimo: la plancia mostra solo il numero
-    int numero_concorrenti = 0;
     int attesa_esito_ms = 0;  // da config: la plancia blocca "prossimo" finché il pubblico non colora
 };
 
@@ -136,11 +146,30 @@ struct EsaPlancia {
     std::int64_t lettura_indizio_ms = 0;
 };
 
+struct DomandaDatePlancia {
+    std::string testo;
+    std::string anno_corretto;
+};
+
+struct DatePlancia {
+    std::string stato;  // stato della macchina Date
+    std::vector<CategoriaPlancia> round;  // nome = i 4 anni; giocati = domande portate in gioco
+    int round_corrente = -1;
+    std::vector<OpzionePlancia> anni;  // del round corrente; `corretta` per la domanda in gioco o in arrivo
+    std::optional<DomandaDatePlancia> domanda;    // in gioco
+    std::optional<DomandaDatePlancia> anteprima;  // in AttesaDomanda: la prossima, solo per i conduttori
+    std::string stato_domanda;  // vuoto se nessuna domanda è in gioco
+    bool domanda_conclusa = false;
+    int attesa_esito_ms = 0;
+};
+
 // Riepilogo dei contenuti caricati, mostrato in plancia prima di iniziare.
 struct RiepilogoContenuti {
     std::size_t estas_categorie = 0;
     std::size_t estas_oggetti = 0;
     std::size_t esa_frasi = 0;
+    std::size_t date_round = 0;
+    std::size_t date_domande = 0;
 };
 
 struct EventoRegistrato {
@@ -161,6 +190,7 @@ struct VistaPlancia {
     std::string stato_modalita;
     std::optional<EstasPlancia> estas;
     std::optional<EsaPlancia> esa;
+    std::optional<DatePlancia> date;
     std::vector<EventoAmmesso> ammessi;
 
     // debug

@@ -87,7 +87,7 @@ TEST_CASE("eventi ammessi seguono lo stato e non modificano la partita") {
     CHECK(ammesso(a, TipoEvento::MostraDomanda));
     CHECK(ammesso(a, TipoEvento::ScegliCategoria, 1));
     CHECK_FALSE(ammesso(a, TipoEvento::ScegliCategoria, 0));
-    CHECK(ammesso(a, TipoEvento::PassaTurno));
+    CHECK_FALSE(ammesso(a, TipoEvento::PassaTurno));  // niente turni: li gestiscono i conduttori
     CHECK_FALSE(ammesso(a, TipoEvento::Seleziona, Estas::kEstas));
     CHECK_FALSE(ammesso(a, TipoEvento::Rivela));
 
@@ -185,7 +185,7 @@ TEST_CASE("attesa: il pubblico vede solo la categoria, la plancia anche l'oggett
     CHECK(vista_pubblico(p).estas->oggetto == "Arancini");
 }
 
-TEST_CASE("plancia: soluzione, categorie, turno e debug") {
+TEST_CASE("plancia: soluzione, categorie e debug") {
     Partita p = in_gioco_estas();
     REQUIRE(p.applica(ev(TipoEvento::ScegliCategoria, 0)));
     REQUIRE(p.applica(ev(TipoEvento::MostraDomanda)));
@@ -200,6 +200,7 @@ TEST_CASE("plancia: soluzione, categorie, turno e debug") {
     CHECK(*v.modalita_attiva == IdModalita::Estas);
     CHECK(v.modalita[0].disponibile);
     CHECK(v.modalita[1].disponibile);  // ESA
+    CHECK(v.modalita[2].disponibile);  // Date
     CHECK(v.modalita[0].giocata);
     CHECK_FALSE(v.modalita[7].disponibile);
 
@@ -213,7 +214,6 @@ TEST_CASE("plancia: soluzione, categorie, turno e debug") {
     CHECK_FALSE(v.estas->opzioni[1].corretta);
     CHECK(v.estas->categorie[0].giocati == 1);
     CHECK(v.estas->categorie[0].totale == 2);
-    CHECK(v.estas->numero_concorrenti == 3);
     CHECK(v.estas->attesa_esito_ms == 1500);  // dalla configurazione, uguale per plancia e pubblico
     REQUIRE(vista_pubblico(p).estas.has_value());
     CHECK(vista_pubblico(p).estas->attesa_esito_ms == 1500);

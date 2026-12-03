@@ -76,7 +76,6 @@ TEST_CASE("annulla: torna allo stato precedente rigiocando il registro") {
     estas = dynamic_cast<const Estas*>(p.serata().modalita());
     REQUIRE(estas != nullptr);
     CHECK(estas->domanda()->stato() == CicloDomanda::Stato::Mostrata);
-    CHECK(estas->concorrente_di_turno() == 0);
     CHECK(p.registro().size() == 4);
 
     CHECK(p.applica(ev(TipoEvento::Annulla)));  // annulla "mostra oggetto": torna l'attesa

@@ -9,10 +9,10 @@
 | Round | Blocco di domande con contesto comune (categoria, 4 anni, materia) |
 | Domanda | Unità giocabile: testo, opzioni o indizi, soluzione. Ciclo: Mostrata → Selezionata → Giusta / Sbagliata, oppure Rivelata |
 | Concorrente | Anonimo, tranne nei Duelli (nome e foto). Numero da `config.json`; ogni modalità è agnostica al numero |
-| Turno | Chi risponde ora. Gestito dai conduttori, mostrato solo in plancia come numero |
+| Turno | Chi risponde ora. Lo decidono i conduttori a voce: Estas, ESA e Date non lo tengono (03/12). `PASSA_TURNO` resta nel protocollo per le modalità che ne avranno bisogno |
 | Plancia | Schermata dei conduttori: vede tutto, comanda |
 | Pubblico | Schermata del proiettore: vede solo ciò che la sala deve vedere |
-| Riquadro punteggio | Testo libero scritto in plancia, mostrato o nascosto sul pubblico. Il punteggio lo tengono i conduttori |
+| Riquadro punteggio | Testo libero scritto in plancia, mostrato o nascosto sul pubblico in alto a destra (03/12). Il punteggio lo tengono i conduttori |
 | Blackout | Pubblico nero con il logo, in ogni momento |
 | Pausa generale | Congela i timer e blocca gli eventi di gioco |
 
@@ -33,20 +33,29 @@ durata nella vista. Ogni modalità a scelta nuova ha il suo parametro e usa lo s
 - **1. Estas o non Estas**: categoria → oggetti; opzione 0 = Estas, 1 = Non Estas. Prima di ogni
   oggetto c'è `AttesaOggetto` (25/11): il pubblico vede solo la categoria, la plancia vede l'oggetto in
   arrivo, `MOSTRA_DOMANDA` lo rivela. Cambio categoria solo a oggetto concluso o in attesa; una
-  categoria ripresa continua dall'oggetto successivo.
+  categoria ripresa continua dall'oggetto successivo. **Niente turni** (03/12): `PASSA_TURNO` rifiutato.
 - **2. ESA** (27/11): `AttesaFrase` (pubblico: solo il titolo; plancia: anteprima con soluzione) →
   `MOSTRA_DOMANDA` → `InGioco`: 3 indizi, uno ogni `esa.tempoLetturaIndizioSec` (li svela il browser
   seguendo il timer), poi il timer di gioco di `esa.timerRispostaSec`. Esiti: `CONFERMA_GIUSTA` →
   `Indovinata`, `RIVELA` → `Rivelata`, `TIMER_SCADUTO` (dal server) → `Scaduta`; da `Scaduta` si può
   ancora dare per giusta. `CONFERMA_SBAGLIATA` rifiutato: si riprova finché c'è tempo. Niente turni:
   allo scadere frase nuova e concorrente nuovo, scelti dai conduttori.
+- **3. Date** (03/12): un round = 4 anni (il suo nome sono gli anni) + N domande; nel CSV le righe con
+  gli stessi 4 anni nello stesso ordine formano il round. `SceltaRound` → (`SCEGLI_CATEGORIA`)
+  `AttesaDomanda` (pubblico: solo gli anni, che all'apertura del round compaiono uno ogni
+  `date.comparsaAnnoMs`, li svela il browser dall'ora dell'evento; sul pubblico 2 × 2 sotto la domanda; plancia: anteprima con l'anno giusto)
+  → `MOSTRA_DOMANDA` → `DomandaInGioco` (`CicloDomanda` con riprova: l'anno sbagliato resta rosso e non
+  si sceglie più) → `PROSSIMA_DOMANDA` solo a domanda conclusa (giusta o `RIVELA`) → `AttesaDomanda` o
+  `RoundFinito`. Gli anni tornano neutri a ogni domanda. Cambio round solo in attesa o a domanda
+  conclusa; un round ripreso continua dalla domanda successiva. **Niente turni**: chi risponde lo
+  decidono i conduttori, `PASSA_TURNO` è rifiutato. Suspense con `date.attesaEsitoMs`; durante l'attesa
+  la plancia spegne anche gli altri anni e "Rivela".
 - `MOSTRA_DOMANDA` è generico: usalo anche nelle altre modalità quando serve una pausa tra il
   contesto (round, materia, date) e la domanda.
-- Le altre 6 sono nell'enum `IdModalita` ma `Serata::disponibile()` restituisce false.
+- Le altre 5 sono nell'enum `IdModalita` ma `Serata::disponibile()` restituisce false.
 
 ## Ipotesi da confermare con l'utente (non trasformarle in certezze)
 
-- Estas: dopo una risposta sbagliata il turno passa al concorrente successivo; dopo una giusta resta.
 - Le domande aperte di ogni modalità sono nella colonna "Da chiarire" della sezione 5 dei requisiti.
 
 ## Timer (RC-05, deciso il 27/11)

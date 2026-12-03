@@ -8,6 +8,28 @@ Ogni modifica aggiunge una riga in **Non rilasciato**. Al rilascio quella sezion
 
 ## [Non rilasciato]
 
+### Aggiunto
+
+- Modalità 3 **Date**: ogni round ha 4 anni, che all'apertura compaiono sul proiettore uno alla volta
+  (ogni `date.comparsaAnnoMs`, 1 s), e una serie di domande. L'anno sbagliato diventa rosso e resta rosso,
+  e si riprova sulla stessa domanda; si passa alla domanda successiva solo dopo quella giusta (o con
+  "Rivela anno"). Prima di ogni domanda il pubblico vede solo gli anni e la plancia l'anteprima con la
+  risposta. Il turno lo gestiscono i conduttori. Contenuti in `dati/contenuti/mod3_date.csv`
+  (`anno1;anno2;anno3;anno4;domanda;anno_corretto`: le righe con gli stessi 4 anni sono un round).
+- Nella preparazione della serata la plancia mostra quante frasi di ESA e quanti round e domande di Date
+  sono stati caricati.
+
+### Modificato
+
+- **Estas senza turni**: la plancia non mostra più il concorrente di turno né "Passa turno"; chi
+  risponde lo decidono i conduttori, come in ESA e Date.
+- Il riquadro del punteggio sul proiettore sta **in alto a destra**, più piccolo: in basso copriva il
+  quarto anno di Date. Il titolo in alto (categoria, nome della modalità) va a capo prima di finirci sotto.
+- Sul proiettore la domanda sta in un **riquadro chiaro con il bordo giallo**, che stacca dallo sfondo
+  scuro: l'oggetto di Estas e la domanda di Date (e così le modalità future).
+- Date sul proiettore: domanda in alto, i 4 anni sotto **su due righe e due colonne**, fermi nello stesso
+  punto prima e dopo la comparsa della domanda; una domanda lunga va su più righe senza coprirli.
+
 ## [0.2.0] - 2026-11-27
 
 Modalità 2 ESA e primi timer di gioco.

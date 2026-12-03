@@ -99,7 +99,7 @@ Totale: due librerie per il server (Crow, nlohmann/json) più una per i test, tu
 Tre livelli annidati: la macchina della **serata** contiene quella della **modalità** attiva, che contiene quella della **domanda** corrente. Un evento arriva alla serata e scende al livello che sa gestirlo.
 
 1. **Serata:** `Lobby` → `SceltaModalità` → `InGioco(modalità)` → di nuovo `SceltaModalità` → `Fine`. Gestisce concorrenti, riquadro punteggio, blackout e pausa generale, validi in ogni stato.
-2. **Modalità:** una macchina per modalità (es. Date: `RoundPronto` → `DomandaInGioco` → …, come nel documento dei requisiti). Decide cambio round e fine modalità.
+2. **Modalità:** una macchina per modalità (es. Date: `SceltaRound → AttesaDomanda` → `DomandaInGioco` → …, come nel documento dei requisiti). Decide cambio round e fine modalità.
 3. **Domanda:** il ciclo comune `Mostrata` → `Selezionata` (giallo) → `Giusta` (verde) / `Sbagliata` (rosso) → turno successivo. Le modalità a risposta aperta (ESA, Centos, Duelli) usano una variante senza selezione.
 
 In C++ ogni macchina è codice semplice e leggibile: gli stati sono un `enum class`, ogni stato ha una funzione gestore (statica o libera, non puntatore a funzione membro) che con uno `switch` sugli eventi decide guardia, azione e prossimo stato. Il compilatore gira con `-Wswitch-enum -Werror`, così un evento o uno stato dimenticato blocca la build; i casi lunghi diventano funzioni a parte. L'annidamento è composizione: la serata contiene la macchina della modalità attiva, che contiene quella della domanda.

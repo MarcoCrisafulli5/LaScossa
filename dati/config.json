@@ -3,6 +3,7 @@
   "plancia": { "pin": null },
   "estas": { "attesaEsitoMs": 2000 },
   "esa": { "tempoLetturaIndizioSec": 3, "timerRispostaSec": 30 },
+  "date": { "attesaEsitoMs": 2000, "comparsaAnnoMs": 1000 },
   "centos": { "turnoSec": 5 },
   "ghigliottina": { "timerSec": 120 },
   "duelli": { "timerSec": 60, "lettereAutomatiche": true },

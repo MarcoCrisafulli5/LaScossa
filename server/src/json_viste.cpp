@@ -36,8 +36,6 @@ json estas(const EstasPlancia& e) {
         {"statoDomanda", e.stato_domanda},
         {"domandaConclusa", e.domanda_conclusa},
         {"opzioni", opzioni},
-        {"concorrenteDiTurno", e.concorrente_di_turno},
-        {"numeroConcorrenti", e.numero_concorrenti},
         {"attesaEsitoMs", e.attesa_esito_ms},
     };
 }
@@ -86,6 +84,44 @@ json esa(const EsaPubblico& e) {
     };
 }
 
+json date(const DatePlancia& d) {
+    json round = json::array();
+    for (const auto& r : d.round) {
+        round.push_back({{"nome", r.nome}, {"totale", r.totale}, {"giocate", r.giocati}});
+    }
+    json anni = json::array();
+    for (const auto& o : d.anni) {
+        anni.push_back({{"etichetta", o.etichetta}, {"stato", s(nome(o.stato))}, {"corretta", o.corretta}});
+    }
+    const auto domanda = [](const std::optional<DomandaDatePlancia>& x) {
+        return x ? json{{"testo", x->testo}, {"annoCorretto", x->anno_corretto}} : json(nullptr);
+    };
+    return {
+        {"stato", d.stato},
+        {"round", round},
+        {"roundCorrente", d.round_corrente},
+        {"anni", anni},
+        {"domanda", domanda(d.domanda)},
+        {"anteprima", domanda(d.anteprima)},
+        {"statoDomanda", d.stato_domanda},
+        {"domandaConclusa", d.domanda_conclusa},
+        {"attesaEsitoMs", d.attesa_esito_ms},
+    };
+}
+
+json date(const DatePubblico& d) {
+    json anni = json::array();
+    for (const auto& o : d.anni) anni.push_back({{"etichetta", o.etichetta}, {"stato", s(nome(o.stato))}});
+    return {
+        {"stato", d.stato},
+        {"anni", anni},
+        {"domanda", d.domanda},
+        {"aperturaRoundMs", d.apertura_round_ms},
+        {"comparsaAnnoMs", d.comparsa_anno_ms},
+        {"attesaEsitoMs", d.attesa_esito_ms},
+    };
+}
+
 }  // namespace
 
 json a_json(const VistaPlancia& v) {
@@ -125,12 +161,15 @@ json a_json(const VistaPlancia& v) {
         {"contenuti",
          {{"estasCategorie", v.contenuti.estas_categorie},
           {"estasOggetti", v.contenuti.estas_oggetti},
-          {"esaFrasi", v.contenuti.esa_frasi}}},
+          {"esaFrasi", v.contenuti.esa_frasi},
+          {"dateRound", v.contenuti.date_round},
+          {"dateDomande", v.contenuti.date_domande}}},
         {"modalita", mod},
         {"modalitaAttiva", v.modalita_attiva ? modalita(*v.modalita_attiva) : json(nullptr)},
         {"statoModalita", v.stato_modalita},
         {"estas", v.estas ? estas(*v.estas) : json(nullptr)},
         {"esa", v.esa ? esa(*v.esa) : json(nullptr)},
+        {"date", v.date ? date(*v.date) : json(nullptr)},
         {"ammessi", ammessi},
         {"debug",
          {{"lunghezzaRegistro", v.lunghezza_registro},
@@ -147,6 +186,7 @@ json a_json(const VistaPubblico& v) {
         {"modalita", v.modalita ? modalita(*v.modalita) : json(nullptr)},
         {"estas", v.estas ? estas(*v.estas) : json(nullptr)},
         {"esa", v.esa ? esa(*v.esa) : json(nullptr)},
+        {"date", v.date ? date(*v.date) : json(nullptr)},
     };
 }
 
