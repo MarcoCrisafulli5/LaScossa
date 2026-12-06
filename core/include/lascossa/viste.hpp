@@ -81,6 +81,18 @@ struct DatePubblico {
     int attesa_esito_ms = 0;             // da config: quanto resta giallo un anno appena giudicato
 };
 
+// La Scossa: la domanda e, con il round in gioco, le 9 alternative. Nessun campo dice quale è la
+// scossa: la si vede solo quando qualcuno la prende (sbagliata) o a round finito (soluzione).
+struct LaScossaPubblico {
+    std::string stato;        // stato della macchina LaScossa
+    std::string stato_round;  // stato del ciclo del round (Aperto, Selezionata, Superato, Scossa, Rivelato)
+    std::string domanda;      // vuota se nessun round è aperto
+    std::vector<OpzionePubblico> alternative;  // vuoto finché le alternative non vanno in onda
+    std::int64_t apertura_ms = 0;              // ora del server: da qui compaiono una alla volta
+    int comparsa_alternativa_ms = 0;           // da config
+    int attesa_esito_ms = 0;                   // da config
+};
+
 struct VistaPubblico {
     bool blackout = false;
     bool riquadro_visibile = false;
@@ -89,6 +101,7 @@ struct VistaPubblico {
     std::optional<EstasPubblico> estas;
     std::optional<EsaPubblico> esa;
     std::optional<DatePubblico> date;
+    std::optional<LaScossaPubblico> lascossa;
 };
 
 // ---------------------------------------------------------------- plancia
@@ -163,6 +176,20 @@ struct DatePlancia {
     int attesa_esito_ms = 0;
 };
 
+struct LaScossaPlancia {
+    std::string stato;  // stato della macchina LaScossa
+    std::vector<CategoriaPlancia> round;  // nome = la domanda; totale = 1, giocati = 0 o 1
+    int round_corrente = -1;
+    std::string domanda;  // del round aperto (in attesa o in gioco)
+    // Del round aperto, anche in attesa: `corretta` è falso solo per la scossa.
+    std::vector<OpzionePlancia> alternative;
+    int scossa = -1;           // indice della scossa nel round aperto
+    std::string stato_round;   // vuoto se il round non è in gioco
+    bool round_concluso = false;
+    int prese = 0;             // alternative giuste già trovate (su 8)
+    int attesa_esito_ms = 0;
+};
+
 // Riepilogo dei contenuti caricati, mostrato in plancia prima di iniziare.
 struct RiepilogoContenuti {
     std::size_t estas_categorie = 0;
@@ -170,6 +197,7 @@ struct RiepilogoContenuti {
     std::size_t esa_frasi = 0;
     std::size_t date_round = 0;
     std::size_t date_domande = 0;
+    std::size_t lascossa_round = 0;
 };
 
 struct EventoRegistrato {
@@ -191,6 +219,7 @@ struct VistaPlancia {
     std::optional<EstasPlancia> estas;
     std::optional<EsaPlancia> esa;
     std::optional<DatePlancia> date;
+    std::optional<LaScossaPlancia> lascossa;
     std::vector<EventoAmmesso> ammessi;
 
     // debug

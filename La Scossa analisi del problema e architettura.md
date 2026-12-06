@@ -100,7 +100,7 @@ Tre livelli annidati: la macchina della **serata** contiene quella della **modal
 
 1. **Serata:** `Lobby` → `SceltaModalità` → `InGioco(modalità)` → di nuovo `SceltaModalità` → `Fine`. Gestisce concorrenti, riquadro punteggio, blackout e pausa generale, validi in ogni stato.
 2. **Modalità:** una macchina per modalità (es. Date: `SceltaRound → AttesaDomanda` → `DomandaInGioco` → …, come nel documento dei requisiti). Decide cambio round e fine modalità.
-3. **Domanda:** il ciclo comune `Mostrata` → `Selezionata` (giallo) → `Giusta` (verde) / `Sbagliata` (rosso) → turno successivo. Le modalità a risposta aperta (ESA, Centos, Duelli) usano una variante senza selezione.
+3. **Domanda:** il ciclo comune `Mostrata` → `Selezionata` (giallo) → `Giusta` (verde) / `Sbagliata` (rosso) → turno successivo. Le modalità a risposta aperta (ESA, Centos, Duelli) usano una variante senza selezione. La Scossa ha un ciclo proprio, rovesciato (deciso il 06/12): 8 giuste e una sbagliata, le giuste restano verdi e il round continua, la sbagliata (o 8 su 8, o "Rivela") lo chiude. Generalizzare il ciclo comune avrebbe messo due logiche opposte nella stessa classe.
 
 In C++ ogni macchina è codice semplice e leggibile: gli stati sono un `enum class`, ogni stato ha una funzione gestore (statica o libera, non puntatore a funzione membro) che con uno `switch` sugli eventi decide guardia, azione e prossimo stato. Il compilatore gira con `-Wswitch-enum -Werror`, così un evento o uno stato dimenticato blocca la build; i casi lunghi diventano funzioni a parte. L'annidamento è composizione: la serata contiene la macchina della modalità attiva, che contiene quella della domanda.
 
@@ -208,6 +208,8 @@ Esempio di `config.json` (valori indicativi):
   "plancia": { "pin": null },
   "estas": { "attesaEsitoMs": 2000 },
   "esa": { "tempoLetturaIndizioSec": 3, "timerRispostaSec": 30 },
+  "date": { "attesaEsitoMs": 2000, "comparsaAnnoMs": 1000 },
+  "lascossa": { "attesaEsitoMs": 2500, "comparsaAlternativaMs": 300 },
   "centos": { "turnoSec": 5 },
   "ghigliottina": { "timerSec": 120 },
   "duelli": { "timerSec": 60, "lettereOgniSec": 5 },

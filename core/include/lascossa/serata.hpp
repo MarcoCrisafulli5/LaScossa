@@ -12,6 +12,7 @@
 #include "lascossa/esa.hpp"
 #include "lascossa/esito.hpp"
 #include "lascossa/estas.hpp"
+#include "lascossa/lascossa.hpp"
 #include "lascossa/modalita.hpp"
 
 namespace lascossa {
@@ -36,17 +37,26 @@ struct ConfigDate {
     int comparsa_anno_ms = 1000;  // all'apertura del round gli anni compaiono uno ogni comparsa_anno_ms
 };
 
+// Parametri della modalità 4 (config.json: lascossa.attesaEsitoMs, lascossa.comparsaAlternativaMs).
+// Solo presentazione: la macchina a stati non li usa, viaggiano nelle viste.
+struct ConfigLaScossa {
+    int attesa_esito_ms = 2500;          // suspense più lunga: è la modalità che dà il nome al gioco
+    int comparsa_alternativa_ms = 300;   // con "Mostra alternative" compaiono una ogni comparsa_alternativa_ms
+};
+
 struct Configurazione {
     int numero_concorrenti = 4;
     ConfigEstas estas;
     ConfigEsa esa;
     ConfigDate date;
+    ConfigLaScossa lascossa;
 };
 
 struct Contenuti {
     std::vector<CategoriaEstas> estas;
     std::vector<FraseEsa> esa;
     std::vector<RoundDate> date;
+    std::vector<RoundScossa> lascossa;
     // le altre modalità si aggiungeranno qui
 };
 

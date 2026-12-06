@@ -122,6 +122,41 @@ json date(const DatePubblico& d) {
     };
 }
 
+json lascossa(const LaScossaPlancia& l) {
+    json round = json::array();
+    for (const auto& r : l.round) round.push_back({{"domanda", r.nome}, {"giocato", r.giocati > 0}});
+    json alternative = json::array();
+    for (const auto& o : l.alternative) {
+        alternative.push_back({{"etichetta", o.etichetta}, {"stato", s(nome(o.stato))}, {"corretta", o.corretta}});
+    }
+    return {
+        {"stato", l.stato},
+        {"round", round},
+        {"roundCorrente", l.round_corrente},
+        {"domanda", l.domanda},
+        {"alternative", alternative},
+        {"scossa", l.scossa},
+        {"statoRound", l.stato_round},
+        {"roundConcluso", l.round_concluso},
+        {"prese", l.prese},
+        {"attesaEsitoMs", l.attesa_esito_ms},
+    };
+}
+
+json lascossa(const LaScossaPubblico& l) {
+    json alternative = json::array();
+    for (const auto& o : l.alternative) alternative.push_back({{"etichetta", o.etichetta}, {"stato", s(nome(o.stato))}});
+    return {
+        {"stato", l.stato},
+        {"statoRound", l.stato_round},
+        {"domanda", l.domanda},
+        {"alternative", alternative},
+        {"aperturaMs", l.apertura_ms},
+        {"comparsaAlternativaMs", l.comparsa_alternativa_ms},
+        {"attesaEsitoMs", l.attesa_esito_ms},
+    };
+}
+
 }  // namespace
 
 json a_json(const VistaPlancia& v) {
@@ -163,13 +198,15 @@ json a_json(const VistaPlancia& v) {
           {"estasOggetti", v.contenuti.estas_oggetti},
           {"esaFrasi", v.contenuti.esa_frasi},
           {"dateRound", v.contenuti.date_round},
-          {"dateDomande", v.contenuti.date_domande}}},
+          {"dateDomande", v.contenuti.date_domande},
+          {"lascossaRound", v.contenuti.lascossa_round}}},
         {"modalita", mod},
         {"modalitaAttiva", v.modalita_attiva ? modalita(*v.modalita_attiva) : json(nullptr)},
         {"statoModalita", v.stato_modalita},
         {"estas", v.estas ? estas(*v.estas) : json(nullptr)},
         {"esa", v.esa ? esa(*v.esa) : json(nullptr)},
         {"date", v.date ? date(*v.date) : json(nullptr)},
+        {"lascossa", v.lascossa ? lascossa(*v.lascossa) : json(nullptr)},
         {"ammessi", ammessi},
         {"debug",
          {{"lunghezzaRegistro", v.lunghezza_registro},
@@ -187,6 +224,7 @@ json a_json(const VistaPubblico& v) {
         {"estas", v.estas ? estas(*v.estas) : json(nullptr)},
         {"esa", v.esa ? esa(*v.esa) : json(nullptr)},
         {"date", v.date ? date(*v.date) : json(nullptr)},
+        {"lascossa", v.lascossa ? lascossa(*v.lascossa) : json(nullptr)},
     };
 }
 

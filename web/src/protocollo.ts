@@ -87,6 +87,21 @@ export interface DatePubblico {
   attesaEsitoMs: number;
 }
 
+export type StatoLaScossa = "SceltaRound" | "AttesaRound" | "RoundInGioco" | "Finita";
+export type StatoRoundScossa = "" | "Aperto" | "Selezionata" | "Superato" | "Scossa" | "Rivelato";
+
+// Nessun campo dice quale alternativa è la scossa: la si vede solo quando qualcuno la prende
+// ("sbagliata") o a round finito senza che nessuno la prendesse ("soluzione").
+export interface LaScossaPubblico {
+  stato: StatoLaScossa;
+  statoRound: StatoRoundScossa; // vuoto finché le alternative non sono in onda
+  domanda: string; // vuota se nessun round è aperto
+  alternative: { etichetta: string; stato: StatoOpzione }[]; // vuoto in AttesaRound
+  aperturaMs: number; // ora del server: da qui le alternative compaiono una ogni comparsaAlternativaMs
+  comparsaAlternativaMs: number;
+  attesaEsitoMs: number;
+}
+
 export interface VistaPubblico {
   blackout: boolean;
   riquadro: Riquadro;
@@ -94,6 +109,7 @@ export interface VistaPubblico {
   estas: EstasPubblico | null;
   esa: EsaPubblico | null;
   date: DatePubblico | null;
+  lascossa: LaScossaPubblico | null;
 }
 
 // ------------------------------------------------------------------ plancia
@@ -149,6 +165,19 @@ export interface DatePlancia {
   attesaEsitoMs: number;
 }
 
+export interface LaScossaPlancia {
+  stato: StatoLaScossa;
+  round: { domanda: string; giocato: boolean }[];
+  roundCorrente: number;
+  domanda: string; // del round aperto (in attesa o in gioco)
+  alternative: { etichetta: string; stato: StatoOpzione; corretta: boolean }[]; // corretta = false solo per la scossa
+  scossa: number; // indice della scossa nel round aperto, -1 se nessuno
+  statoRound: StatoRoundScossa;
+  roundConcluso: boolean;
+  prese: number; // alternative giuste trovate, su 8
+  attesaEsitoMs: number;
+}
+
 export interface EventoRegistrato {
   seq: number;
   evento: NomeEvento;
@@ -184,6 +213,7 @@ export interface VistaPlancia {
     esaFrasi: number;
     dateRound: number;
     dateDomande: number;
+    lascossaRound: number;
   };
   modalita: (Modalita & { disponibile: boolean; giocata: boolean })[];
   modalitaAttiva: Modalita | null;
@@ -191,6 +221,7 @@ export interface VistaPlancia {
   estas: EstasPlancia | null;
   esa: EsaPlancia | null;
   date: DatePlancia | null;
+  lascossa: LaScossaPlancia | null;
   ammessi: EventoAmmesso[];
   debug: {
     lunghezzaRegistro: number;

@@ -18,6 +18,7 @@ constexpr std::size_t kMinimoOggettiPerCategoria = 11;  // regole: "più di 10 o
 constexpr int kMassimoConcorrenti = 20;
 constexpr int kMassimaAttesaEsitoMs = 10000;  // oltre 10 s la suspense blocca la plancia troppo a lungo
 constexpr int kMassimaComparsaAnnoMs = 5000;  // 4 anni in al massimo 15 s
+constexpr int kMassimaComparsaAlternativaMs = 2000;  // 9 alternative in al massimo 16 s
 constexpr int kMassimoSecondi = 600;           // limite per i tempi in secondi della config
 
 // Legge sezione.chiave in secondi interi (1..kMassimoSecondi) e lo restituisce in ms; se manca, `ms`.
@@ -99,6 +100,9 @@ void leggi_config(std::string_view testo, Configurazione& cfg, Impostazioni& imp
     millisecondi(j, "estas", "attesaEsitoMs", kMassimaAttesaEsitoMs, cfg.estas.attesa_esito_ms);
     millisecondi(j, "date", "attesaEsitoMs", kMassimaAttesaEsitoMs, cfg.date.attesa_esito_ms);
     millisecondi(j, "date", "comparsaAnnoMs", kMassimaComparsaAnnoMs, cfg.date.comparsa_anno_ms);
+    millisecondi(j, "lascossa", "attesaEsitoMs", kMassimaAttesaEsitoMs, cfg.lascossa.attesa_esito_ms);
+    millisecondi(j, "lascossa", "comparsaAlternativaMs", kMassimaComparsaAlternativaMs,
+                 cfg.lascossa.comparsa_alternativa_ms);
     secondi(j, "esa", "tempoLetturaIndizioSec", cfg.esa.lettura_indizio_ms);
     secondi(j, "esa", "timerRispostaSec", cfg.esa.timer_risposta_ms);
     if (j.contains("plancia") && j["plancia"].contains("pin")) {
@@ -244,6 +248,45 @@ std::vector<RoundDate> leggi_date(const TabellaCsv& t, std::string_view nome_fil
     return round;
 }
 
+std::vector<RoundScossa> leggi_lascossa(const TabellaCsv& t, std::string_view nome_file,
+                                        std::vector<std::string>& avvisi) {
+    const std::size_t c_dom = t.colonna("domanda", nome_file);
+    std::array<std::size_t, kAlternativeScossa> c_alt{};
+    for (std::size_t i = 0; i < kAlternativeScossa; ++i) {
+        c_alt[i] = t.colonna("alt" + std::to_string(i + 1), nome_file);
+    }
+    const std::size_t c_sba = t.colonna("sbagliata", nome_file);
+
+    std::vector<RoundScossa> round;
+    for (const RigaCsv& r : t.righe) {
+        const auto campo = [&](std::size_t c) { return c < r.campi.size() ? r.campi[c] : std::string(); };
+        const std::string pos = posizione(nome_file, r.numero);
+        RoundScossa x;
+        x.domanda = campo(c_dom);
+        if (x.domanda.empty()) throw ErroreDati(pos + "domanda vuota");
+        for (std::size_t i = 0; i < kAlternativeScossa; ++i) {
+            x.alternative[i] = campo(c_alt[i]);
+            if (x.alternative[i].empty()) throw ErroreDati(pos + "alt" + std::to_string(i + 1) + " vuota");
+            for (std::size_t k = 0; k < i; ++k) {
+                if (minuscolo(x.alternative[k]) == minuscolo(x.alternative[i])) {
+                    throw ErroreDati(pos + "l'alternativa \"" + x.alternative[i] + "\" compare due volte (alt" +
+                                     std::to_string(k + 1) + " e alt" + std::to_string(i + 1) + ")");
+                }
+            }
+        }
+        const std::string sbagliata = campo(c_sba);
+        if (sbagliata.size() != 1 || sbagliata[0] < '1' || sbagliata[0] > '9') {
+            throw ErroreDati(pos + "sbagliata deve essere un numero tra 1 e 9, trovato \"" + sbagliata + "\"");
+        }
+        x.scossa = sbagliata[0] - '1';
+        if (std::any_of(round.begin(), round.end(), [&](const RoundScossa& y) { return y.domanda == x.domanda; })) {
+            avvisi.push_back(pos + "domanda \"" + x.domanda + "\" ripetuta");
+        }
+        round.push_back(std::move(x));
+    }
+    return round;
+}
+
 DatiSerata carica_dati(const std::filesystem::path& cartella) {
     DatiSerata d;
     const auto config = cartella / "config.json";
@@ -272,6 +315,15 @@ DatiSerata carica_dati(const std::filesystem::path& cartella) {
         d.contenuti.date = leggi_date(leggi_csv(leggi_file(date), "mod3_date.csv"), "mod3_date.csv", d.avvisi);
     }
     if (d.contenuti.date.empty()) d.avvisi.push_back("mod3_date.csv: nessuna domanda, Date non si può giocare");
+
+    const auto lascossa = cartella / "contenuti" / "mod4_lascossa.csv";
+    if (std::filesystem::exists(lascossa)) {
+        d.contenuti.lascossa =
+            leggi_lascossa(leggi_csv(leggi_file(lascossa), "mod4_lascossa.csv"), "mod4_lascossa.csv", d.avvisi);
+    }
+    if (d.contenuti.lascossa.empty()) {
+        d.avvisi.push_back("mod4_lascossa.csv: nessun round, La Scossa non si può giocare");
+    }
     return d;
 }
 

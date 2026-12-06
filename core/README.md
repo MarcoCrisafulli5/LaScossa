@@ -24,6 +24,7 @@ evento senza gestirlo in ogni `switch` blocca la build.
 | `core/include/lascossa/estas.hpp` | Modalità 1, Estas o non Estas |
 | `core/include/lascossa/esa.hpp` | Modalità 2, ESA |
 | `core/include/lascossa/date.hpp` | Modalità 3, Date |
+| `core/include/lascossa/lascossa.hpp` | Modalità 4, La Scossa, con il suo ciclo del round (`CicloScossa`) |
 | `core/include/lascossa/timer.hpp` | `TimerGioco`: timer di gioco senza orologio (l'ora arriva dagli eventi) |
 | `core/include/lascossa/serata.hpp` | Macchina della serata, contiene la modalità attiva |
 | `core/include/lascossa/partita.hpp` | Punto d'ingresso: registro eventi, annulla, replay |
@@ -63,6 +64,14 @@ Un round sono 4 anni e N domande; la domanda è un `CicloDomanda` con `riprova_d
 resta rosso e non si sceglie più, e la domanda resta aperta finché è giusta o rivelata. Gli anni tornano neutri a
 ogni domanda. `apertura_round_ms()` (ora dell'evento che ha aperto il round) serve al browser per far comparire
 gli anni uno alla volta. Niente turni (`PASSA_TURNO` rifiutato). Un round ripreso continua dalla domanda successiva.
+
+**La Scossa**: `SceltaRound` → (`SCEGLI_CATEGORIA`, o `PROSSIMA_DOMANDA` = primo round non giocato) `AttesaRound` →
+(`MOSTRA_DOMANDA`) `RoundInGioco` → (`SCEGLI_CATEGORIA` / `PROSSIMA_DOMANDA`, solo a round concluso) `AttesaRound` … → `Finita`.
+Un round è una domanda con 9 alternative, una sola sbagliata (la scossa). In `AttesaRound` il pubblico vede solo la
+domanda; `MOSTRA_DOMANDA` brucia il round e fissa `apertura_ms()`, da cui il browser fa comparire le alternative una
+alla volta. Il round è un `CicloScossa`, il rovescio di `CicloDomanda` (lì una giusta chiude la domanda):
+`Aperto` → (`SELEZIONA`) `Selezionata` → (`CONFERMA`) `Aperto` con l'alternativa verde, `Superato` (8 giuste su 8)
+o `Scossa`; `RIVELA` → `Rivelato`. Le giuste già verdi non si scelgono più. Niente turni.
 
 **Timer di gioco** (`TimerGioco`): `Spento` → `Corre` ⇄ `InPausa` → `Fermo` (esito prima della scadenza) o
 `Scaduto` (`TIMER_SCADUTO`). La modalità lo espone con `prossima_scadenza()`, `pausa_timer()`, `riprendi_timer()`;

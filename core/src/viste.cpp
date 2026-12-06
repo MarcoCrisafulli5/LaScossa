@@ -6,6 +6,7 @@
 #include "lascossa/date.hpp"
 #include "lascossa/esa.hpp"
 #include "lascossa/estas.hpp"
+#include "lascossa/lascossa.hpp"
 
 namespace lascossa {
 
@@ -175,11 +176,74 @@ DatePlancia date_plancia(const Date& m) {
     return v;
 }
 
+// ------------------------------------------------------------ La Scossa
+
+const LaScossa* come_lascossa(const Modalita* m) {
+    return m != nullptr && m->id() == IdModalita::LaScossa ? dynamic_cast<const LaScossa*>(m) : nullptr;
+}
+
+// Stato grafico di un'alternativa: verde se già trovata; la scossa rossa se presa, "soluzione" se
+// il round è finito senza che nessuno la prendesse (8 su 8 o rivelato).
+StatoOpzione stato_alternativa(const CicloScossa& c, int i) {
+    if (c.presa(i)) return StatoOpzione::Giusta;
+    switch (c.stato()) {
+        case CicloScossa::Stato::Aperto: return StatoOpzione::Neutra;
+        case CicloScossa::Stato::Selezionata:
+            return i == c.selezionata() ? StatoOpzione::Selezionata : StatoOpzione::Neutra;
+        case CicloScossa::Stato::Scossa: return i == c.scossa() ? StatoOpzione::Sbagliata : StatoOpzione::Neutra;
+        case CicloScossa::Stato::Superato:
+        case CicloScossa::Stato::Rivelato: return i == c.scossa() ? StatoOpzione::Soluzione : StatoOpzione::Neutra;
+    }
+    return StatoOpzione::Neutra;
+}
+
+LaScossaPubblico lascossa_pubblico(const LaScossa& m) {
+    LaScossaPubblico v;
+    v.stato = std::string(m.nome_stato());
+    v.apertura_ms = m.apertura_ms();
+    const RoundScossa* r = m.round_aperto();
+    if (r == nullptr) return v;
+    v.domanda = r->domanda;
+    if (const CicloScossa* c = m.ciclo()) {
+        v.stato_round = std::string(CicloScossa::nome(c->stato()));
+        for (std::size_t i = 0; i < kAlternativeScossa; ++i) {
+            v.alternative.push_back({r->alternative[i], stato_alternativa(*c, static_cast<int>(i))});
+        }
+    }
+    return v;
+}
+
+LaScossaPlancia lascossa_plancia(const LaScossa& m) {
+    LaScossaPlancia v;
+    v.stato = std::string(m.nome_stato());
+    for (std::size_t i = 0; i < m.round().size(); ++i) {
+        v.round.push_back({m.round()[i].domanda, 1, m.giocato(static_cast<int>(i)) ? std::size_t{1} : 0});
+    }
+    v.round_corrente = m.round_corrente();
+    const RoundScossa* r = m.round_aperto();
+    if (r == nullptr) return v;
+    v.domanda = r->domanda;
+    v.scossa = r->scossa;
+    const CicloScossa* c = m.ciclo();
+    for (std::size_t i = 0; i < kAlternativeScossa; ++i) {
+        const int k = static_cast<int>(i);
+        v.alternative.push_back(
+            {r->alternative[i], c != nullptr ? stato_alternativa(*c, k) : StatoOpzione::Neutra, k != r->scossa});
+    }
+    if (c != nullptr) {
+        v.stato_round = std::string(CicloScossa::nome(c->stato()));
+        v.round_concluso = c->concluso();
+        v.prese = c->prese();
+    }
+    return v;
+}
+
 // Argomenti da provare per gli eventi che ne hanno uno, in base alla modalità attiva.
 std::vector<int> argomenti(TipoEvento t, const Serata& s) {
     std::vector<int> args;
     const Estas* estas = come_estas(s.modalita());
     const Date* date = come_date(s.modalita());
+    const LaScossa* scossa = come_lascossa(s.modalita());
     switch (t) {
         case TipoEvento::ScegliModalita:
             for (IdModalita m : kTutteLeModalita) args.push_back(static_cast<int>(m));
@@ -191,6 +255,9 @@ std::vector<int> argomenti(TipoEvento t, const Serata& s) {
             if (date != nullptr) {
                 for (std::size_t i = 0; i < date->round().size(); ++i) args.push_back(static_cast<int>(i));
             }
+            if (scossa != nullptr) {
+                for (std::size_t i = 0; i < scossa->round().size(); ++i) args.push_back(static_cast<int>(i));
+            }
             break;
         case TipoEvento::Seleziona:
             if (estas != nullptr && estas->domanda() != nullptr) {
@@ -198,6 +265,9 @@ std::vector<int> argomenti(TipoEvento t, const Serata& s) {
             }
             if (date != nullptr && date->domanda() != nullptr) {
                 for (int i = 0; i < date->domanda()->num_opzioni(); ++i) args.push_back(i);
+            }
+            if (scossa != nullptr && scossa->ciclo() != nullptr) {
+                for (int i = 0; i < static_cast<int>(kAlternativeScossa); ++i) args.push_back(i);
             }
             break;
         case TipoEvento::AvviaSerata:
@@ -279,6 +349,11 @@ VistaPubblico vista_pubblico(const Partita& p) {
             v.date->comparsa_anno_ms = s.configurazione().date.comparsa_anno_ms;
             v.date->attesa_esito_ms = s.configurazione().date.attesa_esito_ms;
         }
+        if (const LaScossa* m = come_lascossa(s.modalita())) {
+            v.lascossa = lascossa_pubblico(*m);
+            v.lascossa->comparsa_alternativa_ms = s.configurazione().lascossa.comparsa_alternativa_ms;
+            v.lascossa->attesa_esito_ms = s.configurazione().lascossa.attesa_esito_ms;
+        }
     }
     return v;
 }
@@ -298,6 +373,7 @@ VistaPlancia vista_plancia(const Partita& p, std::size_t quanti_debug) {
     v.contenuti.esa_frasi = s.contenuti().esa.size();
     v.contenuti.date_round = s.contenuti().date.size();
     for (const RoundDate& r : s.contenuti().date) v.contenuti.date_domande += r.domande.size();
+    v.contenuti.lascossa_round = s.contenuti().lascossa.size();
 
     for (IdModalita m : kTutteLeModalita) {
         const bool giocata = std::find(s.giocate().begin(), s.giocate().end(), m) != s.giocate().end();
@@ -314,6 +390,10 @@ VistaPlancia vista_plancia(const Partita& p, std::size_t quanti_debug) {
         if (const Date* d = come_date(s.modalita())) {
             v.date = date_plancia(*d);
             v.date->attesa_esito_ms = s.configurazione().date.attesa_esito_ms;
+        }
+        if (const LaScossa* m = come_lascossa(s.modalita())) {
+            v.lascossa = lascossa_plancia(*m);
+            v.lascossa->attesa_esito_ms = s.configurazione().lascossa.attesa_esito_ms;
         }
     }
     v.ammessi = eventi_ammessi(p);

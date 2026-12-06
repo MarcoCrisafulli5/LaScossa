@@ -6,7 +6,7 @@ import { useAttesaEsito } from "../attesaEsito";
 import { BarraTimer } from "../BarraTimer";
 import { useConnessione } from "../connessione";
 import { oraServer, trascorso, useOraServer } from "../orologio";
-import type { DatePubblico, EsaPubblico, EstasPubblico } from "../protocollo";
+import type { DatePubblico, EsaPubblico, EstasPubblico, LaScossaPubblico, StatoOpzione } from "../protocollo";
 
 export function Pubblico() {
   const { vista } = useConnessione("pubblico");
@@ -35,6 +35,8 @@ export function Pubblico() {
           <Esa e={vista.esa} />
         ) : vista.date ? (
           <ModalitaDate d={vista.date} />
+        ) : vista.lascossa ? (
+          <ModalitaLaScossa s={vista.lascossa} />
         ) : (
           <div className="logo">LA SCOSSA</div>
         )}
@@ -133,6 +135,51 @@ function ModalitaDate({ d }: { d: DatePubblico }) {
             key={a.etichetta}
             className={`opzione ${i === inAttesa ? "selezionata" : a.stato}${i < visibili ? "" : " nascosto"}`}
           >
+            {a.etichetta}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+const titoloRound: Record<string, string> = {
+  Scossa: "⚡ Scossa! ⚡",
+  Superato: "Round superato!",
+  Rivelato: "Ecco la scossa",
+};
+
+function ModalitaLaScossa({ s }: { s: LaScossaPubblico }) {
+  // Suspense come in Estas e Date: l'alternativa appena confermata resta gialla per attesaEsitoMs.
+  const inAttesa = useAttesaEsito(
+    `${s.aperturaMs}|${s.domanda}`,
+    s.alternative.map((a) => a.stato),
+    s.attesaEsitoMs,
+  );
+  // Con "Mostra alternative" compaiono una ogni comparsaAlternativaMs, contate dall'ora del server
+  // dell'evento: una pagina ricaricata riprende dallo stesso punto.
+  const fineComparsa = s.aperturaMs + Math.max(0, s.alternative.length - 1) * s.comparsaAlternativaMs;
+  const inComparsa = s.statoRound === "Aperto" && s.comparsaAlternativaMs > 0 && oraServer() < fineComparsa;
+  const ora = useOraServer(inComparsa);
+  const visibili = inComparsa
+    ? Math.min(s.alternative.length, Math.floor((ora - s.aperturaMs) / s.comparsaAlternativaMs) + 1)
+    : s.alternative.length;
+
+  if (!s.domanda) return <div className="categoria-sola">La Scossa</div>;
+  // Durante la suspense nulla deve anticipare l'esito: con l'ultima giusta (8 su 8) la scossa comparirebbe
+  // subito come "soluzione", e il titolo direbbe com'è andata.
+  const stato = (st: StatoOpzione, i: number): StatoOpzione =>
+    i === inAttesa ? "selezionata" : inAttesa !== null && st === "soluzione" ? "neutra" : st;
+  const titolo = inAttesa === null ? titoloRound[s.statoRound] : undefined;
+  return (
+    <div className="scossa-pubblico">
+      <div className={`categoria-pubblico${s.statoRound === "Scossa" && titolo ? " titolo-scossa" : ""}`}>
+        {titolo ?? "La Scossa"}
+      </div>
+      <div className="riquadro-domanda domanda-pubblico">{s.domanda}</div>
+      <div className="alternative-pubblico">
+        {s.alternative.map((a, i) => (
+          <div key={i} className={`opzione ${stato(a.stato, i)}${i < visibili ? "" : " nascosto"}`}>
             {a.etichetta}
           </div>
         ))}

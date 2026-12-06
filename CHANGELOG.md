@@ -8,6 +8,31 @@ Ogni modifica aggiunge una riga in **Non rilasciato**. Al rilascio quella sezion
 
 ## [Non rilasciato]
 
+Modalità 4 La Scossa.
+
+### Aggiunto
+
+- Modalità 4 **La Scossa**: ogni round è una domanda con 9 alternative, di cui una sola sbagliata (la
+  scossa). Le alternative stanno sotto la domanda, su tre righe e tre colonne.
+- **Prima la domanda, poi le alternative**: all'apertura del round il proiettore mostra solo la domanda,
+  così i conduttori possono leggerla e spiegarla; con "Mostra alternative" le 9 alternative compaiono una
+  alla volta (ogni `lascossa.comparsaAlternativaMs`, 0,3 s; con 0 compaiono tutte insieme).
+- **Le giuste restano verdi**: ogni alternativa giusta scelta diventa verde e il round continua con le
+  altre. Chi prende la scossa la fa diventare rossa, con lampo e tremolio, e il round finisce. Le giuste
+  non ancora scelte restano neutre.
+- **Altri modi di chiudere il round**: quando le 8 giuste sono state trovate tutte il round finisce da
+  solo; con "Rivela scossa" lo chiude il conduttore (per esempio se il concorrente si ferma). In entrambi
+  i casi la scossa compare con il bordo tratteggiato rosso.
+- **Suspense**: dopo la conferma l'alternativa resta gialla per 2,5 s (`lascossa.attesaEsitoMs`) prima
+  di diventare verde o rossa; intanto il proiettore non lascia capire com'è andata.
+- **Plancia**: vede sempre dove sta la scossa (⚡), anche prima di mostrare le alternative; sceglie il
+  round dall'elenco o passa al primo non giocato con "Prossimo round". Un round giocato non torna e si
+  cambia round solo a round finito. Chi risponde lo decidono i conduttori, come nelle altre modalità.
+- Contenuti in `dati/contenuti/mod4_lascossa.csv` (`domanda;alt1;…;alt9;sbagliata`, una riga per round,
+  alternative nell'ordine delle colonne). Un errore nel file (alternativa vuota o ripetuta, `sbagliata`
+  non tra 1 e 9) blocca l'avvio indicando file e riga. Nella preparazione della serata la plancia mostra
+  quanti round sono stati caricati.
+
 ## [0.3.0] - 2026-12-03
 
 Modalità 3 Date; Estas senza turni; domanda e punteggio ridisegnati sul proiettore.

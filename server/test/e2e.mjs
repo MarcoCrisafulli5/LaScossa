@@ -55,7 +55,7 @@ verifica(pubblico.vista?.modalita === null, "pubblico: schermata di attesa");
 
 let r = await invia(plancia, "AVVIA_SERATA");
 verifica(r.tipo === "ack" && r.ms < 500, `AVVIA_SERATA ack in ${r.ms.toFixed(1)} ms (requisito RC-01: < 500 ms)`);
-r = await invia(plancia, "SCEGLI_MODALITA", 3);  // La Scossa: non ancora implementata
+r = await invia(plancia, "SCEGLI_MODALITA", 4);  // Triello: non ancora implementato
 verifica(r.tipo === "reject", `modalità non implementata rifiutata: "${r.motivo}"`);
 await invia(plancia, "SCEGLI_MODALITA", 0);
 const cat = plancia.vista.estas.categorie.length - 1;
@@ -162,6 +162,40 @@ verifica(pubblico.vista.date.anni[giustoDate].stato === "giusta" &&
 r = await invia(plancia, "PROSSIMA_DOMANDA");
 verifica(r.tipo === "ack" && pubblico.vista.date.anni.every((a) => a.stato === "neutra"),
   "Date: domanda successiva con gli anni di nuovo neutri");
+
+// --- La Scossa: 9 alternative, una sola sbagliata; le giuste restano verdi, la scossa chiude il round
+await invia(plancia, "FINE_MODALITA");
+r = await invia(plancia, "SCEGLI_MODALITA", 3);
+verifica(r.tipo === "ack" && pubblico.vista.lascossa?.stato === "SceltaRound", "La Scossa: si sceglie il round");
+r = await invia(plancia, "PROSSIMA_DOMANDA");
+const roundScossa = plancia.vista.lascossa;
+verifica(r.tipo === "ack" && roundScossa.stato === "AttesaRound" && roundScossa.scossa >= 0,
+  "La Scossa: \"Primo round\" apre il primo, la plancia vede la scossa");
+verifica(pubblico.vista.lascossa.domanda === roundScossa.domanda && pubblico.vista.lascossa.alternative.length === 0,
+  "La Scossa: in attesa il pubblico vede solo la domanda");
+const oraAlternative = Date.now();
+await invia(plancia, "MOSTRA_DOMANDA");
+const scossa = plancia.vista.lascossa.scossa;
+const giuste = [0, 1, 2, 3, 4, 5, 6, 7, 8].filter((i) => i !== scossa);
+verifica(pubblico.vista.lascossa.alternative.length === 9 &&
+         Math.abs(pubblico.vista.lascossa.aperturaMs - oraAlternative) < 1000 &&
+         !JSON.stringify(pubblico.vista.lascossa).match(/corrett|"scossa"|sbagliata|soluzione/),
+  "La Scossa: 9 alternative al pubblico, senza la scossa");
+await invia(plancia, "SELEZIONA", giuste[0]);
+await invia(plancia, "CONFERMA");
+verifica(pubblico.vista.lascossa.alternative[giuste[0]].stato === "giusta" && pubblico.vista.lascossa.statoRound === "Aperto",
+  "La Scossa: giusta in verde, il round continua");
+r = await invia(plancia, "PROSSIMA_DOMANDA");
+verifica(r.tipo === "reject", `La Scossa: niente round nuovo a round aperto: "${r.motivo}"`);
+r = await invia(plancia, "SELEZIONA", giuste[0]);
+verifica(r.tipo === "reject", "La Scossa: un'alternativa verde non si sceglie più");
+await invia(plancia, "SELEZIONA", scossa);
+await invia(plancia, "CONFERMA");
+verifica(pubblico.vista.lascossa.alternative[scossa].stato === "sbagliata" && pubblico.vista.lascossa.statoRound === "Scossa",
+  "La Scossa: la scossa in rosso chiude il round");
+r = await invia(plancia, "PROSSIMA_DOMANDA");
+verifica(r.tipo === "ack" && plancia.vista.lascossa.roundCorrente === 1 && pubblico.vista.lascossa.alternative.length === 0,
+  "La Scossa: prossimo round, di nuovo solo la domanda");
 
 plancia.ws.send(JSON.stringify({ tipo: "ping" }));
 await attendi(100);

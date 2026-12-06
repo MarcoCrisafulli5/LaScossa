@@ -167,3 +167,53 @@ TEST_CASE("config: tempi di Date in millisecondi") {
     CHECK_THROWS_WITH_AS(leggi_config(R"({"date":{"comparsaAnnoMs":9000}})", cfg, imp),
                          doctest::Contains("date.comparsaAnnoMs"), ErroreDati);
 }
+
+TEST_CASE("lascossa: un round per riga, alternative nell'ordine delle colonne, errori con file e riga") {
+    const std::string intest = "domanda;alt1;alt2;alt3;alt4;alt5;alt6;alt7;alt8;alt9;sbagliata\n";
+    std::vector<std::string> avvisi;
+    const auto round = leggi_lascossa(
+        leggi_csv(intest +
+                      "Capitali europee;Roma;Parigi;Madrid;Berlino;Lisbona;Vienna;Atene;Barcellona;Dublino;8\n"
+                      "Pianeti;Mercurio;Venere;Terra;Plutone;Marte;Giove;Saturno;Urano;Nettuno;4\n"
+                      "Pianeti;Mercurio;Venere;Terra;Plutone;Marte;Giove;Saturno;Urano;Nettuno;4\n",
+                  "s.csv"),
+        "s.csv", avvisi);
+    REQUIRE(round.size() == 3);
+    CHECK(round[0].domanda == "Capitali europee");
+    CHECK(round[0].alternative[8] == "Dublino");
+    CHECK(round[0].scossa == 7);
+    CHECK(round[1].scossa == 3);
+    REQUIRE(avvisi.size() == 1);
+    CHECK(avvisi[0].find("ripetuta") != std::string::npos);
+
+    const auto errore = [&](const std::string& riga) {
+        return leggi_lascossa(leggi_csv(intest + riga, "s.csv"), "s.csv", avvisi);
+    };
+    CHECK_THROWS_WITH_AS(errore(";a;b;c;d;e;f;g;h;i;1\n"), "s.csv riga 2: domanda vuota", ErroreDati);
+    CHECK_THROWS_WITH_AS(errore("X;a;b;c;d;;f;g;h;i;1\n"), "s.csv riga 2: alt5 vuota", ErroreDati);
+    CHECK_THROWS_WITH_AS(errore("X;a;b;c;d;e;f;g;h;i;0\n"), doctest::Contains("sbagliata deve essere un numero tra 1 e 9"),
+                         ErroreDati);
+    CHECK_THROWS_WITH_AS(errore("X;a;b;c;d;e;f;g;h;i;10\n"), doctest::Contains("sbagliata"), ErroreDati);
+    CHECK_THROWS_WITH_AS(errore("X;a;b;c;d;e;f;g;h;i;\n"), doctest::Contains("sbagliata"), ErroreDati);
+    CHECK_THROWS_WITH_AS(errore("X;Roma;b;c;d;e;f;g;roma;i;1\n"), doctest::Contains("compare due volte (alt1 e alt8)"),
+                         ErroreDati);
+    CHECK_THROWS_WITH_AS(leggi_lascossa(leggi_csv("domanda;alt1;sbagliata\nX;a;1\n", "s.csv"), "s.csv", avvisi),
+                         doctest::Contains("alt2"), ErroreDati);  // colonna mancante
+    // una colonna in più (es. la vecchia "round") non dà fastidio
+    CHECK(leggi_lascossa(leggi_csv("round;" + intest + "1;X;a;b;c;d;e;f;g;h;i;9\n", "s.csv"), "s.csv", avvisi)[0].scossa ==
+          8);
+}
+
+TEST_CASE("config: tempi di La Scossa in millisecondi") {
+    Configurazione cfg;
+    Impostazioni imp;
+    CHECK(cfg.lascossa.attesa_esito_ms == 2500);
+    CHECK(cfg.lascossa.comparsa_alternativa_ms == 300);
+    leggi_config(R"({"lascossa":{"attesaEsitoMs":3000,"comparsaAlternativaMs":0}})", cfg, imp);
+    CHECK(cfg.lascossa.attesa_esito_ms == 3000);
+    CHECK(cfg.lascossa.comparsa_alternativa_ms == 0);  // 0 = tutte insieme
+    CHECK_THROWS_WITH_AS(leggi_config(R"({"lascossa":{"comparsaAlternativaMs":2500}})", cfg, imp),
+                         doctest::Contains("lascossa.comparsaAlternativaMs"), ErroreDati);
+    CHECK_THROWS_WITH_AS(leggi_config(R"({"lascossa":{"attesaEsitoMs":-1}})", cfg, imp),
+                         doctest::Contains("lascossa.attesaEsitoMs"), ErroreDati);
+}

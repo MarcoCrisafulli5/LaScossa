@@ -297,3 +297,49 @@ TEST_CASE("Date: il pubblico vede gli anni e la domanda, mai l'anno giusto prima
     out = s.invia("CONFERMA");
     CHECK(per(out, kPubblico).back()["vista"]["date"]["anni"][0]["stato"] == "giusta");
 }
+
+TEST_CASE("La Scossa: il pubblico vede domanda e alternative, mai la scossa prima che qualcuno la prenda") {
+    test::CartellaTemporanea d;
+    prepara(d, R"({"concorrenti":{"numero":3},"lascossa":{"comparsaAlternativaMs":200}})");
+    d.scrivi("contenuti/mod4_lascossa.csv",
+             "domanda;alt1;alt2;alt3;alt4;alt5;alt6;alt7;alt8;alt9;sbagliata\n"
+             "Quali sono capitali europee?;Roma;Parigi;Madrid;Berlino;Lisbona;Vienna;Atene;Barcellona;Dublino;8\n"
+             "Quali sono pianeti del Sistema solare?;Mercurio;Venere;Terra;Plutone;Marte;Giove;Saturno;Urano;Nettuno;4\n");
+    Sala s(d, true);
+    s.invia("AVVIA_SERATA");
+    s.invia("SCEGLI_MODALITA", static_cast<int>(IdModalita::LaScossa));
+    auto out = s.invia("SCEGLI_CATEGORIA", 0);
+    const json vp = per(out, kPlancia).back()["vista"]["lascossa"];
+    CHECK(vp["round"][0]["domanda"] == "Quali sono capitali europee?");
+    CHECK(vp["scossa"] == 7);
+    CHECK(vp["alternative"][7]["corretta"] == false);
+    json pub = per(out, kPubblico).back()["vista"]["lascossa"];
+    CHECK(pub["stato"] == "AttesaRound");
+    CHECK(pub["domanda"] == "Quali sono capitali europee?");
+    CHECK(pub["alternative"].empty());
+    CHECK(per(out, kPubblico).back().dump().find("Barcellona") == std::string::npos);
+
+    out = s.regia.messaggio(kPlancia, evento("m", "MOSTRA_DOMANDA"), 5000);
+    pub = per(out, kPubblico).back()["vista"]["lascossa"];
+    CHECK(pub["alternative"].size() == 9);
+    CHECK(pub["aperturaMs"] == 5000);
+    CHECK(pub["comparsaAlternativaMs"] == 200);
+    std::string pubblico = per(out, kPubblico).back().dump();
+    CHECK(pubblico.find("Barcellona") != std::string::npos);
+    CHECK(pubblico.find("corrett") == std::string::npos);
+    CHECK(pubblico.find("\"scossa\"") == std::string::npos);  // nessun campo "scossa"
+    CHECK(pubblico.find("soluzione") == std::string::npos);
+    CHECK(pubblico.find("sbagliata") == std::string::npos);
+    CHECK(pubblico.find("Plutone") == std::string::npos);  // round futuri
+
+    s.invia("SELEZIONA", 0);
+    out = s.invia("CONFERMA");
+    pub = per(out, kPubblico).back()["vista"]["lascossa"];
+    CHECK(pub["alternative"][0]["stato"] == "giusta");
+    CHECK(per(out, kPubblico).back().dump().find("sbagliata") == std::string::npos);
+    s.invia("SELEZIONA", 7);
+    out = s.invia("CONFERMA");
+    pub = per(out, kPubblico).back()["vista"]["lascossa"];
+    CHECK(pub["statoRound"] == "Scossa");
+    CHECK(pub["alternative"][7]["stato"] == "sbagliata");
+}

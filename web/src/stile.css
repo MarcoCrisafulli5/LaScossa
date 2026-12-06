@@ -16,6 +16,10 @@
   --sbagliata: #e5383b;
   --soluzione: #1fbf5b;
 
+  /* La Scossa (06/12): la scossa presa (rossa, con lampo e tremolio) o rivelata (bordo tratteggiato) */
+  --scossa: #e5383b;
+  --scossa-lampo: #fff3b0;
+
   /* riquadro della domanda sul pubblico (03/12): chiaro sullo sfondo scuro, l'occhio cade lì */
   --domanda-sfondo: #f2f3fa;
   --domanda-testo: #0d1021;
@@ -110,7 +114,7 @@ input, textarea {
 .griglia-modalita small { font-weight: 400; color: var(--testo-tenue); }
 .lista-avvisi { margin: 0.5rem 0 0; padding-left: 1.2em; color: var(--selezione); font-size: 0.9em; }
 
-.estas, .date { display: grid; grid-template-columns: 280px 1fr; gap: 1rem; }
+.estas, .date, .lascossa { display: grid; grid-template-columns: 280px 1fr; gap: 1rem; }
 .categorie { display: grid; gap: 0.5rem; }
 .categorie button { text-align: left; display: flex; justify-content: space-between; gap: 0.5em; }
 .oggetto { font-size: 2.6em; font-weight: 800; margin: 0.2em 0; }
@@ -122,6 +126,12 @@ input, textarea {
 .opzioni-plancia .corretta-segno { position: absolute; top: 0.3em; right: 0.5em; font-size: 0.55em; font-weight: 700; color: var(--giusta); }
 .opzioni-plancia .opzione.giusta .corretta-segno { color: #fff; }
 .anni-plancia { grid-template-columns: repeat(4, 1fr); }
+.alternative-plancia { grid-template-columns: repeat(3, 1fr); }
+.alternative-plancia .opzione { font-size: 1.25em; padding: 0.8em 0.5em; position: relative; }
+.alternative-plancia .scossa-segno { position: absolute; top: 0.25em; right: 0.5em; font-size: 0.7em; font-weight: 800; color: var(--scossa); }
+.alternative-plancia .opzione.soluzione { border: 4px dashed var(--scossa); }
+.alternative-plancia .opzione.sbagliata .scossa-segno { color: #fff; }
+.esito-round { font-size: 1.3em; font-weight: 800; color: var(--accento); margin: 0.4em 0; }
 .anno-plancia { background: var(--superficie-2); border: 2px solid var(--bordo); font-size: 1.5em; font-weight: 700; padding: 0.6em; text-align: center; position: relative; border-radius: var(--raggio); }
 .anno-plancia .corretta-segno { position: absolute; top: 0.3em; right: 0.5em; font-size: 0.55em; font-weight: 700; color: var(--giusta); }
 .domanda-plancia { font-size: 2em; font-weight: 800; margin: 0.2em 0; }
@@ -221,6 +231,49 @@ input, textarea {
 }
 .anni-pubblico .opzione.soluzione { border: 0.6cqw dashed var(--soluzione); }
 .anni-pubblico .opzione.nascosto { opacity: 0; }
+/* La Scossa: titolo, domanda alta come in Date, 9 alternative 3 × 3 ancorate in basso. In attesa c'è
+   solo la domanda: le alternative compaiono sotto senza spostarla. */
+.scossa-pubblico {
+  grid-row: 1 / -1;
+  align-self: stretch;
+  justify-self: stretch;
+  display: grid;
+  grid-template-rows: 18cqh 9cqh auto 1fr;
+  justify-items: center;
+}
+.scossa-pubblico > .categoria-pubblico { grid-row: 1; align-self: center; }
+.scossa-pubblico > .domanda-pubblico { grid-row: 3; }
+.scossa-pubblico > .alternative-pubblico { grid-row: 4; align-self: end; margin: 2cqh 0 4cqh; }
+.titolo-scossa { color: var(--scossa); animation: scossa-lampo 0.5s ease-out 2; }
+.alternative-pubblico { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.6cqh 2.5cqw; width: 84cqw; }
+/* :where() come in .opzioni-pubblico: gli stati (.opzione.giusta, …) devono vincere su sfondo e bordo. */
+.alternative-pubblico :where(.opzione) {
+  font-size: 3cqw;
+  font-weight: 800;
+  line-height: 1.15;
+  padding: 1.4cqh 1cqw;
+  border-radius: 1.6cqw;
+  border: 0.4cqw solid var(--bordo);
+  background: var(--superficie-2);
+  transition: background 0.25s, border-color 0.25s, opacity 0.4s;
+}
+.alternative-pubblico .opzione.nascosto { opacity: 0; }
+.alternative-pubblico .opzione.sbagliata { background: var(--scossa); border-color: var(--scossa-lampo); animation: scossa-tremolio 0.6s ease-in-out 2; }
+.alternative-pubblico .opzione.soluzione { border: 0.5cqw dashed var(--scossa); }
+.alternative-pubblico .opzione.sbagliata::before,
+.alternative-pubblico .opzione.soluzione::before { content: "⚡ "; }
+@keyframes scossa-tremolio {
+  0%, 100% { transform: translate(0, 0); box-shadow: 0 0 0 transparent; }
+  15% { transform: translate(-0.6cqw, 0.2cqw) rotate(-1deg); box-shadow: 0 0 4cqw var(--scossa-lampo); }
+  30% { transform: translate(0.6cqw, -0.2cqw) rotate(1deg); }
+  45% { transform: translate(-0.4cqw, 0.1cqw); box-shadow: 0 0 3cqw var(--scossa-lampo); }
+  60% { transform: translate(0.4cqw, 0); }
+  80% { transform: translate(-0.2cqw, 0); }
+}
+@keyframes scossa-lampo {
+  0%, 100% { text-shadow: none; }
+  40% { text-shadow: 0 0 3cqw var(--scossa-lampo); }
+}
 /* Riquadro punteggio in alto a destra (03/12): in basso copriva le opzioni. Largo al massimo 22cqw,
    fuori dalla fascia centrale del titolo. */
 .riquadro-pubblico {
