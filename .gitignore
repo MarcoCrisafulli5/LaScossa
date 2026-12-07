@@ -11,3 +11,11 @@ dati/partite/
 # configurazione di Claude Code (resta solo in locale)
 .claude/
 CLAUDE.md
+
+# skill degli agenti (mattpocock-skills, impeccable): restano solo in locale
+docs/agents/
+docs/adr/
+.scratch/
+.impeccable/
+DESIGN.md
+PRODUCT.md
