@@ -97,6 +97,7 @@ Esito Esa::su_attesa_frase(const Evento& e, Traccia* t) {
         case TipoEvento::ConfermaSbagliata:
         case TipoEvento::Rivela:
         case TipoEvento::PassaTurno:
+        case TipoEvento::AvviaTimer:
         case TipoEvento::TimerScaduto:
         case TipoEvento::Annulla: break;
     }
@@ -141,6 +142,7 @@ Esito Esa::su_in_gioco(const Evento& e, Traccia* t) {
         case TipoEvento::Seleziona:
         case TipoEvento::Conferma:
         case TipoEvento::PassaTurno:
+        case TipoEvento::AvviaTimer:
         case TipoEvento::Annulla: break;
     }
     return non_ammesso(e.tipo, stato_);
@@ -177,6 +179,7 @@ Esito Esa::su_conclusa(const Evento& e, Traccia* t) {
         case TipoEvento::ConfermaSbagliata:
         case TipoEvento::Rivela:
         case TipoEvento::PassaTurno:
+        case TipoEvento::AvviaTimer:
         case TipoEvento::TimerScaduto:
         case TipoEvento::Annulla: break;
     }

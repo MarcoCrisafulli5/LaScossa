@@ -29,6 +29,7 @@
   --timer: #ffd23f;
   --timer-finale: #e5383b;     /* ultimi 5 secondi */
   --timer-pausa: #a3a8c8;
+  --timer-tentativo: #4cc9f0;  /* Centos: i 5 s del concorrente, distinti dai 100 s della manche */
 
   --raggio: 12px;
   --font: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
@@ -423,3 +424,51 @@ input, textarea {
 .frase-pubblico.indovinata { color: var(--giusta); }
 .barra-pubblico.barra-timer { width: 80cqw; height: 5cqw; margin: 0; border-width: 0.4cqw; border-radius: 2cqw; }
 .barra-pubblico .barra-timer-secondi { font-size: 3.4cqw; line-height: 5cqw; }
+
+/* ================================================================ Centos */
+/* Plancia: i due timer uno sotto l'altro con l'etichetta a sinistra, domanda grande con la risposta. */
+.centos button.grande { font-size: 1.15em; padding: 0.8em 1.3em; }
+.timer-centos { display: grid; grid-template-columns: 7.5rem 1fr; align-items: center; column-gap: 0.8rem; margin: 0.6rem 0; }
+.timer-centos .barra-timer { margin: 0.35rem 0; }
+.tentativo-plancia { display: flex; align-items: center; gap: 0.8rem; }
+.tentativo-plancia .barra-timer { flex: 1; }
+.domanda-centos { margin: 0.8rem 0; }
+.domanda-centos .testo { font-size: 1.7em; font-weight: 800; line-height: 1.2; margin-bottom: 0.4rem; }
+.anteprima-centos { margin-top: 1.2rem; padding: 0.6rem 0.9rem; border-radius: var(--raggio); background: var(--superficie-2); }
+.anteprima-centos h3 { margin: 0; }
+.anteprima-centos .testo { font-size: 1.25em; color: var(--testo-tenue); }
+/* I 5 s hanno un colore loro: la regola "ultimi 5 s in rosso" vale solo per la manche. */
+.barra-tentativo .barra-timer-pieno,
+.barra-tentativo.finale .barra-timer-pieno { background: var(--timer-tentativo); }
+.barra-tentativo.pausa .barra-timer-pieno { background: var(--timer-pausa); }
+.barra-tentativo.fermo .barra-timer-pieno { opacity: 1; }  /* pieni in attesa dell'avvio: colore pieno */
+.tacche { display: inline-flex; gap: 0.4rem; }
+.tacca { width: 0.9rem; height: 0.9rem; border-radius: 50%; border: 2px solid var(--timer-tentativo); }
+.tacca.usata { background: var(--timer-tentativo); }
+
+/* Pubblico: titolo, domanda alta come nelle altre modalità (da 27cqh), sotto i 5 s del concorrente e in
+   fondo la barra della manche. Tacche e "Tempo!" hanno la stessa larghezza: la barra dei 5 s resta centrata. */
+.centos-pubblico {
+  grid-row: 1 / -1;
+  align-self: stretch;
+  justify-self: stretch;
+  display: grid;
+  grid-template-rows: 18cqh 9cqh auto 1fr auto;
+  justify-items: center;
+}
+.centos-pubblico > .categoria-pubblico { grid-row: 1; align-self: center; }
+.centos-pubblico > .domanda-pubblico { grid-row: 3; }
+.centos-pubblico > .tentativo-pubblico { grid-row: 4; align-self: center; margin: 2cqh 0; }
+/* Con una domanda di 5 righe (fino a ~74cqh) i due timer stanno ancora nel palco. */
+.centos-pubblico > .barra-manche { grid-row: 5; margin: 0 0 3cqh; }
+.barra-manche.barra-timer { height: 4cqw; }
+.barra-manche .barra-timer-secondi { font-size: 2.8cqw; line-height: 4cqw; }
+.tentativo-pubblico { display: grid; grid-template-columns: 14cqw 46cqw 14cqw; align-items: center; column-gap: 2cqw; }
+.tacche-pubblico { justify-self: end; gap: 1.2cqw; }
+.tacche-pubblico .tacca { width: 2.4cqw; height: 2.4cqw; border-width: 0.35cqw; }
+.barra-tentativo-pubblico.barra-timer { width: 46cqw; height: 6cqw; margin: 0; border-width: 0.4cqw; border-radius: 2cqw; }
+.barra-tentativo-pubblico .barra-timer-secondi { font-size: 4.4cqw; line-height: 6cqw; }
+.tempo-tentativo { justify-self: start; font-size: 3.6cqw; font-weight: 900; color: var(--timer-finale); text-transform: uppercase; }
+.tentativo-pubblico.scaduto .barra-tentativo-pubblico { border-color: var(--timer-finale); }
+.tempo-centos { color: var(--timer-finale); }
+

@@ -8,6 +8,7 @@ import { DatePlancia } from "./DatePlancia";
 import { LaScossaPlancia } from "./LaScossaPlancia";
 import { TrielloPlancia } from "./TrielloPlancia";
 import { EsaPlancia } from "./EsaPlancia";
+import { CentosPlancia } from "./CentosPlancia";
 import { EstasPlancia } from "./EstasPlancia";
 
 const DURATA_MESSAGGIO_RIFIUTO_MS = 6000;
@@ -150,6 +151,9 @@ function Lobby({ v, invia }: { v: VistaPlancia; invia: Invia }) {
         Triello: <b>{v.contenuti.trielloMaterie}</b> materie, <b>{v.contenuti.trielloDomande}</b> domande{" "}
         <span className="tenue">(da contenuti/mod5_triello.csv)</span>
       </p>
+      <p>
+        Centos: <b>{v.contenuti.centosDomande}</b> domande <span className="tenue">(da contenuti/mod6_centos.csv)</span>
+      </p>
       <Avvisi avvisi={v.server.avvisi} />
       <div className="azioni" style={{ marginTop: "1rem" }}>
         <Pulsante v={v} invia={invia} evento="AVVIA_SERATA" className="primario">
@@ -203,6 +207,8 @@ function InGioco({ v, invia }: { v: VistaPlancia; invia: Invia }) {
         <LaScossaPlancia v={v} s={v.lascossa} invia={invia} />
       ) : v.triello ? (
         <TrielloPlancia v={v} t={v.triello} invia={invia} />
+      ) : v.centos ? (
+        <CentosPlancia v={v} c={v.centos} invia={invia} />
       ) : (
         <p className="tenue">Modalità senza plancia.</p>
       )}

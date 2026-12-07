@@ -397,3 +397,52 @@ TEST_CASE("Triello: materia a scatola chiusa, valore solo con la domanda, mai la
     CHECK(pub["domanda"]["alternative"][1]["stato"] == "giusta");
     CHECK(pub["materie"][0]["chiusa"] == true);
 }
+
+TEST_CASE("Centos: due timer dal server, il pubblico non vede mai risposta né domanda successiva") {
+    test::CartellaTemporanea d;
+    prepara(d, R"({"concorrenti":{"numero":3},"centos":{"durataSec":20,"tentativoSec":5}})");
+    d.scrivi("contenuti/mod6_centos.csv",
+             "domanda;risposta\n"
+             "Qual è la capitale del Portogallo?;Lisbona\n"
+             "Quante zampe ha un ragno?;Otto\n");
+    Sala s(d, true);
+    s.invia("AVVIA_SERATA");
+    auto out = s.invia("SCEGLI_MODALITA", static_cast<int>(IdModalita::Centos));
+    CHECK(per(out, kPlancia).back()["vista"]["contenuti"]["centosDomande"] == 2);
+    CHECK(per(out, kPlancia).back()["vista"]["centos"]["anteprima"]["risposta"] == "Lisbona");
+    json pub = per(out, kPubblico).back()["vista"]["centos"];
+    CHECK(pub["stato"] == "Pronta");
+    CHECK(pub["domanda"].is_null());
+    CHECK(per(out, kPubblico).back().dump().find("Portogallo") == std::string::npos);
+
+    out = s.regia.messaggio(kPlancia, evento("m", "MOSTRA_DOMANDA"), 1000);
+    pub = per(out, kPubblico).back()["vista"]["centos"];
+    CHECK(pub["domanda"] == "Qual è la capitale del Portogallo?");
+    CHECK(pub["timerManche"]["stato"] == "corre");
+    CHECK(pub["timerManche"]["scadenzaMs"] == 21000);
+    CHECK(pub["timerTentativo"]["stato"] == "spento");
+    CHECK(pub["tentativoMs"] == 5000);
+    std::string pubblico = per(out, kPubblico).back().dump();
+    CHECK(pubblico.find("Lisbona") == std::string::npos);
+    CHECK(pubblico.find("\"risposta\"") == std::string::npos);
+    CHECK(pubblico.find("ragno") == std::string::npos);  // la domanda successiva
+    CHECK(pubblico.find("\"anteprima\"") == std::string::npos);
+
+    out = s.regia.messaggio(kPlancia, evento("t1", "AVVIA_TIMER"), 2000);
+    pub = per(out, kPubblico).back()["vista"]["centos"];
+    CHECK(pub["timerTentativo"]["stato"] == "corre");
+    CHECK(pub["avvii"] == 1);
+    REQUIRE(s.regia.prossima_scadenza().has_value());
+    CHECK(*s.regia.prossima_scadenza() == 7000);  // prima i 5 s
+    out = s.regia.scadenza(7000);
+    pub = per(out, kPubblico).back()["vista"]["centos"];
+    CHECK(pub["timerTentativo"]["stato"] == "scaduto");
+    CHECK(pub["domanda"] == "Qual è la capitale del Portogallo?");  // la domanda resta
+    CHECK(*s.regia.prossima_scadenza() == 21000);                    // poi la manche
+
+    out = s.regia.scadenza(21000);
+    pub = per(out, kPubblico).back()["vista"]["centos"];
+    CHECK(pub["stato"] == "TempoScaduto");
+    CHECK(pub["domanda"].is_null());
+    CHECK_FALSE(s.regia.prossima_scadenza().has_value());
+}

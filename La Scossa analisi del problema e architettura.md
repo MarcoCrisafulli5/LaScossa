@@ -100,7 +100,7 @@ Tre livelli annidati: la macchina della **serata** contiene quella della **modal
 
 1. **Serata:** `Lobby` → `SceltaModalità` → `InGioco(modalità)` → di nuovo `SceltaModalità` → `Fine`. Gestisce concorrenti, riquadro punteggio, blackout e pausa generale, validi in ogni stato.
 2. **Modalità:** una macchina per modalità (es. Date: `SceltaRound → AttesaDomanda` → `DomandaInGioco` → …, come nel documento dei requisiti). Decide cambio round e fine modalità.
-3. **Domanda:** il ciclo comune `Mostrata` → `Selezionata` (giallo) → `Giusta` (verde) / `Sbagliata` (rosso) → turno successivo. Le modalità a risposta aperta (ESA, Centos, Duelli) usano una variante senza selezione. La Scossa ha un ciclo proprio, rovesciato (deciso il 06/12): 8 giuste e una sbagliata, le giuste restano verdi e il round continua, la sbagliata (o 8 su 8, o "Rivela") lo chiude. Generalizzare il ciclo comune avrebbe messo due logiche opposte nella stessa classe. Il Triello (06/12) usa il ciclo comune con la riprova, come Date: la risposta giusta chiude la materia.
+3. **Domanda:** il ciclo comune `Mostrata` → `Selezionata` (giallo) → `Giusta` (verde) / `Sbagliata` (rosso) → turno successivo. Le modalità a risposta aperta (ESA, Duelli) usano una variante senza selezione; Centos (07/12) non ha ciclo della domanda: non giudica, manda in onda le domande in sequenza. La Scossa ha un ciclo proprio, rovesciato (deciso il 06/12): 8 giuste e una sbagliata, le giuste restano verdi e il round continua, la sbagliata (o 8 su 8, o "Rivela") lo chiude. Generalizzare il ciclo comune avrebbe messo due logiche opposte nella stessa classe. Il Triello (06/12) usa il ciclo comune con la riprova, come Date: la risposta giusta chiude la materia.
 
 In C++ ogni macchina è codice semplice e leggibile: gli stati sono un `enum class`, ogni stato ha una funzione gestore (statica o libera, non puntatore a funzione membro) che con uno `switch` sugli eventi decide guardia, azione e prossimo stato. Il compilatore gira con `-Wswitch-enum -Werror`, così un evento o uno stato dimenticato blocca la build; i casi lunghi diventano funzioni a parte. L'annidamento è composizione: la serata contiene la macchina della modalità attiva, che contiene quella della domanda.
 
@@ -129,7 +129,7 @@ Pratiche consolidate nel mondo embedded, applicate al motore (non ricavate dalla
 
 Un servizio timer nel server, fuori dalla macchina a stati. Ogni timer ha id, etichetta, durata e stato (`fermo`, `in corso`, `in pausa`). Nello stato si salva l'istante di scadenza e il tempo residuo; i browser disegnano il conto alla rovescia localmente. Alla scadenza il servizio invia `TIMER_SCADUTO` al motore come qualsiasi altro evento.
 
-I timer sono di due tipi (deciso il 27/11, RC-05). I **timer di gioco** sono quelli appena descritti: vivono nel server, la loro scadenza è un evento registrato e si fermano con la Pausa generale. I **timer liberi** li crea la plancia per momenti che la regia non controlla: passano dal server solo per arrivare al pubblico, nessuna macchina li legge e non generano eventi di gioco. Da decidere se sopravvivono a un crash e se la Pausa generale li ferma. Realizzazione dei timer di gioco (27/11, con ESA): il timer vive nella modalità e non legge l'orologio; un thread del server controlla ogni 50 ms la prossima scadenza e inserisce TIMER_SCADUTO sotto lo stesso mutex degli eventi. Un Annulla con un timer che corre, e la ripresa dopo un crash, mettono la serata in Pausa generale con il timer fermo al momento annullato (o all'ultimo evento registrato): riparte il conduttore.
+I timer sono di due tipi (deciso il 27/11, RC-05). I **timer di gioco** sono quelli appena descritti: vivono nel server, la loro scadenza è un evento registrato e si fermano con la Pausa generale. I **timer liberi** li crea la plancia per momenti che la regia non controlla: passano dal server solo per arrivare al pubblico, nessuna macchina li legge e non generano eventi di gioco. Da decidere se sopravvivono a un crash e se la Pausa generale li ferma. Realizzazione dei timer di gioco (27/11, con ESA): il timer vive nella modalità e non legge l'orologio; un thread del server controlla ogni 50 ms la prossima scadenza e inserisce TIMER_SCADUTO sotto lo stesso mutex degli eventi. Un Annulla con un timer che corre, e la ripresa dopo un crash, mettono la serata in Pausa generale con il timer fermo al momento annullato (o all'ultimo evento registrato): riparte il conduttore. Una modalità può avere più timer di gioco (07/12, Centos: la manche di 100 s e i 5 s del concorrente): al server va la scadenza più vicina e la macchina riconosce quale è scaduto. L'evento `AVVIA_TIMER` fa partire da capo un timer comandato dalla plancia (i 5 s di Centos; servirà alla Ghigliottina).
 
 ## Duelli
 
@@ -211,7 +211,7 @@ Esempio di `config.json` (valori indicativi):
   "date": { "attesaEsitoMs": 2000, "comparsaAnnoMs": 1000 },
   "lascossa": { "attesaEsitoMs": 2500, "comparsaAlternativaMs": 300 },
   "triello": { "attesaEsitoMs": 2000, "comparsaAlternativaMs": 400 },
-  "centos": { "turnoSec": 5 },
+  "centos": { "durataSec": 100, "tentativoSec": 5, "avviiPerDomanda": 2 },
   "ghigliottina": { "timerSec": 120 },
   "duelli": { "timerSec": 60, "lettereOgniSec": 5 },
   "selezione": { "escluse": ["esa", "centos", "duelli"] }

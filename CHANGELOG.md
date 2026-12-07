@@ -8,6 +8,23 @@ Ogni modifica aggiunge una riga in **Non rilasciato**. Al rilascio quella sezion
 
 ## [Non rilasciato]
 
+## [0.6.0] - 2026-12-08
+
+Modalità 6 Centos.
+
+### Aggiunto
+
+- Modalità 6 **Centos**: una manche di 100 s (`centos.durataSec`) in cui le domande vanno in onda una dopo
+  l'altra. I 100 s non si fermano mai, tranne con "Pausa". Le domande si scrivono in
+  `contenuti/mod6_centos.csv`, con la risposta facoltativa: la vedono solo i conduttori.
+- **5 s per il concorrente**: li avvia la plancia con "Avvia 5 s" e si possono riavviare una volta per il
+  secondo concorrente (`centos.tentativoSec`, `centos.avviiPerDomanda`). Sul proiettore c'è una barra
+  azzurra con due tacche; quando scadono compare "Tempo!", ma la domanda resta.
+- **"Prossima domanda"** manda in onda la domanda successiva e rimette i 5 s pieni. Chi risponde e se la
+  risposta è giusta lo decidono i conduttori a voce, come il punteggio.
+- **Fine della manche**: sul proiettore compare "Tempo!". "Nuova manche" fa partire altri 100 s con le
+  domande non ancora giocate.
+
 ## [0.5.0] - 2026-12-07
 
 Modalità 5 Triello.

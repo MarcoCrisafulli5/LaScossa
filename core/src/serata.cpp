@@ -32,8 +32,8 @@ bool Serata::disponibile(IdModalita m) {
         case IdModalita::Esa:
         case IdModalita::Date:
         case IdModalita::LaScossa:
-        case IdModalita::Triello: return true;
-        case IdModalita::Centos:
+        case IdModalita::Triello:
+        case IdModalita::Centos: return true;
         case IdModalita::Ghigliottina:
         case IdModalita::Duelli: return false;  // non ancora implementate
     }
@@ -68,6 +68,8 @@ std::unique_ptr<Modalita> Serata::crea_modalita(int id) const {
         case IdModalita::LaScossa: return std::make_unique<LaScossa>(contenuti_.lascossa);
         case IdModalita::Triello: return std::make_unique<Triello>(contenuti_.triello);
         case IdModalita::Centos:
+            return std::make_unique<Centos>(contenuti_.centos, cfg_.centos.manche_ms, cfg_.centos.tentativo_ms,
+                                            cfg_.centos.avvii_per_domanda);
         case IdModalita::Ghigliottina:
         case IdModalita::Duelli: return nullptr;  // non ancora implementate
     }
@@ -126,6 +128,7 @@ Esito Serata::globale(const Evento& e, Traccia* t) {
         case TipoEvento::Seleziona:
         case TipoEvento::Conferma:
         case TipoEvento::PassaTurno:
+        case TipoEvento::AvviaTimer:
         case TipoEvento::RicaricaContenuti:
         case TipoEvento::Rivela:
         case TipoEvento::ConfermaGiusta:
@@ -160,6 +163,7 @@ Esito Serata::su_lobby(const Evento& e, Traccia* t) {
         case TipoEvento::Seleziona:
         case TipoEvento::Conferma:
         case TipoEvento::PassaTurno:
+        case TipoEvento::AvviaTimer:
         case TipoEvento::Rivela:
         case TipoEvento::ConfermaGiusta:
         case TipoEvento::ConfermaSbagliata:
@@ -205,6 +209,7 @@ Esito Serata::su_scelta_modalita(const Evento& e, Traccia* t) {
         case TipoEvento::Seleziona:
         case TipoEvento::Conferma:
         case TipoEvento::PassaTurno:
+        case TipoEvento::AvviaTimer:
         case TipoEvento::Rivela:
         case TipoEvento::ConfermaGiusta:
         case TipoEvento::ConfermaSbagliata:
@@ -234,6 +239,7 @@ Esito Serata::su_in_gioco(const Evento& e, Traccia* t) {
         case TipoEvento::Seleziona:
         case TipoEvento::Conferma:
         case TipoEvento::PassaTurno:
+        case TipoEvento::AvviaTimer:
         case TipoEvento::Rivela:
         case TipoEvento::ConfermaGiusta:
         case TipoEvento::ConfermaSbagliata:

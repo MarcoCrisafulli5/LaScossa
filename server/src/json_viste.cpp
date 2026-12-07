@@ -221,6 +221,40 @@ json triello(const TrielloPubblico& t) {
     };
 }
 
+json centos(const std::optional<DomandaCentosPlancia>& d) {
+    if (!d) return nullptr;
+    return {{"testo", d->testo}, {"risposta", d->risposta}, {"numero", d->numero}};
+}
+
+json centos(const CentosPlancia& c) {
+    return {
+        {"stato", c.stato},
+        {"giocate", c.giocate},
+        {"totale", c.totale},
+        {"manche", c.manche},
+        {"domanda", centos(c.domanda)},
+        {"anteprima", centos(c.anteprima)},
+        {"timerManche", timer(c.timer_manche)},
+        {"timerTentativo", timer(c.timer_tentativo)},
+        {"tentativoMs", c.tentativo_ms},
+        {"avvii", c.avvii},
+        {"avviiPerDomanda", c.avvii_per_domanda},
+    };
+}
+
+json centos(const CentosPubblico& c) {
+    return {
+        {"stato", c.stato},
+        {"domanda", c.domanda ? json(*c.domanda) : json(nullptr)},
+        {"manche", c.manche},
+        {"timerManche", timer(c.timer_manche)},
+        {"timerTentativo", timer(c.timer_tentativo)},
+        {"tentativoMs", c.tentativo_ms},
+        {"avvii", c.avvii},
+        {"avviiPerDomanda", c.avvii_per_domanda},
+    };
+}
+
 }  // namespace
 
 json a_json(const VistaPlancia& v) {
@@ -265,7 +299,8 @@ json a_json(const VistaPlancia& v) {
           {"dateDomande", v.contenuti.date_domande},
           {"lascossaRound", v.contenuti.lascossa_round},
           {"trielloMaterie", v.contenuti.triello_materie},
-          {"trielloDomande", v.contenuti.triello_domande}}},
+          {"trielloDomande", v.contenuti.triello_domande},
+          {"centosDomande", v.contenuti.centos_domande}}},
         {"modalita", mod},
         {"modalitaAttiva", v.modalita_attiva ? modalita(*v.modalita_attiva) : json(nullptr)},
         {"statoModalita", v.stato_modalita},
@@ -274,6 +309,7 @@ json a_json(const VistaPlancia& v) {
         {"date", v.date ? date(*v.date) : json(nullptr)},
         {"lascossa", v.lascossa ? lascossa(*v.lascossa) : json(nullptr)},
         {"triello", v.triello ? triello(*v.triello) : json(nullptr)},
+        {"centos", v.centos ? centos(*v.centos) : json(nullptr)},
         {"ammessi", ammessi},
         {"debug",
          {{"lunghezzaRegistro", v.lunghezza_registro},
@@ -293,6 +329,7 @@ json a_json(const VistaPubblico& v) {
         {"date", v.date ? date(*v.date) : json(nullptr)},
         {"lascossa", v.lascossa ? lascossa(*v.lascossa) : json(nullptr)},
         {"triello", v.triello ? triello(*v.triello) : json(nullptr)},
+        {"centos", v.centos ? centos(*v.centos) : json(nullptr)},
     };
 }
 

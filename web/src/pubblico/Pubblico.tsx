@@ -3,11 +3,12 @@
 
 import { useEffect } from "react";
 import { useAttesaEsito } from "../attesaEsito";
-import { BarraTimer } from "../BarraTimer";
+import { BarraTimer, Tacche, timerPieno } from "../BarraTimer";
 import { useConnessione } from "../connessione";
 import { oraServer, trascorso, useOraServer } from "../orologio";
 import {
   testoValore,
+  type CentosPubblico,
   type DatePubblico,
   type EsaPubblico,
   type EstasPubblico,
@@ -47,6 +48,8 @@ export function Pubblico() {
           <ModalitaLaScossa s={vista.lascossa} />
         ) : vista.triello ? (
           <ModalitaTriello t={vista.triello} />
+        ) : vista.centos ? (
+          <ModalitaCentos c={vista.centos} />
         ) : (
           <div className="logo">LA SCOSSA</div>
         )}
@@ -250,6 +253,27 @@ function ModalitaTriello({ t }: { t: TrielloPubblico }) {
           </div>
         ))}
       </div>
+    </div>
+  );
+}
+
+function ModalitaCentos({ c }: { c: CentosPubblico }) {
+  const ora = useOraServer(c.timerManche.stato === "corre" || c.timerTentativo.stato === "corre");
+  if (c.stato === "TempoScaduto") return <div className="categoria-sola tempo-centos">Tempo!</div>;
+  if (c.stato !== "InCorso" || c.domanda === null) return <div className="categoria-sola">Centos</div>;
+  // I 5 s non ancora avviati si disegnano pieni e fermi; scaduti, la barra è vuota con "Tempo!".
+  const tentativo = c.timerTentativo.stato === "spento" ? timerPieno(c.tentativoMs) : c.timerTentativo;
+  const scaduto = c.timerTentativo.stato === "scaduto";
+  return (
+    <div className="centos-pubblico">
+      <div className="categoria-pubblico">Centos</div>
+      <div className="riquadro-domanda domanda-pubblico">{c.domanda}</div>
+      <div className={`tentativo-pubblico${scaduto ? " scaduto" : ""}`}>
+        <Tacche avvii={c.avvii} massimo={c.avviiPerDomanda} classe="tacche-pubblico" />
+        <BarraTimer t={tentativo} ora={ora} classe="barra-tentativo barra-tentativo-pubblico" />
+        <span className="tempo-tentativo">{scaduto ? "Tempo!" : ""}</span>
+      </div>
+      <BarraTimer t={c.timerManche} ora={ora} classe="barra-pubblico barra-manche" />
     </div>
   );
 }

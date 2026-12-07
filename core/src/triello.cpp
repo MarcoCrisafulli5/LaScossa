@@ -160,6 +160,7 @@ Esito Triello::su_scelta_materia(const Evento& e, Traccia* t) {
         case TipoEvento::ConfermaSbagliata:
         case TipoEvento::Rivela:
         case TipoEvento::PassaTurno:
+        case TipoEvento::AvviaTimer:
         case TipoEvento::TimerScaduto:
         case TipoEvento::Annulla: break;
     }
@@ -194,6 +195,7 @@ Esito Triello::su_attesa_domanda(const Evento& e, Traccia* t) {
         case TipoEvento::ConfermaSbagliata:
         case TipoEvento::Rivela:
         case TipoEvento::PassaTurno:
+        case TipoEvento::AvviaTimer:
         case TipoEvento::TimerScaduto:
         case TipoEvento::Annulla: break;
     }
@@ -235,6 +237,7 @@ Esito Triello::su_domanda_in_gioco(const Evento& e, Traccia* t) {
         case TipoEvento::ConfermaGiusta:
         case TipoEvento::ConfermaSbagliata:
         case TipoEvento::PassaTurno:
+        case TipoEvento::AvviaTimer:
         case TipoEvento::TimerScaduto:
         case TipoEvento::Annulla: break;
     }
@@ -265,6 +268,7 @@ Esito Triello::su_materia_chiusa(const Evento& e, Traccia* t) {
         case TipoEvento::ConfermaSbagliata:
         case TipoEvento::Rivela:
         case TipoEvento::PassaTurno:
+        case TipoEvento::AvviaTimer:
         case TipoEvento::TimerScaduto:
         case TipoEvento::Annulla: break;
     }

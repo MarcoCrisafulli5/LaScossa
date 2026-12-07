@@ -8,6 +8,7 @@
 #include <string_view>
 #include <vector>
 
+#include "lascossa/centos.hpp"
 #include "lascossa/date.hpp"
 #include "lascossa/esa.hpp"
 #include "lascossa/esito.hpp"
@@ -52,6 +53,13 @@ struct ConfigTriello {
     int comparsa_alternativa_ms = 400;  // con "Mostra domanda" le 4 alternative compaiono una alla volta
 };
 
+// Parametri della modalità 6 (config.json: centos.durataSec, centos.tentativoSec, centos.avviiPerDomanda).
+struct ConfigCentos {
+    int manche_ms = 100000;     // durata di una manche: non si ferma mai, solo la pausa generale la congela
+    int tentativo_ms = 5000;    // tempo del concorrente, avviato dalla plancia
+    int avvii_per_domanda = 2;  // quante volte si possono avviare i 5 s sulla stessa domanda
+};
+
 struct Configurazione {
     int numero_concorrenti = 4;
     ConfigEstas estas;
@@ -59,6 +67,7 @@ struct Configurazione {
     ConfigDate date;
     ConfigLaScossa lascossa;
     ConfigTriello triello;
+    ConfigCentos centos;
 };
 
 struct Contenuti {
@@ -67,6 +76,7 @@ struct Contenuti {
     std::vector<RoundDate> date;
     std::vector<RoundScossa> lascossa;
     std::vector<MateriaTriello> triello;
+    std::vector<DomandaCentos> centos;
     // le altre modalità si aggiungeranno qui
 };
 

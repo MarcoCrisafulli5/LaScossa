@@ -96,6 +96,7 @@ Esito CicloScossa::su_aperto(const Evento& e, Traccia* t) {
         case TipoEvento::ConfermaGiusta:
         case TipoEvento::ConfermaSbagliata:
         case TipoEvento::PassaTurno:
+        case TipoEvento::AvviaTimer:
         case TipoEvento::TimerScaduto:
         case TipoEvento::Annulla: break;
     }
@@ -126,6 +127,7 @@ Esito CicloScossa::su_selezionata(const Evento& e, Traccia* t) {
         case TipoEvento::ConfermaGiusta:
         case TipoEvento::ConfermaSbagliata:
         case TipoEvento::PassaTurno:
+        case TipoEvento::AvviaTimer:
         case TipoEvento::TimerScaduto:
         case TipoEvento::Annulla: break;
     }
@@ -238,6 +240,7 @@ Esito LaScossa::su_scelta_round(const Evento& e, Traccia* t) {
         case TipoEvento::ConfermaSbagliata:
         case TipoEvento::Rivela:
         case TipoEvento::PassaTurno:
+        case TipoEvento::AvviaTimer:
         case TipoEvento::TimerScaduto:
         case TipoEvento::Annulla: break;
     }
@@ -272,6 +275,7 @@ Esito LaScossa::su_attesa_round(const Evento& e, Traccia* t) {
         case TipoEvento::ConfermaSbagliata:
         case TipoEvento::Rivela:
         case TipoEvento::PassaTurno:
+        case TipoEvento::AvviaTimer:
         case TipoEvento::TimerScaduto:
         case TipoEvento::Annulla: break;
     }
@@ -311,6 +315,7 @@ Esito LaScossa::su_round_in_gioco(const Evento& e, Traccia* t) {
         case TipoEvento::ConfermaGiusta:
         case TipoEvento::ConfermaSbagliata:
         case TipoEvento::PassaTurno:
+        case TipoEvento::AvviaTimer:
         case TipoEvento::TimerScaduto:
         case TipoEvento::Annulla: break;
     }

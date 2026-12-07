@@ -118,6 +118,7 @@ Esito Date::su_scelta_round(const Evento& e, Traccia* t) {
         case TipoEvento::ConfermaSbagliata:
         case TipoEvento::Rivela:
         case TipoEvento::PassaTurno:
+        case TipoEvento::AvviaTimer:
         case TipoEvento::TimerScaduto:
         case TipoEvento::Annulla: break;
     }
@@ -152,6 +153,7 @@ Esito Date::su_attesa_domanda(const Evento& e, Traccia* t) {
         case TipoEvento::ConfermaSbagliata:
         case TipoEvento::Rivela:
         case TipoEvento::PassaTurno:
+        case TipoEvento::AvviaTimer:
         case TipoEvento::TimerScaduto:
         case TipoEvento::Annulla: break;
     }
@@ -193,6 +195,7 @@ Esito Date::su_domanda_in_gioco(const Evento& e, Traccia* t) {
         case TipoEvento::ConfermaGiusta:
         case TipoEvento::ConfermaSbagliata:
         case TipoEvento::PassaTurno:
+        case TipoEvento::AvviaTimer:
         case TipoEvento::TimerScaduto:
         case TipoEvento::Annulla: break;
     }
@@ -222,6 +225,7 @@ Esito Date::su_round_finito(const Evento& e, Traccia* t) {
         case TipoEvento::ConfermaSbagliata:
         case TipoEvento::Rivela:
         case TipoEvento::PassaTurno:
+        case TipoEvento::AvviaTimer:
         case TipoEvento::TimerScaduto:
         case TipoEvento::Annulla: break;
     }

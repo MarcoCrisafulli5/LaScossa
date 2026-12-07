@@ -26,6 +26,7 @@ export type NomeEvento =
   | "CONFERMA_SBAGLIATA"
   | "RIVELA"
   | "PASSA_TURNO"
+  | "AVVIA_TIMER" // fa partire da capo il timer comandato dalla plancia (Centos: i 5 s)
   | "TIMER_SCADUTO" // solo dal server: la plancia non lo invia mai
   | "ANNULLA"
   // gestito dal server, fuori dalle macchine a stati
@@ -128,6 +129,20 @@ export interface TrielloPubblico {
   attesaEsitoMs: number;
 }
 
+export type StatoCentos = "Pronta" | "InCorso" | "TempoScaduto" | "Finita";
+
+// Centos: solo la domanda in onda e i due timer. Né la risposta né la domanda successiva.
+export interface CentosPubblico {
+  stato: StatoCentos;
+  domanda: string | null; // solo in InCorso
+  manche: number;
+  timerManche: TimerVista; // 100 s, non si ferma mai (solo la pausa generale)
+  timerTentativo: TimerVista; // 5 s avviati dalla plancia; "spento" = pieni e fermi
+  tentativoMs: number; // durata dei 5 s, per disegnarli pieni quando sono spenti
+  avvii: number; // avvii dei 5 s sulla domanda in onda
+  avviiPerDomanda: number;
+}
+
 export interface VistaPubblico {
   blackout: boolean;
   riquadro: Riquadro;
@@ -137,6 +152,7 @@ export interface VistaPubblico {
   date: DatePubblico | null;
   lascossa: LaScossaPubblico | null;
   triello: TrielloPubblico | null;
+  centos: CentosPubblico | null;
 }
 
 // ------------------------------------------------------------------ plancia
@@ -223,6 +239,26 @@ export interface TrielloPlancia {
   attesaEsitoMs: number;
 }
 
+export interface DomandaCentosPlancia {
+  testo: string;
+  risposta: string; // vuota se il CSV non la riporta
+  numero: number; // posizione nel file, da 1
+}
+
+export interface CentosPlancia {
+  stato: StatoCentos;
+  giocate: number;
+  totale: number;
+  manche: number;
+  domanda: DomandaCentosPlancia | null; // in onda
+  anteprima: DomandaCentosPlancia | null; // la prossima, solo per i conduttori
+  timerManche: TimerVista;
+  timerTentativo: TimerVista;
+  tentativoMs: number;
+  avvii: number;
+  avviiPerDomanda: number;
+}
+
 export interface EventoRegistrato {
   seq: number;
   evento: NomeEvento;
@@ -261,6 +297,7 @@ export interface VistaPlancia {
     lascossaRound: number;
     trielloMaterie: number;
     trielloDomande: number;
+    centosDomande: number;
   };
   modalita: (Modalita & { disponibile: boolean; giocata: boolean })[];
   modalitaAttiva: Modalita | null;
@@ -270,6 +307,7 @@ export interface VistaPlancia {
   date: DatePlancia | null;
   lascossa: LaScossaPlancia | null;
   triello: TrielloPlancia | null;
+  centos: CentosPlancia | null;
   ammessi: EventoAmmesso[];
   debug: {
     lunghezzaRegistro: number;

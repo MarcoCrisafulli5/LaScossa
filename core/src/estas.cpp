@@ -101,6 +101,7 @@ Esito Estas::su_scelta_categoria(const Evento& e, Traccia* t) {
         case TipoEvento::Seleziona:
         case TipoEvento::Conferma:
         case TipoEvento::PassaTurno:
+        case TipoEvento::AvviaTimer:
         case TipoEvento::MostraRiquadro:
         case TipoEvento::NascondiRiquadro:
         case TipoEvento::AggiornaRiquadro:
@@ -136,6 +137,7 @@ Esito Estas::su_attesa_oggetto(const Evento& e, Traccia* t) {
         case TipoEvento::Seleziona:
         case TipoEvento::Conferma:
         case TipoEvento::PassaTurno:
+        case TipoEvento::AvviaTimer:
         case TipoEvento::MostraRiquadro:
         case TipoEvento::NascondiRiquadro:
         case TipoEvento::AggiornaRiquadro:
@@ -178,6 +180,7 @@ Esito Estas::su_oggetto_in_gioco(const Evento& e, Traccia* t) {
         case TipoEvento::BlackoutOff:
         case TipoEvento::MostraDomanda:
         case TipoEvento::PassaTurno:
+        case TipoEvento::AvviaTimer:
         case TipoEvento::MostraRiquadro:
         case TipoEvento::NascondiRiquadro:
         case TipoEvento::AggiornaRiquadro:
@@ -206,6 +209,7 @@ Esito Estas::su_categoria_finita(const Evento& e, Traccia* t) {
         case TipoEvento::Seleziona:
         case TipoEvento::Conferma:
         case TipoEvento::PassaTurno:
+        case TipoEvento::AvviaTimer:
         case TipoEvento::MostraRiquadro:
         case TipoEvento::NascondiRiquadro:
         case TipoEvento::AggiornaRiquadro:

@@ -74,6 +74,7 @@ Esito CicloDomanda::su_mostrata(const Evento& e, Traccia* t) {
         case TipoEvento::ProssimaDomanda:
         case TipoEvento::Conferma:
         case TipoEvento::PassaTurno:
+        case TipoEvento::AvviaTimer:
         case TipoEvento::MostraRiquadro:
         case TipoEvento::NascondiRiquadro:
         case TipoEvento::AggiornaRiquadro:
@@ -111,6 +112,7 @@ Esito CicloDomanda::su_selezionata(const Evento& e, Traccia* t) {
         case TipoEvento::MostraDomanda:
         case TipoEvento::ProssimaDomanda:
         case TipoEvento::PassaTurno:
+        case TipoEvento::AvviaTimer:
         case TipoEvento::MostraRiquadro:
         case TipoEvento::NascondiRiquadro:
         case TipoEvento::AggiornaRiquadro:
@@ -158,6 +160,7 @@ Esito CicloDomanda::su_sbagliata(const Evento& e, Traccia* t) {
         case TipoEvento::ProssimaDomanda:
         case TipoEvento::Conferma:
         case TipoEvento::PassaTurno:
+        case TipoEvento::AvviaTimer:
         case TipoEvento::MostraRiquadro:
         case TipoEvento::NascondiRiquadro:
         case TipoEvento::AggiornaRiquadro:

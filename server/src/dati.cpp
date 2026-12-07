@@ -4,6 +4,7 @@
 #include <array>
 #include <cctype>
 #include <fstream>
+#include <limits>
 #include <map>
 #include <optional>
 #include <sstream>
@@ -21,6 +22,9 @@ constexpr int kMassimaComparsaAnnoMs = 5000;  // 4 anni in al massimo 15 s
 constexpr int kMassimaComparsaAlternativaMs = 2000;  // 9 alternative in al massimo 16 s
 constexpr int kMassimaComparsaAlternativaTrielloMs = 3000;  // 4 alternative in al massimo 9 s
 constexpr int kMassimoSecondi = 600;           // limite per i tempi in secondi della config
+constexpr int kMassimiAvviiPerDomanda = 10;    // Centos: avvii dei 5 s sulla stessa domanda
+// Centos: una manche di 100 s a 5 s per concorrente ne consuma circa 20; sotto questa soglia si avvisa.
+constexpr std::size_t kDomandeCentosConsigliate = 20;
 
 // Legge sezione.chiave in secondi interi (1..kMassimoSecondi) e lo restituisce in ms; se manca, `ms`.
 void secondi(const nlohmann::json& j, const char* sezione, const char* chiave, int& ms) {
@@ -109,6 +113,16 @@ void leggi_config(std::string_view testo, Configurazione& cfg, Impostazioni& imp
                  cfg.triello.comparsa_alternativa_ms);
     secondi(j, "esa", "tempoLetturaIndizioSec", cfg.esa.lettura_indizio_ms);
     secondi(j, "esa", "timerRispostaSec", cfg.esa.timer_risposta_ms);
+    secondi(j, "centos", "durataSec", cfg.centos.manche_ms);
+    secondi(j, "centos", "tentativoSec", cfg.centos.tentativo_ms);
+    if (j.contains("centos") && j["centos"].is_object() && j["centos"].contains("avviiPerDomanda")) {
+        const auto& a = j["centos"]["avviiPerDomanda"];
+        if (!a.is_number_integer() || a.get<int>() < 1 || a.get<int>() > kMassimiAvviiPerDomanda) {
+            throw ErroreDati("config.json: centos.avviiPerDomanda deve essere un intero tra 1 e " +
+                             std::to_string(kMassimiAvviiPerDomanda));
+        }
+        cfg.centos.avvii_per_domanda = a.get<int>();
+    }
     if (j.contains("plancia") && j["plancia"].contains("pin")) {
         const auto& pin = j["plancia"]["pin"];
         if (pin.is_null()) {
@@ -351,6 +365,34 @@ std::vector<MateriaTriello> leggi_triello(const TabellaCsv& t, std::string_view 
     return materie;
 }
 
+std::vector<DomandaCentos> leggi_centos(const TabellaCsv& t, std::string_view nome_file,
+                                        std::vector<std::string>& avvisi) {
+    const std::size_t c_dom = t.colonna("domanda", nome_file);
+    // La risposta è facoltativa: può mancare la colonna o il singolo valore. Senza colonna l'indice
+    // è oltre la fine della riga, e campo() restituisce una stringa vuota.
+    const auto it = std::find(t.intestazione.begin(), t.intestazione.end(), "risposta");
+    const std::size_t c_ris = it != t.intestazione.end() ? static_cast<std::size_t>(it - t.intestazione.begin())
+                                                         : std::numeric_limits<std::size_t>::max();
+
+    std::vector<DomandaCentos> domande;
+    for (const RigaCsv& r : t.righe) {
+        const auto campo = [&](std::size_t c) { return c < r.campi.size() ? r.campi[c] : std::string(); };
+        DomandaCentos q;
+        q.testo = campo(c_dom);
+        if (q.testo.empty()) throw ErroreDati(posizione(nome_file, r.numero) + "domanda vuota");
+        q.risposta = campo(c_ris);
+        if (std::any_of(domande.begin(), domande.end(), [&](const DomandaCentos& x) { return x.testo == q.testo; })) {
+            avvisi.push_back(posizione(nome_file, r.numero) + "domanda \"" + q.testo + "\" ripetuta");
+        }
+        domande.push_back(std::move(q));
+    }
+    if (!domande.empty() && domande.size() < kDomandeCentosConsigliate) {
+        avvisi.push_back(std::string(nome_file) + ": " + std::to_string(domande.size()) +
+                         " domande; una manche ne consuma circa " + std::to_string(kDomandeCentosConsigliate));
+    }
+    return domande;
+}
+
 DatiSerata carica_dati(const std::filesystem::path& cartella) {
     DatiSerata d;
     const auto config = cartella / "config.json";
@@ -397,6 +439,12 @@ DatiSerata carica_dati(const std::filesystem::path& cartella) {
     if (d.contenuti.triello.empty()) {
         d.avvisi.push_back("mod5_triello.csv: nessuna materia, Triello non si può giocare");
     }
+
+    const auto centos = cartella / "contenuti" / "mod6_centos.csv";
+    if (std::filesystem::exists(centos)) {
+        d.contenuti.centos = leggi_centos(leggi_csv(leggi_file(centos), "mod6_centos.csv"), "mod6_centos.csv", d.avvisi);
+    }
+    if (d.contenuti.centos.empty()) d.avvisi.push_back("mod6_centos.csv: nessuna domanda, Centos non si può giocare");
     return d;
 }
 

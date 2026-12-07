@@ -274,3 +274,47 @@ TEST_CASE("config: tempi del Triello in millisecondi") {
     CHECK_THROWS_WITH_AS(leggi_config(R"({"triello":{"attesaEsitoMs":-1}})", cfg, imp),
                          doctest::Contains("triello.attesaEsitoMs"), ErroreDati);
 }
+
+TEST_CASE("centos: domande nell'ordine del file, risposta facoltativa, avvisi ed errori con file e riga") {
+    std::vector<std::string> avvisi;
+    const auto domande = leggi_centos(leggi_csv("risposta;domanda\n"
+                                                "Lisbona;Qual è la capitale del Portogallo?\n"
+                                                ";Quante zampe ha un ragno?\n"
+                                                "Lisbona;Qual è la capitale del Portogallo?\n",
+                                                "c.csv"),
+                                      "c.csv", avvisi);
+    REQUIRE(domande.size() == 3);
+    CHECK(domande[0].testo == "Qual è la capitale del Portogallo?");  // ordine delle colonne libero
+    CHECK(domande[0].risposta == "Lisbona");
+    CHECK(domande[1].risposta.empty());  // risposta lasciata vuota
+    REQUIRE(avvisi.size() == 2);
+    CHECK(avvisi[0].find("ripetuta") != std::string::npos);
+    CHECK(avvisi[1].find("circa 20") != std::string::npos);  // poche domande per una manche
+
+    // Senza la colonna risposta: solo le domande.
+    avvisi.clear();
+    const auto solo = leggi_centos(leggi_csv("domanda\nQuanto fa 2+2?\n", "c.csv"), "c.csv", avvisi);
+    REQUIRE(solo.size() == 1);
+    CHECK(solo[0].risposta.empty());
+
+    CHECK_THROWS_WITH_AS(leggi_centos(leggi_csv("domanda;risposta\n;Otto\n", "c.csv"), "c.csv", avvisi),
+                         "c.csv riga 2: domanda vuota", ErroreDati);
+    CHECK_THROWS_WITH_AS(leggi_centos(leggi_csv("testo;risposta\nA;B\n", "c.csv"), "c.csv", avvisi),
+                         doctest::Contains("domanda"), ErroreDati);
+}
+
+TEST_CASE("config: tempi di Centos") {
+    Configurazione cfg;
+    Impostazioni imp;
+    CHECK(cfg.centos.manche_ms == 100000);
+    CHECK(cfg.centos.tentativo_ms == 5000);
+    CHECK(cfg.centos.avvii_per_domanda == 2);
+    leggi_config(R"({"centos":{"durataSec":60,"tentativoSec":4,"avviiPerDomanda":3}})", cfg, imp);
+    CHECK(cfg.centos.manche_ms == 60000);
+    CHECK(cfg.centos.tentativo_ms == 4000);
+    CHECK(cfg.centos.avvii_per_domanda == 3);
+    CHECK_THROWS_WITH_AS(leggi_config(R"({"centos":{"durataSec":0}})", cfg, imp),
+                         doctest::Contains("centos.durataSec"), ErroreDati);
+    CHECK_THROWS_WITH_AS(leggi_config(R"({"centos":{"avviiPerDomanda":0}})", cfg, imp),
+                         doctest::Contains("centos.avviiPerDomanda"), ErroreDati);
+}

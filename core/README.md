@@ -26,6 +26,7 @@ evento senza gestirlo in ogni `switch` blocca la build.
 | `core/include/lascossa/date.hpp` | Modalità 3, Date |
 | `core/include/lascossa/lascossa.hpp` | Modalità 4, La Scossa, con il suo ciclo del round (`CicloScossa`) |
 | `core/include/lascossa/triello.hpp` | Modalità 5, Triello |
+| `core/include/lascossa/centos.hpp` | Modalità 6, Centos, con due timer (manche e 5 s) |
 | `core/include/lascossa/timer.hpp` | `TimerGioco`: timer di gioco senza orologio (l'ora arriva dagli eventi) |
 | `core/include/lascossa/serata.hpp` | Macchina della serata, contiene la modalità attiva |
 | `core/include/lascossa/partita.hpp` | Punto d'ingresso: registro eventi, annulla, replay |
@@ -40,7 +41,8 @@ In `InGioco` gli eventi di gioco scendono alla modalità attiva.
 
 **Domanda** (riusata dalle modalità a scelta): `Mostrata` → `Selezionata` (giallo) → `Giusta` (verde) / `Sbagliata` (rosso);
 `RIVELA` porta a `Rivelata`. Le modalità a scelta usano `CONFERMA` (decide la macchina); `CONFERMA_GIUSTA` e
-`CONFERMA_SBAGLIATA` sono per le modalità a risposta aperta (ESA, Centos, Duelli), dove giudica il conduttore.
+`CONFERMA_SBAGLIATA` sono per le modalità a risposta aperta (ESA, Duelli), dove giudica il conduttore; Centos non
+giudica affatto (decidono i conduttori a voce).
 In `Selezionata` il conduttore può cambiare selezione prima di confermare. L'esito lo decide la macchina confrontando
 con la soluzione. Con `riprova_dopo_errore` (modalità Date) l'opzione sbagliata resta rossa e si può scegliere un'altra.
 
@@ -84,6 +86,15 @@ la giusta chiude la materia (vinta). Dopo `RIVELA` con altre domande nella mater
 `PROSSIMA_DOMANDA` porta alla successiva. Una materia chiusa non torna; una lasciata a metà riprende dalla domanda
 successiva. Niente turni.
 
+**Centos**: `Pronta` → (`MOSTRA_DOMANDA`) `InCorso` → (`TIMER_SCADUTO` della manche) `TempoScaduto` →
+(`MOSTRA_DOMANDA`, nuova manche) `InCorso` …; in `InCorso` `PROSSIMA_DOMANDA` sull'ultima domanda porta a `Finita`.
+Due `TimerGioco` indipendenti: la manche (`manche_ms`, 100 s) parte con `MOSTRA_DOMANDA` e non si ferma mai
+(solo la pausa generale la congela); il tentativo (`tentativo_ms`, 5 s) parte da capo con `AVVIA_TIMER`, al
+massimo `avvii_per_domanda` volte per domanda, e la sua scadenza non cambia la domanda. `PROSSIMA_DOMANDA`
+manda in onda (e brucia) la domanda successiva con il tentativo di nuovo `Spento`. `prossima_scadenza()` è la più
+vicina tra le due; se scadono insieme vince la manche. Niente giudizio né turni: `CONFERMA_GIUSTA`,
+`CONFERMA_SBAGLIATA`, `RIVELA` e `PASSA_TURNO` sono rifiutati.
+
 **Timer di gioco** (`TimerGioco`): `Spento` → `Corre` ⇄ `InPausa` → `Fermo` (esito prima della scadenza) o
 `Scaduto` (`TIMER_SCADUTO`). La modalità lo espone con `prossima_scadenza()`, `pausa_timer()`, `riprendi_timer()`;
 la serata lo congela con la pausa generale. `TIMER_SCADUTO` lo inserisce il server (`Regia::scadenza`) all'ora
@@ -118,6 +129,8 @@ elencano tutti i valori degli enum (un test verifica che siano completi).
 - Le macchine non leggono l'orologio: l'ora arriva dentro l'evento.
 - Triello: "Rivela" chiude la materia senza vincitore solo se era l'ultima domanda; con più domande per
   materia si continua (06/12: "ogni materia ha una sola domanda in teoria").
+- Centos: a domande finite con la manche che corre la modalità finisce e i timer si fermano; "Nuova manche"
+  riparte con le domande non giocate (proposte del 07/12, approvate con "ok procedi").
 
 ## Prossimi passi
 

@@ -5,6 +5,7 @@
 //   contenuti/mod3_date.csv   anno1;anno2;anno3;anno4;domanda;anno_corretto (facoltativo)
 //   contenuti/mod4_lascossa.csv  domanda;alt1;…;alt9;sbagliata (facoltativo)
 //   contenuti/mod5_triello.csv   materia;domanda;a;b;c;d;corretta;valore (facoltativo)
+//   contenuti/mod6_centos.csv    domanda;risposta (facoltativo; anche la colonna risposta è facoltativa)
 // Un errore blocca l'avvio con un messaggio che indica file e riga.
 #pragma once
 
@@ -54,6 +55,11 @@ std::vector<RoundScossa> leggi_lascossa(const TabellaCsv& t, std::string_view no
 // stessa materia formano un round, nell'ordine in cui la materia compare; domande nell'ordine del file.
 std::vector<MateriaTriello> leggi_triello(const TabellaCsv& t, std::string_view nome_file,
                                          std::vector<std::string>& avvisi);
+
+// Colonne: domanda (obbligatoria); risposta (facoltativa, anche come colonna: la vede solo la plancia).
+// Domande nell'ordine del file.
+std::vector<DomandaCentos> leggi_centos(const TabellaCsv& t, std::string_view nome_file,
+                                        std::vector<std::string>& avvisi);
 
 DatiSerata carica_dati(const std::filesystem::path& cartella);
 

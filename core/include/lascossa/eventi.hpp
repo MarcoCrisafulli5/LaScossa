@@ -34,6 +34,7 @@ enum class TipoEvento : std::uint8_t {
     ConfermaSbagliata,
     Rivela,            // mostra la soluzione senza risposta del concorrente
     PassaTurno,
+    AvviaTimer,        // fa partire da capo il timer comandato dalla plancia (Centos: i 5 s del concorrente)
     TimerScaduto,      // solo dal server: è scaduto il timer di gioco della modalità attiva
     // --- gestito dalla Partita, non dalle macchine ---
     Annulla,
@@ -67,7 +68,7 @@ inline constexpr std::array kTuttiGliEventi = {
     TipoEvento::ScegliCategoria,  TipoEvento::MostraDomanda,    TipoEvento::ProssimaDomanda,
     TipoEvento::Seleziona,        TipoEvento::Conferma,         TipoEvento::ConfermaGiusta,
     TipoEvento::ConfermaSbagliata, TipoEvento::Rivela,          TipoEvento::PassaTurno,
-    TipoEvento::TimerScaduto,     TipoEvento::Annulla,
+    TipoEvento::AvviaTimer,       TipoEvento::TimerScaduto,     TipoEvento::Annulla,
 };
 
 inline constexpr std::array kTutteLeModalita = {

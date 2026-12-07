@@ -55,7 +55,7 @@ verifica(pubblico.vista?.modalita === null, "pubblico: schermata di attesa");
 
 let r = await invia(plancia, "AVVIA_SERATA");
 verifica(r.tipo === "ack" && r.ms < 500, `AVVIA_SERATA ack in ${r.ms.toFixed(1)} ms (requisito RC-01: < 500 ms)`);
-r = await invia(plancia, "SCEGLI_MODALITA", 5);  // Centos: non ancora implementato
+r = await invia(plancia, "SCEGLI_MODALITA", 6);  // Ghigliottina: non ancora implementata
 verifica(r.tipo === "reject", `modalità non implementata rifiutata: "${r.motivo}"`);
 await invia(plancia, "SCEGLI_MODALITA", 0);
 const cat = plancia.vista.estas.categorie.length - 1;
@@ -231,6 +231,50 @@ verifica(pubblico.vista.triello.domanda.alternative[giustaTriello].stato === "gi
 r = await invia(plancia, "PROSSIMA_DOMANDA");
 verifica(r.tipo === "ack" && plancia.vista.triello.materiaCorrente === 1 && pubblico.vista.triello.domanda === null,
   "Triello: prossima materia, di nuovo a scatola chiusa");
+
+// --- Centos: manche che corre, 5 s avviati dalla plancia, la risposta e la domanda successiva mai al pubblico
+await invia(plancia, "FINE_MODALITA");
+r = await invia(plancia, "SCEGLI_MODALITA", 5);
+verifica(r.tipo === "ack" && pubblico.vista.centos?.stato === "Pronta" && pubblico.vista.centos.domanda === null,
+  "Centos: prima dell'avvio il pubblico vede solo il titolo");
+const primaCentos = plancia.vista.centos.anteprima;
+verifica(primaCentos && !JSON.stringify(pubblico.vista).includes(primaCentos.testo),
+  "Centos: la prima domanda è in anteprima in plancia ma non sul pubblico");
+r = await invia(plancia, "MOSTRA_DOMANDA");
+const inOnda = plancia.vista.centos.domanda;
+const dopo = plancia.vista.centos.anteprima;
+verifica(r.tipo === "ack" && pubblico.vista.centos.domanda === inOnda.testo &&
+         pubblico.vista.centos.timerManche.stato === "corre" && pubblico.vista.centos.timerTentativo.stato === "spento",
+  "Centos: domanda in onda, manche che corre, 5 s pieni e fermi");
+verifica(!JSON.stringify(pubblico.vista).match(/risposta|anteprima/) &&
+         (inOnda.risposta === "" || !JSON.stringify(pubblico.vista).includes(inOnda.risposta)) &&
+         (!dopo || !JSON.stringify(pubblico.vista).includes(dopo.testo)),
+  "Centos: il pubblico non riceve né la risposta né la domanda successiva");
+r = await invia(plancia, "AVVIA_TIMER");
+verifica(r.tipo === "ack" && pubblico.vista.centos.timerTentativo.stato === "corre" && pubblico.vista.centos.avvii === 1,
+  "Centos: i 5 s partono dalla plancia");
+const attesaTentativo = pubblico.vista.centos.tentativoMs + 2000;
+const t0Centos = performance.now();
+while (pubblico.vista.centos.timerTentativo.stato !== "scaduto" && performance.now() - t0Centos < attesaTentativo) {
+  await attendi(50);
+}
+verifica(pubblico.vista.centos.timerTentativo.stato === "scaduto" && pubblico.vista.centos.domanda === inOnda.testo,
+  `Centos: il server fa scadere i 5 s (${(performance.now() - t0Centos).toFixed(0)} ms) e la domanda resta`);
+verifica((await invia(plancia, "AVVIA_TIMER")).tipo === "ack" && pubblico.vista.centos.avvii === 2,
+  "Centos: i 5 s ripartono per il secondo concorrente");
+r = await invia(plancia, "AVVIA_TIMER");
+verifica(r.tipo === "reject", `Centos: un terzo avvio è rifiutato: "${r.motivo}"`);
+verifica((await invia(plancia, "CONFERMA_GIUSTA")).tipo === "reject", "Centos: il giudizio lo danno i conduttori");
+await invia(plancia, "PAUSA_GENERALE");
+verifica(pubblico.vista.centos.timerManche.stato === "pausa" && pubblico.vista.centos.timerTentativo.stato === "pausa",
+  "Centos: la pausa congela i due timer");
+verifica((await invia(plancia, "PROSSIMA_DOMANDA")).tipo === "reject", "Centos: in pausa niente domanda nuova");
+await invia(plancia, "RIPRENDI_GENERALE");
+r = await invia(plancia, "PROSSIMA_DOMANDA");
+verifica(r.tipo === "ack" && pubblico.vista.centos.domanda === dopo?.testo &&
+         pubblico.vista.centos.timerTentativo.stato === "spento" && pubblico.vista.centos.avvii === 0 &&
+         pubblico.vista.centos.timerManche.stato === "corre",
+  "Centos: prossima domanda con i 5 s di nuovo pieni, la manche continua");
 
 plancia.ws.send(JSON.stringify({ tipo: "ping" }));
 await attendi(100);

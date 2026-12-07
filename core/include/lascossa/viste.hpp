@@ -119,6 +119,19 @@ struct TrielloPubblico {
     int attesa_esito_ms = 0;          // da config
 };
 
+// Centos: solo la domanda in onda e i due timer. Né la risposta né la domanda successiva hanno un
+// campo: la sala vede una domanda alla volta e la risposta la dicono i conduttori.
+struct CentosPubblico {
+    std::string stato;                    // stato della macchina Centos
+    std::optional<std::string> domanda;   // solo in InCorso
+    int manche = 0;
+    TimerVista timer_manche;
+    TimerVista timer_tentativo;           // "spento" = pieno e fermo, in attesa dei conduttori
+    std::int64_t tentativo_ms = 0;        // durata dei 5 s, per disegnarli pieni quando sono spenti
+    int avvii = 0;                        // avvii dei 5 s sulla domanda in onda
+    int avvii_per_domanda = 0;
+};
+
 struct VistaPubblico {
     bool blackout = false;
     bool riquadro_visibile = false;
@@ -129,6 +142,7 @@ struct VistaPubblico {
     std::optional<DatePubblico> date;
     std::optional<LaScossaPubblico> lascossa;
     std::optional<TrielloPubblico> triello;
+    std::optional<CentosPubblico> centos;
 };
 
 // ---------------------------------------------------------------- plancia
@@ -244,6 +258,26 @@ struct TrielloPlancia {
     int attesa_esito_ms = 0;
 };
 
+struct DomandaCentosPlancia {
+    std::string testo;
+    std::string risposta;  // vuota se il CSV non la riporta
+    std::size_t numero = 0;  // posizione nel file, da 1
+};
+
+struct CentosPlancia {
+    std::string stato;  // stato della macchina Centos
+    std::size_t giocate = 0;
+    std::size_t totale = 0;
+    int manche = 0;
+    std::optional<DomandaCentosPlancia> domanda;    // in onda
+    std::optional<DomandaCentosPlancia> anteprima;  // la prossima, solo per i conduttori
+    TimerVista timer_manche;
+    TimerVista timer_tentativo;
+    std::int64_t tentativo_ms = 0;
+    int avvii = 0;
+    int avvii_per_domanda = 0;
+};
+
 // Riepilogo dei contenuti caricati, mostrato in plancia prima di iniziare.
 struct RiepilogoContenuti {
     std::size_t estas_categorie = 0;
@@ -254,6 +288,7 @@ struct RiepilogoContenuti {
     std::size_t lascossa_round = 0;
     std::size_t triello_materie = 0;
     std::size_t triello_domande = 0;
+    std::size_t centos_domande = 0;
 };
 
 struct EventoRegistrato {
@@ -277,6 +312,7 @@ struct VistaPlancia {
     std::optional<DatePlancia> date;
     std::optional<LaScossaPlancia> lascossa;
     std::optional<TrielloPlancia> triello;
+    std::optional<CentosPlancia> centos;
     std::vector<EventoAmmesso> ammessi;
 
     // debug

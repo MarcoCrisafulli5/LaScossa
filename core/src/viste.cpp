@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <array>
 
+#include "lascossa/centos.hpp"
 #include "lascossa/date.hpp"
 #include "lascossa/esa.hpp"
 #include "lascossa/estas.hpp"
@@ -304,6 +305,43 @@ TrielloPlancia triello_plancia(const Triello& m) {
     return v;
 }
 
+// ------------------------------------------------------------ Centos
+
+const Centos* come_centos(const Modalita* m) {
+    return m != nullptr && m->id() == IdModalita::Centos ? dynamic_cast<const Centos*>(m) : nullptr;
+}
+
+CentosPubblico centos_pubblico(const Centos& m) {
+    CentosPubblico v;
+    v.stato = std::string(m.nome_stato());
+    if (const DomandaCentos* q = m.domanda_in_onda()) v.domanda = q->testo;
+    v.manche = m.manche();
+    v.timer_manche = timer_vista(m.timer_manche());
+    v.timer_tentativo = timer_vista(m.timer_tentativo());
+    v.tentativo_ms = m.tentativo_ms();
+    v.avvii = m.avvii();
+    v.avvii_per_domanda = m.avvii_per_domanda();
+    return v;
+}
+
+CentosPlancia centos_plancia(const Centos& m) {
+    CentosPlancia v;
+    v.stato = std::string(m.nome_stato());
+    v.giocate = m.giocate();
+    v.totale = m.totale();
+    v.manche = m.manche();
+    if (const DomandaCentos* q = m.domanda_in_onda()) v.domanda = DomandaCentosPlancia{q->testo, q->risposta, m.giocate()};
+    if (const DomandaCentos* p = m.prossima_domanda()) {
+        v.anteprima = DomandaCentosPlancia{p->testo, p->risposta, m.giocate() + 1};
+    }
+    v.timer_manche = timer_vista(m.timer_manche());
+    v.timer_tentativo = timer_vista(m.timer_tentativo());
+    v.tentativo_ms = m.tentativo_ms();
+    v.avvii = m.avvii();
+    v.avvii_per_domanda = m.avvii_per_domanda();
+    return v;
+}
+
 // Argomenti da provare per gli eventi che ne hanno uno, in base alla modalità attiva.
 std::vector<int> argomenti(TipoEvento t, const Serata& s) {
     std::vector<int> args;
@@ -361,6 +399,7 @@ std::vector<int> argomenti(TipoEvento t, const Serata& s) {
         case TipoEvento::ConfermaSbagliata:
         case TipoEvento::Rivela:
         case TipoEvento::PassaTurno:
+        case TipoEvento::AvviaTimer:
         case TipoEvento::TimerScaduto:
         case TipoEvento::Annulla: args.push_back(-1); break;
     }
@@ -432,6 +471,7 @@ VistaPubblico vista_pubblico(const Partita& p) {
             v.triello->comparsa_alternativa_ms = s.configurazione().triello.comparsa_alternativa_ms;
             v.triello->attesa_esito_ms = s.configurazione().triello.attesa_esito_ms;
         }
+        if (const Centos* m = come_centos(s.modalita())) v.centos = centos_pubblico(*m);
     }
     return v;
 }
@@ -454,6 +494,7 @@ VistaPlancia vista_plancia(const Partita& p, std::size_t quanti_debug) {
     v.contenuti.lascossa_round = s.contenuti().lascossa.size();
     v.contenuti.triello_materie = s.contenuti().triello.size();
     for (const MateriaTriello& m : s.contenuti().triello) v.contenuti.triello_domande += m.domande.size();
+    v.contenuti.centos_domande = s.contenuti().centos.size();
 
     for (IdModalita m : kTutteLeModalita) {
         const bool giocata = std::find(s.giocate().begin(), s.giocate().end(), m) != s.giocate().end();
@@ -479,6 +520,7 @@ VistaPlancia vista_plancia(const Partita& p, std::size_t quanti_debug) {
             v.triello = triello_plancia(*m);
             v.triello->attesa_esito_ms = s.configurazione().triello.attesa_esito_ms;
         }
+        if (const Centos* m = come_centos(s.modalita())) v.centos = centos_plancia(*m);
     }
     v.ammessi = eventi_ammessi(p);
 
