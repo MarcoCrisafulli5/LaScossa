@@ -343,3 +343,57 @@ TEST_CASE("La Scossa: il pubblico vede domanda e alternative, mai la scossa prim
     CHECK(pub["statoRound"] == "Scossa");
     CHECK(pub["alternative"][7]["stato"] == "sbagliata");
 }
+
+TEST_CASE("Triello: materia a scatola chiusa, valore solo con la domanda, mai la risposta giusta prima del giudizio") {
+    test::CartellaTemporanea d;
+    prepara(d, R"({"concorrenti":{"numero":3},"triello":{"comparsaAlternativaMs":250}})");
+    d.scrivi("contenuti/mod5_triello.csv",
+             "materia;domanda;a;b;c;d;corretta;valore\n"
+             "Geografia;Qual è la capitale dell'Australia?;Sydney;Canberra;Melbourne;Perth;b;300\n"
+             "Scienze;Qual è il simbolo chimico dell'oro?;Ag;Au;Fe;Pb;b;SCOSSA\n");
+    Sala s(d, true);
+    s.invia("AVVIA_SERATA");
+    s.invia("SCEGLI_MODALITA", static_cast<int>(IdModalita::Triello));
+    auto out = s.invia("SCEGLI_CATEGORIA", 0);
+    const json vp = per(out, kPlancia).back()["vista"]["triello"];
+    CHECK(vp["materie"][0]["nome"] == "Geografia");
+    CHECK(vp["anteprima"]["valore"]["punti"] == 300);
+    CHECK(vp["anteprima"]["alternative"][1]["corretta"] == true);
+    json pub = per(out, kPubblico).back()["vista"]["triello"];
+    CHECK(pub["stato"] == "AttesaDomanda");
+    CHECK(pub["materia"] == "Geografia");
+    CHECK(pub["domanda"].is_null());
+    std::string pubblico = per(out, kPubblico).back().dump();
+    CHECK(pubblico.find("Australia") == std::string::npos);  // la domanda non è ancora in onda
+    CHECK(pubblico.find("Canberra") == std::string::npos);
+    CHECK(pubblico.find("300") == std::string::npos);        // né il suo valore
+    CHECK(pubblico.find("\"valore\"") == std::string::npos);
+
+    out = s.regia.messaggio(kPlancia, evento("m", "MOSTRA_DOMANDA"), 6000);
+    pub = per(out, kPubblico).back()["vista"]["triello"];
+    CHECK(pub["domanda"]["testo"] == "Qual è la capitale dell'Australia?");
+    CHECK(pub["domanda"]["alternative"].size() == 4);
+    CHECK(pub["domanda"]["valore"]["punti"] == 300);
+    CHECK(pub["domanda"]["valore"]["scossa"] == false);
+    CHECK(pub["aperturaMs"] == 6000);
+    CHECK(pub["comparsaAlternativaMs"] == 250);
+    pubblico = per(out, kPubblico).back().dump();
+    CHECK(pubblico.find("corrett") == std::string::npos);
+    CHECK(pubblico.find("soluzione") == std::string::npos);
+    CHECK(pubblico.find("giusta") == std::string::npos);
+    CHECK(pubblico.find("simbolo chimico") == std::string::npos);  // materie future
+
+    s.invia("SELEZIONA", 0);
+    out = s.invia("CONFERMA");
+    pub = per(out, kPubblico).back()["vista"]["triello"];
+    CHECK(pub["domanda"]["alternative"][0]["stato"] == "sbagliata");
+    CHECK(pub["stato"] == "DomandaInGioco");
+    CHECK(per(out, kPubblico).back().dump().find("giusta") == std::string::npos);
+    s.invia("SELEZIONA", 1);
+    out = s.invia("CONFERMA");
+    pub = per(out, kPubblico).back()["vista"]["triello"];
+    CHECK(pub["stato"] == "MateriaChiusa");
+    CHECK(pub["statoDomanda"] == "Giusta");
+    CHECK(pub["domanda"]["alternative"][1]["stato"] == "giusta");
+    CHECK(pub["materie"][0]["chiusa"] == true);
+}

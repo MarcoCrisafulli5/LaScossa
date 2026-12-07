@@ -93,6 +93,32 @@ struct LaScossaPubblico {
     int attesa_esito_ms = 0;                   // da config
 };
 
+// Triello: la materia scelta e, con la domanda in onda, testo, 4 alternative e valore. La domanda
+// (e con lei il valore) c'è solo da quando va in onda: in attesa la materia è a scatola chiusa.
+// Nessun campo dice quale alternativa è giusta: la si vede solo quando è giudicata o rivelata.
+struct MateriaPubblico {
+    std::string nome;
+    bool chiusa = false;
+};
+
+struct DomandaTrielloPubblico {
+    std::string testo;
+    std::vector<OpzionePubblico> alternative;
+    bool scossa = false;  // valore: la scossa
+    int punti = 0;        // valore in punti, se non è la scossa
+};
+
+struct TrielloPubblico {
+    std::string stato;           // stato della macchina Triello
+    std::string stato_domanda;   // stato del ciclo della domanda in onda, vuoto altrimenti
+    std::vector<MateriaPubblico> materie;
+    std::string materia;         // vuota se nessuna materia è scelta
+    std::optional<DomandaTrielloPubblico> domanda;  // solo da quando va in onda
+    std::int64_t apertura_ms = 0;     // ora del server: da qui le alternative compaiono una alla volta
+    int comparsa_alternativa_ms = 0;  // da config
+    int attesa_esito_ms = 0;          // da config
+};
+
 struct VistaPubblico {
     bool blackout = false;
     bool riquadro_visibile = false;
@@ -102,6 +128,7 @@ struct VistaPubblico {
     std::optional<EsaPubblico> esa;
     std::optional<DatePubblico> date;
     std::optional<LaScossaPubblico> lascossa;
+    std::optional<TrielloPubblico> triello;
 };
 
 // ---------------------------------------------------------------- plancia
@@ -190,6 +217,33 @@ struct LaScossaPlancia {
     int attesa_esito_ms = 0;
 };
 
+struct MateriaTrielloPlancia {
+    std::string nome;
+    std::size_t totale = 0;   // domande della materia
+    std::size_t giocate = 0;  // domande già andate in onda
+    bool chiusa = false;
+    bool vinta = false;       // chiusa con la risposta giusta
+};
+
+struct DomandaTrielloPlancia {
+    std::string testo;
+    std::vector<OpzionePlancia> alternative;  // `corretta` vero per l'alternativa giusta
+    bool scossa = false;
+    int punti = 0;
+    std::size_t numero = 0;  // posizione nella materia, da 1
+};
+
+struct TrielloPlancia {
+    std::string stato;  // stato della macchina Triello
+    std::vector<MateriaTrielloPlancia> materie;
+    int materia_corrente = -1;
+    std::optional<DomandaTrielloPlancia> domanda;    // in onda (in gioco o a materia appena chiusa)
+    std::optional<DomandaTrielloPlancia> anteprima;  // in AttesaDomanda: la prossima, solo per i conduttori
+    std::string stato_domanda;  // vuoto se nessuna domanda è in onda
+    bool domanda_conclusa = false;
+    int attesa_esito_ms = 0;
+};
+
 // Riepilogo dei contenuti caricati, mostrato in plancia prima di iniziare.
 struct RiepilogoContenuti {
     std::size_t estas_categorie = 0;
@@ -198,6 +252,8 @@ struct RiepilogoContenuti {
     std::size_t date_round = 0;
     std::size_t date_domande = 0;
     std::size_t lascossa_round = 0;
+    std::size_t triello_materie = 0;
+    std::size_t triello_domande = 0;
 };
 
 struct EventoRegistrato {
@@ -220,6 +276,7 @@ struct VistaPlancia {
     std::optional<EsaPlancia> esa;
     std::optional<DatePlancia> date;
     std::optional<LaScossaPlancia> lascossa;
+    std::optional<TrielloPlancia> triello;
     std::vector<EventoAmmesso> ammessi;
 
     // debug

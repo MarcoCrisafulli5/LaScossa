@@ -8,6 +8,27 @@ Ogni modifica aggiunge una riga in **Non rilasciato**. Al rilascio quella sezion
 
 ## [Non rilasciato]
 
+## [0.5.0] - 2026-12-07
+
+Modalità 5 Triello.
+
+### Aggiunto
+
+- Modalità 5 **Triello**: ogni round è una materia, con una domanda a 4 alternative (A, B, C, D) e un
+  valore, in punti oppure la scossa. Le domande si scrivono in `contenuti/mod5_triello.csv`.
+- **Materia a scatola chiusa**: prima della scelta il proiettore mostra l'elenco delle materie; scelta la
+  materia, si vede solo il suo nome. Domanda e valore compaiono insieme con "Mostra domanda", e le
+  alternative una alla volta (ogni `triello.comparsaAlternativaMs`, 0,4 s; con 0 tutte insieme).
+- **L'errore non chiude la domanda**: l'alternativa sbagliata diventa rossa, resta rossa e non si può più
+  scegliere; un altro concorrente risponde sulla stessa domanda. Chi risponde lo decidono i conduttori.
+- **La risposta giusta chiude la materia**: diventa verde e il valore si accende. Con "Rivela risposta" la
+  giusta compare tratteggiata e la materia si chiude senza vincitore. Una materia chiusa non torna e sul
+  proiettore compare spenta nell'elenco.
+- **Plancia**: vede sempre domanda, risposta giusta e valore, anche prima di mostrarli; sceglie la materia
+  dall'elenco o passa alla prima aperta con "Prima materia" / "Prossima materia".
+- **Suspense**: dopo la conferma l'alternativa resta gialla per 2 s (`triello.attesaEsitoMs`) e il valore
+  non si accende prima dell'esito.
+
 ## [0.4.0] - 2026-12-06
 
 Modalità 4 La Scossa.

@@ -32,7 +32,8 @@ Tutta la logica sta in un server C++20 (in un container Docker) che possiede lo 
 | Plancia, schermo pubblico e pagina di debug (React + Vite) | Prima versione |
 | Dockerfile e docker-compose | Fatto: build con test nel container, immagine di 80 MB |
 | Modalità 4, La Scossa (9 alternative, una sola sbagliata) | Fatto, con test ed e2e |
-| Modalità 5–8 | Da fare (Duelli: regole rimandate) |
+| Modalità 5, Triello (materia a scatola chiusa, 4 alternative, valore in punti o scossa) | Fatto, con test ed e2e |
+| Modalità 6–8 | Da fare (Duelli: regole rimandate) |
 | Timer di gioco (RC-05): servizio nel server, pausa generale, annulla e ripresa in pausa | Fatto, usato da ESA |
 | Timer liberi creati dalla plancia (RC-05) | Da fare |
 | Schema JSON con generatore dei tipi C++/TypeScript | Da fare |

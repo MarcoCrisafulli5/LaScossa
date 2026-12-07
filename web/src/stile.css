@@ -114,7 +114,7 @@ input, textarea {
 .griglia-modalita small { font-weight: 400; color: var(--testo-tenue); }
 .lista-avvisi { margin: 0.5rem 0 0; padding-left: 1.2em; color: var(--selezione); font-size: 0.9em; }
 
-.estas, .date, .lascossa { display: grid; grid-template-columns: 280px 1fr; gap: 1rem; }
+.estas, .date, .lascossa, .triello { display: grid; grid-template-columns: 280px 1fr; gap: 1rem; }
 .categorie { display: grid; gap: 0.5rem; }
 .categorie button { text-align: left; display: flex; justify-content: space-between; gap: 0.5em; }
 .oggetto { font-size: 2.6em; font-weight: 800; margin: 0.2em 0; }
@@ -131,6 +131,12 @@ input, textarea {
 .alternative-plancia .scossa-segno { position: absolute; top: 0.25em; right: 0.5em; font-size: 0.7em; font-weight: 800; color: var(--scossa); }
 .alternative-plancia .opzione.soluzione { border: 4px dashed var(--scossa); }
 .alternative-plancia .opzione.sbagliata .scossa-segno { color: #fff; }
+/* Triello in plancia: 4 alternative su due colonne con la lettera, valore della domanda. */
+.triello-plancia { grid-template-columns: repeat(2, 1fr); }
+.triello-plancia .opzione { font-size: 1.3em; padding: 0.7em 0.5em; position: relative; text-align: left; }
+.triello-plancia .lettera { font-weight: 900; color: var(--accento); margin-right: 0.3em; }
+.valore-plancia { display: inline-block; font-weight: 900; font-size: 1.2em; padding: 0.1em 0.6em; border-radius: var(--raggio); background: var(--superficie-2); border: 2px solid var(--accento); color: var(--accento); }
+.valore-plancia.scossa { border-color: var(--scossa); color: var(--scossa); }
 .esito-round { font-size: 1.3em; font-weight: 800; color: var(--accento); margin: 0.4em 0; }
 .anno-plancia { background: var(--superficie-2); border: 2px solid var(--bordo); font-size: 1.5em; font-weight: 700; padding: 0.6em; text-align: center; position: relative; border-radius: var(--raggio); }
 .anno-plancia .corretta-segno { position: absolute; top: 0.3em; right: 0.5em; font-size: 0.55em; font-weight: 700; color: var(--giusta); }
@@ -274,6 +280,69 @@ input, textarea {
   0%, 100% { text-shadow: none; }
   40% { text-shadow: 0 0 3cqw var(--scossa-lampo); }
 }
+/* Triello: materia in alto, valore sotto, domanda alta come in Date, 4 alternative 2 × 2 ancorate in
+   basso. Prima della scelta l'elenco delle materie (quelle giocate spente). */
+.triello-pubblico {
+  grid-row: 1 / -1;
+  align-self: stretch;
+  justify-self: stretch;
+  display: grid;
+  grid-template-rows: 18cqh 9cqh auto 1fr;
+  justify-items: center;
+}
+.triello-pubblico > .categoria-pubblico { grid-row: 1; align-self: center; }
+.triello-pubblico > .valore-pubblico { grid-row: 2; align-self: center; }
+.triello-pubblico > .domanda-pubblico { grid-row: 3; }
+.triello-pubblico > .triello-alternative { grid-row: 4; align-self: end; margin: 2cqh 0 5cqh; }
+.triello-pubblico > .materie-pubblico { grid-row: 3 / -1; align-self: center; }
+/* Alto al massimo ~4.6cqw (circa 8cqh): sta nella fascia di 9cqh tra materia e domanda. */
+.valore-pubblico {
+  font-size: 2.8cqw;
+  font-weight: 900;
+  line-height: 1;
+  padding: 0.4cqw 2.2cqw;
+  border-radius: 3cqw;
+  color: var(--accento);
+  border: 0.35cqw solid var(--accento);
+  background: var(--superficie-2);
+  animation: valore-comparsa 0.6s ease-out;
+  transition: background 0.3s, color 0.3s, box-shadow 0.3s;
+}
+.valore-pubblico.scossa { color: var(--scossa); border-color: var(--scossa); }
+.valore-pubblico.vinto { background: var(--accento); color: var(--sfondo); box-shadow: 0 0 3cqw rgba(255, 210, 63, 0.6); }
+.valore-pubblico.scossa.vinto { background: var(--scossa); color: #fff; box-shadow: 0 0 3cqw var(--scossa-lampo); }
+@keyframes valore-comparsa {
+  from { opacity: 0; transform: scale(0.6); }
+  to { opacity: 1; transform: scale(1); }
+}
+.triello-alternative { display: grid; grid-template-columns: 1fr 1fr; gap: 2cqh 3cqw; width: 80cqw; }
+/* :where() come in .opzioni-pubblico: gli stati (.opzione.giusta, …) devono vincere su sfondo e bordo. */
+.triello-alternative :where(.opzione) {
+  font-size: 3.4cqw;
+  font-weight: 800;
+  line-height: 1.15;
+  padding: 1.6cqh 1.5cqw;
+  text-align: left;
+  border-radius: 1.8cqw;
+  border: 0.45cqw solid var(--bordo);
+  background: var(--superficie-2);
+  transition: background 0.25s, border-color 0.25s, opacity 0.4s;
+}
+.triello-alternative .lettera { color: var(--accento); font-weight: 900; margin-right: 1.2cqw; }
+.triello-alternative .opzione.nascosto { opacity: 0; }
+.triello-alternative .opzione.soluzione { border: 0.55cqw dashed var(--soluzione); }
+.materie-pubblico { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3cqh 3cqw; width: 80cqw; }
+.materia-pubblico {
+  font-size: 3.2cqw;
+  font-weight: 900;
+  text-transform: uppercase;
+  padding: 3cqh 1cqw;
+  border-radius: 1.8cqw;
+  border: 0.45cqw solid var(--accento);
+  background: var(--superficie-2);
+  transition: opacity 0.4s;
+}
+.materia-pubblico.chiusa { opacity: 0.25; border-color: var(--bordo); }
 /* Riquadro punteggio in alto a destra (03/12): in basso copriva le opzioni. Largo al massimo 22cqw,
    fuori dalla fascia centrale del titolo. */
 .riquadro-pubblico {

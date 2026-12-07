@@ -6,7 +6,15 @@ import { useAttesaEsito } from "../attesaEsito";
 import { BarraTimer } from "../BarraTimer";
 import { useConnessione } from "../connessione";
 import { oraServer, trascorso, useOraServer } from "../orologio";
-import type { DatePubblico, EsaPubblico, EstasPubblico, LaScossaPubblico, StatoOpzione } from "../protocollo";
+import {
+  testoValore,
+  type DatePubblico,
+  type EsaPubblico,
+  type EstasPubblico,
+  type LaScossaPubblico,
+  type StatoOpzione,
+  type TrielloPubblico,
+} from "../protocollo";
 
 export function Pubblico() {
   const { vista } = useConnessione("pubblico");
@@ -37,6 +45,8 @@ export function Pubblico() {
           <ModalitaDate d={vista.date} />
         ) : vista.lascossa ? (
           <ModalitaLaScossa s={vista.lascossa} />
+        ) : vista.triello ? (
+          <ModalitaTriello t={vista.triello} />
         ) : (
           <div className="logo">LA SCOSSA</div>
         )}
@@ -180,6 +190,62 @@ function ModalitaLaScossa({ s }: { s: LaScossaPubblico }) {
       <div className="alternative-pubblico">
         {s.alternative.map((a, i) => (
           <div key={i} className={`opzione ${stato(a.stato, i)}${i < visibili ? "" : " nascosto"}`}>
+            {a.etichetta}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function ModalitaTriello({ t }: { t: TrielloPubblico }) {
+  const d = t.domanda;
+  // Suspense come nelle altre modalità a scelta. La chiave non usa lo stato della macchina: con la
+  // risposta giusta passa da DomandaInGioco a MateriaChiusa, e l'attesa deve continuare.
+  const inAttesa = useAttesaEsito(
+    `${t.aperturaMs}|${d?.testo ?? ""}`,
+    d?.alternative.map((a) => a.stato) ?? [],
+    t.attesaEsitoMs,
+  );
+  // Con "Mostra domanda" le alternative compaiono una ogni comparsaAlternativaMs, contate dall'ora del
+  // server dell'evento: una pagina ricaricata riprende dallo stesso punto.
+  const n = d?.alternative.length ?? 0;
+  const fineComparsa = t.aperturaMs + Math.max(0, n - 1) * t.comparsaAlternativaMs;
+  const inComparsa = t.statoDomanda === "Mostrata" && t.comparsaAlternativaMs > 0 && oraServer() < fineComparsa;
+  const ora = useOraServer(inComparsa);
+  const visibili = inComparsa ? Math.min(n, Math.floor((ora - t.aperturaMs) / t.comparsaAlternativaMs) + 1) : n;
+
+  // Prima della scelta (e a modalità finita) l'elenco delle materie, con quelle già giocate spente.
+  if (t.stato === "SceltaMateria" || t.stato === "Finita") {
+    return (
+      <div className="triello-pubblico">
+        <div className="categoria-pubblico">Triello</div>
+        <div className="materie-pubblico">
+          {t.materie.map((m, i) => (
+            <div key={i} className={`materia-pubblico${m.chiusa ? " chiusa" : ""}`}>
+              {m.nome}
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
+  // Materia scelta a scatola chiusa: solo il suo nome, grande. Valore e domanda arrivano con "Mostra domanda".
+  if (!d) return <div className="categoria-sola">{t.materia}</div>;
+
+  // Il valore si accende quando la risposta giusta è arrivata, non durante la suspense.
+  const vinto = t.statoDomanda === "Giusta" && inAttesa === null;
+  return (
+    <div className="triello-pubblico">
+      <div className="categoria-pubblico">{t.materia}</div>
+      <div className={`valore-pubblico${d.valore.scossa ? " scossa" : ""}${vinto ? " vinto" : ""}`}>
+        {testoValore(d.valore)}
+      </div>
+      <div className="riquadro-domanda domanda-pubblico">{d.testo}</div>
+      <div className="triello-alternative">
+        {d.alternative.map((a, i) => (
+          <div key={i} className={`opzione ${i === inAttesa ? "selezionata" : a.stato}${i < visibili ? "" : " nascosto"}`}>
+            <span className="lettera">{"ABCD"[i]}</span>
             {a.etichetta}
           </div>
         ))}

@@ -102,6 +102,32 @@ export interface LaScossaPubblico {
   attesaEsitoMs: number;
 }
 
+export type StatoTriello = "SceltaMateria" | "AttesaDomanda" | "DomandaInGioco" | "MateriaChiusa" | "Finita";
+export type StatoDomandaCiclo = "" | "Mostrata" | "Selezionata" | "Giusta" | "Sbagliata" | "Rivelata";
+
+// Valore di una domanda del Triello: punti oppure la scossa. L'app lo mostra, i punti li tengono i conduttori.
+export interface ValoreTriello {
+  scossa: boolean;
+  punti: number; // valido se !scossa
+}
+
+// La domanda (e con lei il valore) arriva solo quando va in onda: in attesa la materia è a scatola
+// chiusa. Nessun campo dice quale alternativa è giusta.
+export interface TrielloPubblico {
+  stato: StatoTriello;
+  statoDomanda: StatoDomandaCiclo; // vuoto se nessuna domanda è in onda
+  materie: { nome: string; chiusa: boolean }[];
+  materia: string; // vuota se nessuna materia è scelta
+  domanda: {
+    testo: string;
+    alternative: { etichetta: string; stato: StatoOpzione }[];
+    valore: ValoreTriello;
+  } | null;
+  aperturaMs: number; // ora del server: da qui le alternative compaiono una ogni comparsaAlternativaMs
+  comparsaAlternativaMs: number;
+  attesaEsitoMs: number;
+}
+
 export interface VistaPubblico {
   blackout: boolean;
   riquadro: Riquadro;
@@ -110,6 +136,7 @@ export interface VistaPubblico {
   esa: EsaPubblico | null;
   date: DatePubblico | null;
   lascossa: LaScossaPubblico | null;
+  triello: TrielloPubblico | null;
 }
 
 // ------------------------------------------------------------------ plancia
@@ -178,6 +205,24 @@ export interface LaScossaPlancia {
   attesaEsitoMs: number;
 }
 
+export interface DomandaTrielloPlancia {
+  testo: string;
+  alternative: { etichetta: string; stato: StatoOpzione; corretta: boolean }[];
+  valore: ValoreTriello;
+  numero: number; // posizione nella materia, da 1
+}
+
+export interface TrielloPlancia {
+  stato: StatoTriello;
+  materie: { nome: string; totale: number; giocate: number; chiusa: boolean; vinta: boolean }[];
+  materiaCorrente: number;
+  domanda: DomandaTrielloPlancia | null; // in onda (in gioco o a materia appena chiusa)
+  anteprima: DomandaTrielloPlancia | null; // in AttesaDomanda: la prossima, solo per i conduttori
+  statoDomanda: StatoDomandaCiclo;
+  domandaConclusa: boolean;
+  attesaEsitoMs: number;
+}
+
 export interface EventoRegistrato {
   seq: number;
   evento: NomeEvento;
@@ -214,6 +259,8 @@ export interface VistaPlancia {
     dateRound: number;
     dateDomande: number;
     lascossaRound: number;
+    trielloMaterie: number;
+    trielloDomande: number;
   };
   modalita: (Modalita & { disponibile: boolean; giocata: boolean })[];
   modalitaAttiva: Modalita | null;
@@ -222,6 +269,7 @@ export interface VistaPlancia {
   esa: EsaPlancia | null;
   date: DatePlancia | null;
   lascossa: LaScossaPlancia | null;
+  triello: TrielloPlancia | null;
   ammessi: EventoAmmesso[];
   debug: {
     lunghezzaRegistro: number;
@@ -257,4 +305,9 @@ export type DalServer<V> =
 export function ammesso(v: VistaPlancia, evento: NomeEvento, arg = -1): boolean {
   if (evento === "NUOVA_PARTITA") return v.server.nuovaPartitaAmmessa;
   return v.ammessi.some((a) => a.evento === evento && a.arg === arg);
+}
+
+// Come si scrive il valore di una domanda del Triello, uguale in plancia e sul pubblico.
+export function testoValore(v: ValoreTriello): string {
+  return v.scossa ? "⚡ Scossa" : String(v.punti);
 }

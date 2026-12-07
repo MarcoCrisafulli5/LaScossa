@@ -55,7 +55,7 @@ verifica(pubblico.vista?.modalita === null, "pubblico: schermata di attesa");
 
 let r = await invia(plancia, "AVVIA_SERATA");
 verifica(r.tipo === "ack" && r.ms < 500, `AVVIA_SERATA ack in ${r.ms.toFixed(1)} ms (requisito RC-01: < 500 ms)`);
-r = await invia(plancia, "SCEGLI_MODALITA", 4);  // Triello: non ancora implementato
+r = await invia(plancia, "SCEGLI_MODALITA", 5);  // Centos: non ancora implementato
 verifica(r.tipo === "reject", `modalità non implementata rifiutata: "${r.motivo}"`);
 await invia(plancia, "SCEGLI_MODALITA", 0);
 const cat = plancia.vista.estas.categorie.length - 1;
@@ -196,6 +196,41 @@ verifica(pubblico.vista.lascossa.alternative[scossa].stato === "sbagliata" && pu
 r = await invia(plancia, "PROSSIMA_DOMANDA");
 verifica(r.tipo === "ack" && plancia.vista.lascossa.roundCorrente === 1 && pubblico.vista.lascossa.alternative.length === 0,
   "La Scossa: prossimo round, di nuovo solo la domanda");
+
+// --- Triello: materia a scatola chiusa, valore con la domanda, l'errore resta rosso, la giusta chiude la materia
+await invia(plancia, "FINE_MODALITA");
+r = await invia(plancia, "SCEGLI_MODALITA", 4);
+verifica(r.tipo === "ack" && pubblico.vista.triello?.stato === "SceltaMateria" && pubblico.vista.triello.materie.length > 0,
+  "Triello: il pubblico vede l'elenco delle materie");
+r = await invia(plancia, "SCEGLI_CATEGORIA", 0);
+const anteprimaTriello = plancia.vista.triello.anteprima;
+verifica(r.tipo === "ack" && anteprimaTriello && anteprimaTriello.alternative.some((a) => a.corretta),
+  "Triello: la plancia vede domanda, valore e risposta in arrivo");
+verifica(pubblico.vista.triello.materia === plancia.vista.triello.materie[0].nome && pubblico.vista.triello.domanda === null &&
+         !JSON.stringify(pubblico.vista).includes(anteprimaTriello.testo),
+  "Triello: in attesa il pubblico vede solo la materia (né domanda né valore)");
+await invia(plancia, "MOSTRA_DOMANDA");
+const giustaTriello = plancia.vista.triello.domanda.alternative.findIndex((a) => a.corretta);
+const sbagliataTriello = (giustaTriello + 1) % 4;
+verifica(pubblico.vista.triello.domanda?.alternative.length === 4 &&
+         JSON.stringify(pubblico.vista.triello.domanda.valore) === JSON.stringify(anteprimaTriello.valore) &&
+         !JSON.stringify(pubblico.vista.triello).match(/corrett|giusta|soluzione/),
+  "Triello: in onda domanda, 4 alternative e valore, senza la risposta giusta");
+await invia(plancia, "SELEZIONA", sbagliataTriello);
+await invia(plancia, "CONFERMA");
+verifica(pubblico.vista.triello.domanda.alternative[sbagliataTriello].stato === "sbagliata" &&
+         pubblico.vista.triello.stato === "DomandaInGioco",
+  "Triello: la sbagliata resta rossa e la domanda resta aperta");
+r = await invia(plancia, "PROSSIMA_DOMANDA");
+verifica(r.tipo === "reject", `Triello: niente materia nuova a domanda aperta: "${r.motivo}"`);
+await invia(plancia, "SELEZIONA", giustaTriello);
+await invia(plancia, "CONFERMA");
+verifica(pubblico.vista.triello.domanda.alternative[giustaTriello].stato === "giusta" &&
+         pubblico.vista.triello.stato === "MateriaChiusa" && plancia.vista.triello.materie[0].vinta,
+  "Triello: la giusta in verde chiude la materia");
+r = await invia(plancia, "PROSSIMA_DOMANDA");
+verifica(r.tipo === "ack" && plancia.vista.triello.materiaCorrente === 1 && pubblico.vista.triello.domanda === null,
+  "Triello: prossima materia, di nuovo a scatola chiusa");
 
 plancia.ws.send(JSON.stringify({ tipo: "ping" }));
 await attendi(100);

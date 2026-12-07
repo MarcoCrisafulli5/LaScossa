@@ -217,3 +217,60 @@ TEST_CASE("config: tempi di La Scossa in millisecondi") {
     CHECK_THROWS_WITH_AS(leggi_config(R"({"lascossa":{"attesaEsitoMs":-1}})", cfg, imp),
                          doctest::Contains("lascossa.attesaEsitoMs"), ErroreDati);
 }
+
+TEST_CASE("triello: materie dalle righe, valore in punti o SCOSSA, errori con file e riga") {
+    const std::string intest = "materia;domanda;a;b;c;d;corretta;valore\n";
+    std::vector<std::string> avvisi;
+    const auto materie = leggi_triello(
+        leggi_csv(intest +
+                      "Geografia;Qual è il fiume più lungo d'Italia?;Po;Adige;Tevere;Arno;a;100\n"
+                      "Storia;In che anno è caduto il muro di Berlino?;1987;1988;1989;1991;C;scossa\n"
+                      "Geografia;Qual è la capitale dell'Australia?;Sydney;Canberra;Melbourne;Perth;b;200\n"
+                      "Geografia;Qual è la capitale dell'Australia?;Sydney;Canberra;Melbourne;Perth;b;200\n",
+                  "t.csv"),
+        "t.csv", avvisi);
+    REQUIRE(materie.size() == 2);
+    CHECK(materie[0].nome == "Geografia");
+    REQUIRE(materie[0].domande.size() == 3);
+    CHECK(materie[0].domande[1].testo == "Qual è la capitale dell'Australia?");
+    CHECK(materie[0].domande[1].corretta == 1);
+    CHECK(materie[0].domande[1].valore == ValoreTriello{false, 200});
+    CHECK(materie[0].domande[0].alternative[3] == "Arno");
+    CHECK(materie[1].nome == "Storia");
+    CHECK(materie[1].domande[0].corretta == 2);  // "C" maiuscola
+    CHECK(materie[1].domande[0].valore.scossa);
+    REQUIRE(avvisi.size() == 1);
+    CHECK(avvisi[0].find("ripetuta") != std::string::npos);
+
+    const auto errore = [&](const std::string& riga) {
+        return leggi_triello(leggi_csv(intest + riga, "t.csv"), "t.csv", avvisi);
+    };
+    CHECK_THROWS_WITH_AS(errore(";X;a;b;c;d;a;100\n"), "t.csv riga 2: materia vuota", ErroreDati);
+    CHECK_THROWS_WITH_AS(errore("M;;a;b;c;d;a;100\n"), "t.csv riga 2: domanda vuota", ErroreDati);
+    CHECK_THROWS_WITH_AS(errore("M;X;a;b;;d;a;100\n"), "t.csv riga 2: alternativa c vuota", ErroreDati);
+    CHECK_THROWS_WITH_AS(errore("M;X;Po;b;c;po;a;100\n"), doctest::Contains("compare due volte (a e d)"), ErroreDati);
+    CHECK_THROWS_WITH_AS(errore("M;X;a;b;c;d;e;100\n"), doctest::Contains("corretta deve essere una lettera tra a e d"),
+                         ErroreDati);
+    CHECK_THROWS_WITH_AS(errore("M;X;a;b;c;d;2;100\n"), doctest::Contains("corretta"), ErroreDati);
+    CHECK_THROWS_WITH_AS(errore("M;X;a;b;c;d;a;\n"), doctest::Contains("valore deve essere"), ErroreDati);
+    CHECK_THROWS_WITH_AS(errore("M;X;a;b;c;d;a;0\n"), doctest::Contains("valore"), ErroreDati);
+    CHECK_THROWS_WITH_AS(errore("M;X;a;b;c;d;a;-5\n"), doctest::Contains("valore"), ErroreDati);
+    CHECK_THROWS_WITH_AS(errore("M;X;a;b;c;d;a;100 punti\n"), doctest::Contains("valore"), ErroreDati);
+    CHECK_THROWS_WITH_AS(leggi_triello(leggi_csv("materia;domanda;a;b;corretta;valore\nM;X;a;b;a;1\n", "t.csv"),
+                                       "t.csv", avvisi),
+                         doctest::Contains("\"c\""), ErroreDati);  // colonna mancante
+}
+
+TEST_CASE("config: tempi del Triello in millisecondi") {
+    Configurazione cfg;
+    Impostazioni imp;
+    CHECK(cfg.triello.attesa_esito_ms == 2000);
+    CHECK(cfg.triello.comparsa_alternativa_ms == 400);
+    leggi_config(R"({"triello":{"attesaEsitoMs":2500,"comparsaAlternativaMs":0}})", cfg, imp);
+    CHECK(cfg.triello.attesa_esito_ms == 2500);
+    CHECK(cfg.triello.comparsa_alternativa_ms == 0);  // 0 = tutte insieme
+    CHECK_THROWS_WITH_AS(leggi_config(R"({"triello":{"comparsaAlternativaMs":3500}})", cfg, imp),
+                         doctest::Contains("triello.comparsaAlternativaMs"), ErroreDati);
+    CHECK_THROWS_WITH_AS(leggi_config(R"({"triello":{"attesaEsitoMs":-1}})", cfg, imp),
+                         doctest::Contains("triello.attesaEsitoMs"), ErroreDati);
+}

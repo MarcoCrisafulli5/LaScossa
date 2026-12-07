@@ -25,6 +25,7 @@ evento senza gestirlo in ogni `switch` blocca la build.
 | `core/include/lascossa/esa.hpp` | Modalità 2, ESA |
 | `core/include/lascossa/date.hpp` | Modalità 3, Date |
 | `core/include/lascossa/lascossa.hpp` | Modalità 4, La Scossa, con il suo ciclo del round (`CicloScossa`) |
+| `core/include/lascossa/triello.hpp` | Modalità 5, Triello |
 | `core/include/lascossa/timer.hpp` | `TimerGioco`: timer di gioco senza orologio (l'ora arriva dagli eventi) |
 | `core/include/lascossa/serata.hpp` | Macchina della serata, contiene la modalità attiva |
 | `core/include/lascossa/partita.hpp` | Punto d'ingresso: registro eventi, annulla, replay |
@@ -73,6 +74,16 @@ alla volta. Il round è un `CicloScossa`, il rovescio di `CicloDomanda` (lì una
 `Aperto` → (`SELEZIONA`) `Selezionata` → (`CONFERMA`) `Aperto` con l'alternativa verde, `Superato` (8 giuste su 8)
 o `Scossa`; `RIVELA` → `Rivelato`. Le giuste già verdi non si scelgono più. Niente turni.
 
+**Triello**: `SceltaMateria` → (`SCEGLI_CATEGORIA`, o `PROSSIMA_DOMANDA` = prima materia aperta) `AttesaDomanda` →
+(`MOSTRA_DOMANDA`) `DomandaInGioco` → (`CONFERMA` giusta, o `RIVELA` sull'ultima domanda) `MateriaChiusa` →
+(`SCEGLI_CATEGORIA` / `PROSSIMA_DOMANDA`) `AttesaDomanda` … → `Finita`. Un round è una materia (di solito una domanda);
+ogni domanda ha 4 alternative e un valore (`ValoreTriello`: punti o scossa). In `AttesaDomanda` il pubblico vede solo
+la materia: la domanda e il valore entrano nella vista pubblico solo con `MOSTRA_DOMANDA`, che la brucia e fissa
+`apertura_ms()`. La domanda è un `CicloDomanda` con `riprova_dopo_errore` (come Date): la sbagliata resta rossa;
+la giusta chiude la materia (vinta). Dopo `RIVELA` con altre domande nella materia si resta in `DomandaInGioco` e
+`PROSSIMA_DOMANDA` porta alla successiva. Una materia chiusa non torna; una lasciata a metà riprende dalla domanda
+successiva. Niente turni.
+
 **Timer di gioco** (`TimerGioco`): `Spento` → `Corre` ⇄ `InPausa` → `Fermo` (esito prima della scadenza) o
 `Scaduto` (`TIMER_SCADUTO`). La modalità lo espone con `prossima_scadenza()`, `pausa_timer()`, `riprendi_timer()`;
 la serata lo congela con la pausa generale. `TIMER_SCADUTO` lo inserisce il server (`Regia::scadenza`) all'ora
@@ -105,6 +116,8 @@ elencano tutti i valori degli enum (un test verifica che siano completi).
 
 - Estas: opzione 0 = Estas, 1 = Non Estas.
 - Le macchine non leggono l'orologio: l'ora arriva dentro l'evento.
+- Triello: "Rivela" chiude la materia senza vincitore solo se era l'ultima domanda; con più domande per
+  materia si continua (06/12: "ogni materia ha una sola domanda in teoria").
 
 ## Prossimi passi
 

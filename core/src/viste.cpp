@@ -7,6 +7,7 @@
 #include "lascossa/esa.hpp"
 #include "lascossa/estas.hpp"
 #include "lascossa/lascossa.hpp"
+#include "lascossa/triello.hpp"
 
 namespace lascossa {
 
@@ -238,12 +239,78 @@ LaScossaPlancia lascossa_plancia(const LaScossa& m) {
     return v;
 }
 
+// ------------------------------------------------------------ Triello
+
+const Triello* come_triello(const Modalita* m) {
+    return m != nullptr && m->id() == IdModalita::Triello ? dynamic_cast<const Triello*>(m) : nullptr;
+}
+
+TrielloPubblico triello_pubblico(const Triello& m) {
+    TrielloPubblico v;
+    v.stato = std::string(m.nome_stato());
+    v.apertura_ms = m.apertura_ms();
+    for (std::size_t i = 0; i < m.materie().size(); ++i) {
+        v.materie.push_back({m.materie()[i].nome, m.chiusa(static_cast<int>(i))});
+    }
+    if (const MateriaTriello* mat = m.materia_aperta()) v.materia = mat->nome;
+    const DomandaTriello* q = m.domanda_in_onda();
+    const CicloDomanda* d = m.domanda();
+    if (q == nullptr || d == nullptr) return v;
+    v.stato_domanda = std::string(CicloDomanda::nome(d->stato()));
+    DomandaTrielloPubblico p;
+    p.testo = q->testo;
+    for (std::size_t i = 0; i < kAlternativeTriello; ++i) {
+        p.alternative.push_back({q->alternative[i], stato_opzione(*d, static_cast<int>(i))});
+    }
+    p.scossa = q->valore.scossa;
+    p.punti = q->valore.punti;
+    v.domanda = std::move(p);
+    return v;
+}
+
+DomandaTrielloPlancia domanda_triello_plancia(const DomandaTriello& q, const CicloDomanda* d, std::size_t numero) {
+    DomandaTrielloPlancia v;
+    v.testo = q.testo;
+    for (std::size_t i = 0; i < kAlternativeTriello; ++i) {
+        const int k = static_cast<int>(i);
+        v.alternative.push_back({q.alternative[i], d != nullptr ? stato_opzione(*d, k) : StatoOpzione::Neutra,
+                                 k == q.corretta});
+    }
+    v.scossa = q.valore.scossa;
+    v.punti = q.valore.punti;
+    v.numero = numero;
+    return v;
+}
+
+TrielloPlancia triello_plancia(const Triello& m) {
+    TrielloPlancia v;
+    v.stato = std::string(m.nome_stato());
+    for (std::size_t i = 0; i < m.materie().size(); ++i) {
+        const int k = static_cast<int>(i);
+        v.materie.push_back({m.materie()[i].nome, m.materie()[i].domande.size(), m.giocate(k), m.chiusa(k),
+                             m.vinta(k)});
+    }
+    v.materia_corrente = m.materia_corrente();
+    const int c = m.materia_corrente();
+    if (const DomandaTriello* q = m.domanda_in_onda()) {
+        const CicloDomanda* d = m.domanda();
+        v.domanda = domanda_triello_plancia(*q, d, m.giocate(c));
+        v.stato_domanda = std::string(CicloDomanda::nome(d->stato()));
+        v.domanda_conclusa = d->conclusa();
+    }
+    if (const DomandaTriello* p = m.prossima_domanda()) {
+        v.anteprima = domanda_triello_plancia(*p, nullptr, m.giocate(c) + 1);
+    }
+    return v;
+}
+
 // Argomenti da provare per gli eventi che ne hanno uno, in base alla modalità attiva.
 std::vector<int> argomenti(TipoEvento t, const Serata& s) {
     std::vector<int> args;
     const Estas* estas = come_estas(s.modalita());
     const Date* date = come_date(s.modalita());
     const LaScossa* scossa = come_lascossa(s.modalita());
+    const Triello* triello = come_triello(s.modalita());
     switch (t) {
         case TipoEvento::ScegliModalita:
             for (IdModalita m : kTutteLeModalita) args.push_back(static_cast<int>(m));
@@ -258,6 +325,9 @@ std::vector<int> argomenti(TipoEvento t, const Serata& s) {
             if (scossa != nullptr) {
                 for (std::size_t i = 0; i < scossa->round().size(); ++i) args.push_back(static_cast<int>(i));
             }
+            if (triello != nullptr) {
+                for (std::size_t i = 0; i < triello->materie().size(); ++i) args.push_back(static_cast<int>(i));
+            }
             break;
         case TipoEvento::Seleziona:
             if (estas != nullptr && estas->domanda() != nullptr) {
@@ -268,6 +338,9 @@ std::vector<int> argomenti(TipoEvento t, const Serata& s) {
             }
             if (scossa != nullptr && scossa->ciclo() != nullptr) {
                 for (int i = 0; i < static_cast<int>(kAlternativeScossa); ++i) args.push_back(i);
+            }
+            if (triello != nullptr && triello->domanda() != nullptr) {
+                for (int i = 0; i < triello->domanda()->num_opzioni(); ++i) args.push_back(i);
             }
             break;
         case TipoEvento::AvviaSerata:
@@ -354,6 +427,11 @@ VistaPubblico vista_pubblico(const Partita& p) {
             v.lascossa->comparsa_alternativa_ms = s.configurazione().lascossa.comparsa_alternativa_ms;
             v.lascossa->attesa_esito_ms = s.configurazione().lascossa.attesa_esito_ms;
         }
+        if (const Triello* m = come_triello(s.modalita())) {
+            v.triello = triello_pubblico(*m);
+            v.triello->comparsa_alternativa_ms = s.configurazione().triello.comparsa_alternativa_ms;
+            v.triello->attesa_esito_ms = s.configurazione().triello.attesa_esito_ms;
+        }
     }
     return v;
 }
@@ -374,6 +452,8 @@ VistaPlancia vista_plancia(const Partita& p, std::size_t quanti_debug) {
     v.contenuti.date_round = s.contenuti().date.size();
     for (const RoundDate& r : s.contenuti().date) v.contenuti.date_domande += r.domande.size();
     v.contenuti.lascossa_round = s.contenuti().lascossa.size();
+    v.contenuti.triello_materie = s.contenuti().triello.size();
+    for (const MateriaTriello& m : s.contenuti().triello) v.contenuti.triello_domande += m.domande.size();
 
     for (IdModalita m : kTutteLeModalita) {
         const bool giocata = std::find(s.giocate().begin(), s.giocate().end(), m) != s.giocate().end();
@@ -394,6 +474,10 @@ VistaPlancia vista_plancia(const Partita& p, std::size_t quanti_debug) {
         if (const LaScossa* m = come_lascossa(s.modalita())) {
             v.lascossa = lascossa_plancia(*m);
             v.lascossa->attesa_esito_ms = s.configurazione().lascossa.attesa_esito_ms;
+        }
+        if (const Triello* m = come_triello(s.modalita())) {
+            v.triello = triello_plancia(*m);
+            v.triello->attesa_esito_ms = s.configurazione().triello.attesa_esito_ms;
         }
     }
     v.ammessi = eventi_ammessi(p);

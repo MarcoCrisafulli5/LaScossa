@@ -5,6 +5,7 @@
   "esa": { "tempoLetturaIndizioSec": 3, "timerRispostaSec": 30 },
   "date": { "attesaEsitoMs": 2000, "comparsaAnnoMs": 1000 },
   "lascossa": { "attesaEsitoMs": 2500, "comparsaAlternativaMs": 300 },
+  "triello": { "attesaEsitoMs": 2000, "comparsaAlternativaMs": 400 },
   "centos": { "turnoSec": 5 },
   "ghigliottina": { "timerSec": 120 },
   "duelli": { "timerSec": 60, "lettereAutomatiche": true },

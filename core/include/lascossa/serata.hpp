@@ -14,6 +14,7 @@
 #include "lascossa/estas.hpp"
 #include "lascossa/lascossa.hpp"
 #include "lascossa/modalita.hpp"
+#include "lascossa/triello.hpp"
 
 namespace lascossa {
 
@@ -44,12 +45,20 @@ struct ConfigLaScossa {
     int comparsa_alternativa_ms = 300;   // con "Mostra alternative" compaiono una ogni comparsa_alternativa_ms
 };
 
+// Parametri della modalità 5 (config.json: triello.attesaEsitoMs, triello.comparsaAlternativaMs).
+// Solo presentazione: la macchina a stati non li usa, viaggiano nelle viste.
+struct ConfigTriello {
+    int attesa_esito_ms = 2000;         // suspense come in Estas e Date (RC-06)
+    int comparsa_alternativa_ms = 400;  // con "Mostra domanda" le 4 alternative compaiono una alla volta
+};
+
 struct Configurazione {
     int numero_concorrenti = 4;
     ConfigEstas estas;
     ConfigEsa esa;
     ConfigDate date;
     ConfigLaScossa lascossa;
+    ConfigTriello triello;
 };
 
 struct Contenuti {
@@ -57,6 +66,7 @@ struct Contenuti {
     std::vector<FraseEsa> esa;
     std::vector<RoundDate> date;
     std::vector<RoundScossa> lascossa;
+    std::vector<MateriaTriello> triello;
     // le altre modalità si aggiungeranno qui
 };
 

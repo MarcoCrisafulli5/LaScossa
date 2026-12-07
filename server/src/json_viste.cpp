@@ -157,6 +157,70 @@ json lascossa(const LaScossaPubblico& l) {
     };
 }
 
+json valore(bool scossa, int punti) { return {{"scossa", scossa}, {"punti", punti}}; }
+
+json triello(const std::optional<DomandaTrielloPlancia>& d) {
+    if (!d) return nullptr;
+    json alternative = json::array();
+    for (const auto& o : d->alternative) {
+        alternative.push_back({{"etichetta", o.etichetta}, {"stato", s(nome(o.stato))}, {"corretta", o.corretta}});
+    }
+    return {
+        {"testo", d->testo},
+        {"alternative", alternative},
+        {"valore", valore(d->scossa, d->punti)},
+        {"numero", d->numero},
+    };
+}
+
+json triello(const TrielloPlancia& t) {
+    json materie = json::array();
+    for (const auto& m : t.materie) {
+        materie.push_back({{"nome", m.nome},
+                           {"totale", m.totale},
+                           {"giocate", m.giocate},
+                           {"chiusa", m.chiusa},
+                           {"vinta", m.vinta}});
+    }
+    return {
+        {"stato", t.stato},
+        {"materie", materie},
+        {"materiaCorrente", t.materia_corrente},
+        {"domanda", triello(t.domanda)},
+        {"anteprima", triello(t.anteprima)},
+        {"statoDomanda", t.stato_domanda},
+        {"domandaConclusa", t.domanda_conclusa},
+        {"attesaEsitoMs", t.attesa_esito_ms},
+    };
+}
+
+json triello(const TrielloPubblico& t) {
+    json materie = json::array();
+    for (const auto& m : t.materie) materie.push_back({{"nome", m.nome}, {"chiusa", m.chiusa}});
+    json domanda = nullptr;
+    if (t.domanda) {
+        json alternative = json::array();
+        for (const auto& o : t.domanda->alternative) {
+            alternative.push_back({{"etichetta", o.etichetta}, {"stato", s(nome(o.stato))}});
+        }
+        domanda = {
+            {"testo", t.domanda->testo},
+            {"alternative", alternative},
+            {"valore", valore(t.domanda->scossa, t.domanda->punti)},
+        };
+    }
+    return {
+        {"stato", t.stato},
+        {"statoDomanda", t.stato_domanda},
+        {"materie", materie},
+        {"materia", t.materia},
+        {"domanda", domanda},
+        {"aperturaMs", t.apertura_ms},
+        {"comparsaAlternativaMs", t.comparsa_alternativa_ms},
+        {"attesaEsitoMs", t.attesa_esito_ms},
+    };
+}
+
 }  // namespace
 
 json a_json(const VistaPlancia& v) {
@@ -199,7 +263,9 @@ json a_json(const VistaPlancia& v) {
           {"esaFrasi", v.contenuti.esa_frasi},
           {"dateRound", v.contenuti.date_round},
           {"dateDomande", v.contenuti.date_domande},
-          {"lascossaRound", v.contenuti.lascossa_round}}},
+          {"lascossaRound", v.contenuti.lascossa_round},
+          {"trielloMaterie", v.contenuti.triello_materie},
+          {"trielloDomande", v.contenuti.triello_domande}}},
         {"modalita", mod},
         {"modalitaAttiva", v.modalita_attiva ? modalita(*v.modalita_attiva) : json(nullptr)},
         {"statoModalita", v.stato_modalita},
@@ -207,6 +273,7 @@ json a_json(const VistaPlancia& v) {
         {"esa", v.esa ? esa(*v.esa) : json(nullptr)},
         {"date", v.date ? date(*v.date) : json(nullptr)},
         {"lascossa", v.lascossa ? lascossa(*v.lascossa) : json(nullptr)},
+        {"triello", v.triello ? triello(*v.triello) : json(nullptr)},
         {"ammessi", ammessi},
         {"debug",
          {{"lunghezzaRegistro", v.lunghezza_registro},
@@ -225,6 +292,7 @@ json a_json(const VistaPubblico& v) {
         {"esa", v.esa ? esa(*v.esa) : json(nullptr)},
         {"date", v.date ? date(*v.date) : json(nullptr)},
         {"lascossa", v.lascossa ? lascossa(*v.lascossa) : json(nullptr)},
+        {"triello", v.triello ? triello(*v.triello) : json(nullptr)},
     };
 }
 

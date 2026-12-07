@@ -19,6 +19,7 @@ constexpr int kMassimoConcorrenti = 20;
 constexpr int kMassimaAttesaEsitoMs = 10000;  // oltre 10 s la suspense blocca la plancia troppo a lungo
 constexpr int kMassimaComparsaAnnoMs = 5000;  // 4 anni in al massimo 15 s
 constexpr int kMassimaComparsaAlternativaMs = 2000;  // 9 alternative in al massimo 16 s
+constexpr int kMassimaComparsaAlternativaTrielloMs = 3000;  // 4 alternative in al massimo 9 s
 constexpr int kMassimoSecondi = 600;           // limite per i tempi in secondi della config
 
 // Legge sezione.chiave in secondi interi (1..kMassimoSecondi) e lo restituisce in ms; se manca, `ms`.
@@ -103,6 +104,9 @@ void leggi_config(std::string_view testo, Configurazione& cfg, Impostazioni& imp
     millisecondi(j, "lascossa", "attesaEsitoMs", kMassimaAttesaEsitoMs, cfg.lascossa.attesa_esito_ms);
     millisecondi(j, "lascossa", "comparsaAlternativaMs", kMassimaComparsaAlternativaMs,
                  cfg.lascossa.comparsa_alternativa_ms);
+    millisecondi(j, "triello", "attesaEsitoMs", kMassimaAttesaEsitoMs, cfg.triello.attesa_esito_ms);
+    millisecondi(j, "triello", "comparsaAlternativaMs", kMassimaComparsaAlternativaTrielloMs,
+                 cfg.triello.comparsa_alternativa_ms);
     secondi(j, "esa", "tempoLetturaIndizioSec", cfg.esa.lettura_indizio_ms);
     secondi(j, "esa", "timerRispostaSec", cfg.esa.timer_risposta_ms);
     if (j.contains("plancia") && j["plancia"].contains("pin")) {
@@ -287,6 +291,66 @@ std::vector<RoundScossa> leggi_lascossa(const TabellaCsv& t, std::string_view no
     return round;
 }
 
+std::vector<MateriaTriello> leggi_triello(const TabellaCsv& t, std::string_view nome_file,
+                                         std::vector<std::string>& avvisi) {
+    static constexpr std::array<const char*, kAlternativeTriello> kLettere = {"a", "b", "c", "d"};
+    const std::size_t c_mat = t.colonna("materia", nome_file);
+    const std::size_t c_dom = t.colonna("domanda", nome_file);
+    std::array<std::size_t, kAlternativeTriello> c_alt{};
+    for (std::size_t i = 0; i < kAlternativeTriello; ++i) c_alt[i] = t.colonna(kLettere[i], nome_file);
+    const std::size_t c_cor = t.colonna("corretta", nome_file);
+    const std::size_t c_val = t.colonna("valore", nome_file);
+
+    std::vector<MateriaTriello> materie;
+    std::map<std::string, std::size_t> indice;  // nome materia -> posizione
+    for (const RigaCsv& r : t.righe) {
+        const auto campo = [&](std::size_t c) { return c < r.campi.size() ? r.campi[c] : std::string(); };
+        const std::string pos = posizione(nome_file, r.numero);
+        const std::string materia = campo(c_mat);
+        if (materia.empty()) throw ErroreDati(pos + "materia vuota");
+        DomandaTriello q;
+        q.testo = campo(c_dom);
+        if (q.testo.empty()) throw ErroreDati(pos + "domanda vuota");
+        for (std::size_t i = 0; i < kAlternativeTriello; ++i) {
+            q.alternative[i] = campo(c_alt[i]);
+            if (q.alternative[i].empty()) throw ErroreDati(pos + "alternativa " + kLettere[i] + " vuota");
+            for (std::size_t k = 0; k < i; ++k) {
+                if (minuscolo(q.alternative[k]) == minuscolo(q.alternative[i])) {
+                    throw ErroreDati(pos + "l'alternativa \"" + q.alternative[i] + "\" compare due volte (" +
+                                     kLettere[k] + " e " + kLettere[i] + ")");
+                }
+            }
+        }
+        const std::string corretta = minuscolo(campo(c_cor));
+        if (corretta.size() != 1 || corretta[0] < 'a' || corretta[0] > 'd') {
+            throw ErroreDati(pos + "corretta deve essere una lettera tra a e d, trovato \"" + campo(c_cor) + "\"");
+        }
+        q.corretta = corretta[0] - 'a';
+        // Valore: un intero positivo (i punti) oppure SCOSSA.
+        const std::string valore = campo(c_val);
+        if (minuscolo(valore) == "scossa") {
+            q.valore = {true, 0};
+        } else {
+            const bool cifre = !valore.empty() && valore.size() <= 7 &&
+                               std::all_of(valore.begin(), valore.end(), [](char c) { return c >= '0' && c <= '9'; });
+            if (!cifre || std::stoi(valore) <= 0) {
+                throw ErroreDati(pos + "valore deve essere un numero intero positivo o SCOSSA, trovato \"" + valore +
+                                 "\"");
+            }
+            q.valore = {false, std::stoi(valore)};
+        }
+
+        auto [it, nuova] = indice.try_emplace(materia, materie.size());
+        if (nuova) materie.push_back({materia, {}});
+        MateriaTriello& m = materie[it->second];
+        if (std::any_of(m.domande.begin(), m.domande.end(), [&](const DomandaTriello& x) { return x.testo == q.testo; })) {
+            avvisi.push_back(pos + "domanda \"" + q.testo + "\" ripetuta nella materia " + materia);
+        }
+        m.domande.push_back(std::move(q));
+    }
+    return materie;
+}
+
 DatiSerata carica_dati(const std::filesystem::path& cartella) {
     DatiSerata d;
     const auto config = cartella / "config.json";
@@ -323,6 +387,15 @@ DatiSerata carica_dati(const std::filesystem::path& cartella) {
     }
     if (d.contenuti.lascossa.empty()) {
         d.avvisi.push_back("mod4_lascossa.csv: nessun round, La Scossa non si può giocare");
+    }
+
+    const auto triello = cartella / "contenuti" / "mod5_triello.csv";
+    if (std::filesystem::exists(triello)) {
+        d.contenuti.triello =
+            leggi_triello(leggi_csv(leggi_file(triello), "mod5_triello.csv"), "mod5_triello.csv", d.avvisi);
+    }
+    if (d.contenuti.triello.empty()) {
+        d.avvisi.push_back("mod5_triello.csv: nessuna materia, Triello non si può giocare");
     }
     return d;
 }
