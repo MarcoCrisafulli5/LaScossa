@@ -8,6 +8,8 @@ Ogni modifica aggiunge una riga in **Non rilasciato**. Al rilascio quella sezion
 
 ## [Non rilasciato]
 
+## [0.4.0] - 2026-12-06
+
 Modalità 4 La Scossa.
 
 ### Aggiunto
