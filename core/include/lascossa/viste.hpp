@@ -132,6 +132,22 @@ struct CentosPubblico {
     int avvii_per_domanda = 0;
 };
 
+// Ghigliottina: la coppia in onda e la colonna delle parole già trovate o rivelate (una per coppia
+// conclusa). Nessun campo dice quale parola della coppia è giusta prima della conferma, né qual è la
+// parola finale: `parola_finale` c'è solo dopo "Rivela la parola finale".
+struct GhigliottinaPubblico {
+    std::string stato;          // stato della macchina Ghigliottina
+    std::string stato_coppia;   // stato del ciclo della coppia in onda, vuoto altrimenti
+    std::size_t numero_coppie = 0;  // caselle della colonna; 0 se nessun round è aperto
+    std::size_t numero_coppia = 0;  // posizione della coppia in onda, da 1; 0 se nessuna
+    std::vector<OpzionePubblico> coppia;   // le due parole in onda, vuoto fuori da CoppiaInGioco
+    std::vector<OpzionePubblico> parole;   // colonna: giusta (scelta) o soluzione (rivelata)
+    std::optional<std::string> parola_finale;  // solo in Rivelata
+    TimerVista timer;
+    std::int64_t timer_ms = 0;  // durata del timer, per disegnarlo pieno quando è spento
+    int attesa_esito_ms = 0;    // da config
+};
+
 struct VistaPubblico {
     bool blackout = false;
     bool riquadro_visibile = false;
@@ -143,6 +159,7 @@ struct VistaPubblico {
     std::optional<LaScossaPubblico> lascossa;
     std::optional<TrielloPubblico> triello;
     std::optional<CentosPubblico> centos;
+    std::optional<GhigliottinaPubblico> ghigliottina;
 };
 
 // ---------------------------------------------------------------- plancia
@@ -278,6 +295,25 @@ struct CentosPlancia {
     int avvii_per_domanda = 0;
 };
 
+struct CoppiaGhigliottinaPlancia {
+    std::vector<OpzionePlancia> parole;  // `corretta` vero per la parola giusta
+    std::string stato;                   // stato del suo ciclo; vuoto se non è ancora andata in onda
+};
+
+struct GhigliottinaPlancia {
+    std::string stato;  // stato della macchina Ghigliottina
+    std::vector<CategoriaPlancia> round;  // nome dal CSV; totale = coppie, giocati = coppie andate in onda
+    int round_corrente = -1;
+    std::string parola_finale;  // del round aperto, anche in attesa
+    std::vector<CoppiaGhigliottinaPlancia> coppie;  // tutte le coppie del round aperto
+    int coppia_corrente = -1;     // indice della coppia in gioco
+    bool coppia_conclusa = false;
+    std::size_t parole_trovate = 0;
+    TimerVista timer;
+    std::int64_t timer_ms = 0;
+    int attesa_esito_ms = 0;
+};
+
 // Riepilogo dei contenuti caricati, mostrato in plancia prima di iniziare.
 struct RiepilogoContenuti {
     std::size_t estas_categorie = 0;
@@ -289,6 +325,7 @@ struct RiepilogoContenuti {
     std::size_t triello_materie = 0;
     std::size_t triello_domande = 0;
     std::size_t centos_domande = 0;
+    std::size_t ghigliottina_round = 0;
 };
 
 struct EventoRegistrato {
@@ -313,6 +350,7 @@ struct VistaPlancia {
     std::optional<LaScossaPlancia> lascossa;
     std::optional<TrielloPlancia> triello;
     std::optional<CentosPlancia> centos;
+    std::optional<GhigliottinaPlancia> ghigliottina;
     std::vector<EventoAmmesso> ammessi;
 
     // debug

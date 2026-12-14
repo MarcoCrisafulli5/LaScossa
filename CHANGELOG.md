@@ -8,6 +8,20 @@ Ogni modifica aggiunge una riga in **Non rilasciato**. Al rilascio quella sezion
 
 ## [Non rilasciato]
 
+## [0.7.0] - 2026-12-14
+
+Modalità 7 Ghigliottina.
+
+### Aggiunto
+
+- Modalità 7 **Ghigliottina**: per ogni coppia di parole il concorrente ne sceglie una. Se è giusta diventa verde;
+  se è sbagliata diventa rossa, cala la lama e la giusta si accende di verde. In ogni caso la parola giusta va nella
+  colonna a destra del proiettore. I round si scrivono in `contenuti/mod7_ghigliottina.csv` (di solito 5 coppie e
+  la parola finale).
+- Finite le coppie, "Avvia 2 minuti" fa partire il timer (`ghigliottina.timerSec`) con le parole nella colonna; allo
+  scadere compare "Tempo!". "Rivela la parola finale" è un pulsante a parte, verde: la parola finale compare al centro.
+  Se la risposta è giusta, e il montepremi, lo dicono i conduttori.
+
 ## [0.6.0] - 2026-12-08
 
 Modalità 6 Centos.

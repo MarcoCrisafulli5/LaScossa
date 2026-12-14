@@ -7,6 +7,7 @@
 #include "lascossa/date.hpp"
 #include "lascossa/esa.hpp"
 #include "lascossa/estas.hpp"
+#include "lascossa/ghigliottina.hpp"
 #include "lascossa/lascossa.hpp"
 #include "lascossa/triello.hpp"
 
@@ -342,6 +343,80 @@ CentosPlancia centos_plancia(const Centos& m) {
     return v;
 }
 
+// ------------------------------------------------------------ Ghigliottina
+
+const Ghigliottina* come_ghigliottina(const Modalita* m) {
+    return m != nullptr && m->id() == IdModalita::Ghigliottina ? dynamic_cast<const Ghigliottina*>(m) : nullptr;
+}
+
+// Come le altre modalità a scelta, ma dopo una scelta sbagliata la parola giusta si rivela subito
+// (serve nella colonna): diventa "soluzione" come con "Rivela".
+StatoOpzione stato_parola(const CicloDomanda& d, int i) {
+    if (d.stato() == CicloDomanda::Stato::Sbagliata && i == d.corretta()) return StatoOpzione::Soluzione;
+    return stato_opzione(d, i);
+}
+
+GhigliottinaPubblico ghigliottina_pubblico(const Ghigliottina& m) {
+    GhigliottinaPubblico v;
+    v.stato = std::string(m.nome_stato());
+    v.timer = timer_vista(m.timer());
+    v.timer_ms = m.timer_ms();
+    const RoundGhigliottina* r = m.round_aperto();
+    if (r == nullptr) return v;
+    v.numero_coppie = r->coppie.size();
+    const std::vector<CicloDomanda>& cicli = m.coppie_giocate();
+    for (std::size_t i = 0; i < cicli.size(); ++i) {
+        const CicloDomanda& d = cicli[i];
+        if (!d.conclusa()) continue;
+        const std::string& parola = r->coppie[i].parole[static_cast<std::size_t>(d.corretta())];
+        v.parole.push_back({parola, d.stato() == CicloDomanda::Stato::Giusta ? StatoOpzione::Giusta : StatoOpzione::Soluzione});
+    }
+    if (const CicloDomanda* d = m.coppia()) {
+        v.stato_coppia = std::string(CicloDomanda::nome(d->stato()));
+        v.numero_coppia = cicli.size();
+        const CoppiaGhigliottina& c = r->coppie[cicli.size() - 1];
+        for (int i = 0; i < 2; ++i) v.coppia.push_back({c.parole[static_cast<std::size_t>(i)], stato_parola(*d, i)});
+    }
+    if (m.parola_finale_rivelata()) v.parola_finale = r->parola_finale;
+    return v;
+}
+
+GhigliottinaPlancia ghigliottina_plancia(const Ghigliottina& m) {
+    GhigliottinaPlancia v;
+    v.stato = std::string(m.nome_stato());
+    for (std::size_t i = 0; i < m.round().size(); ++i) {
+        const RoundGhigliottina& r = m.round()[i];
+        const bool aperto = static_cast<int>(i) == m.round_corrente() && m.round_aperto() != nullptr;
+        const std::size_t giocate = m.giocato(static_cast<int>(i))
+                                        ? (aperto ? m.coppie_giocate().size() : r.coppie.size())
+                                        : 0;
+        v.round.push_back({r.nome, r.coppie.size(), giocate});
+    }
+    v.round_corrente = m.round_corrente();
+    v.timer = timer_vista(m.timer());
+    v.timer_ms = m.timer_ms();
+    const RoundGhigliottina* r = m.round_aperto();
+    if (r == nullptr) return v;
+    v.parola_finale = r->parola_finale;
+    const std::vector<CicloDomanda>& cicli = m.coppie_giocate();
+    for (std::size_t i = 0; i < r->coppie.size(); ++i) {
+        const CoppiaGhigliottina& c = r->coppie[i];
+        CoppiaGhigliottinaPlancia cp;
+        for (int k = 0; k < 2; ++k) {
+            const StatoOpzione st = i < cicli.size() ? stato_parola(cicli[i], k) : StatoOpzione::Neutra;
+            cp.parole.push_back({c.parole[static_cast<std::size_t>(k)], st, k == c.corretta});
+        }
+        if (i < cicli.size()) cp.stato = std::string(CicloDomanda::nome(cicli[i].stato()));
+        v.coppie.push_back(std::move(cp));
+    }
+    if (const CicloDomanda* d = m.coppia()) {
+        v.coppia_corrente = static_cast<int>(cicli.size()) - 1;
+        v.coppia_conclusa = d->conclusa();
+    }
+    v.parole_trovate = m.parole_trovate();
+    return v;
+}
+
 // Argomenti da provare per gli eventi che ne hanno uno, in base alla modalità attiva.
 std::vector<int> argomenti(TipoEvento t, const Serata& s) {
     std::vector<int> args;
@@ -349,6 +424,7 @@ std::vector<int> argomenti(TipoEvento t, const Serata& s) {
     const Date* date = come_date(s.modalita());
     const LaScossa* scossa = come_lascossa(s.modalita());
     const Triello* triello = come_triello(s.modalita());
+    const Ghigliottina* ghigliottina = come_ghigliottina(s.modalita());
     switch (t) {
         case TipoEvento::ScegliModalita:
             for (IdModalita m : kTutteLeModalita) args.push_back(static_cast<int>(m));
@@ -366,6 +442,9 @@ std::vector<int> argomenti(TipoEvento t, const Serata& s) {
             if (triello != nullptr) {
                 for (std::size_t i = 0; i < triello->materie().size(); ++i) args.push_back(static_cast<int>(i));
             }
+            if (ghigliottina != nullptr) {
+                for (std::size_t i = 0; i < ghigliottina->round().size(); ++i) args.push_back(static_cast<int>(i));
+            }
             break;
         case TipoEvento::Seleziona:
             if (estas != nullptr && estas->domanda() != nullptr) {
@@ -379,6 +458,9 @@ std::vector<int> argomenti(TipoEvento t, const Serata& s) {
             }
             if (triello != nullptr && triello->domanda() != nullptr) {
                 for (int i = 0; i < triello->domanda()->num_opzioni(); ++i) args.push_back(i);
+            }
+            if (ghigliottina != nullptr && ghigliottina->coppia() != nullptr) {
+                for (int i = 0; i < ghigliottina->coppia()->num_opzioni(); ++i) args.push_back(i);
             }
             break;
         case TipoEvento::AvviaSerata:
@@ -472,6 +554,10 @@ VistaPubblico vista_pubblico(const Partita& p) {
             v.triello->attesa_esito_ms = s.configurazione().triello.attesa_esito_ms;
         }
         if (const Centos* m = come_centos(s.modalita())) v.centos = centos_pubblico(*m);
+        if (const Ghigliottina* m = come_ghigliottina(s.modalita())) {
+            v.ghigliottina = ghigliottina_pubblico(*m);
+            v.ghigliottina->attesa_esito_ms = s.configurazione().ghigliottina.attesa_esito_ms;
+        }
     }
     return v;
 }
@@ -495,6 +581,7 @@ VistaPlancia vista_plancia(const Partita& p, std::size_t quanti_debug) {
     v.contenuti.triello_materie = s.contenuti().triello.size();
     for (const MateriaTriello& m : s.contenuti().triello) v.contenuti.triello_domande += m.domande.size();
     v.contenuti.centos_domande = s.contenuti().centos.size();
+    v.contenuti.ghigliottina_round = s.contenuti().ghigliottina.size();
 
     for (IdModalita m : kTutteLeModalita) {
         const bool giocata = std::find(s.giocate().begin(), s.giocate().end(), m) != s.giocate().end();
@@ -521,6 +608,10 @@ VistaPlancia vista_plancia(const Partita& p, std::size_t quanti_debug) {
             v.triello->attesa_esito_ms = s.configurazione().triello.attesa_esito_ms;
         }
         if (const Centos* m = come_centos(s.modalita())) v.centos = centos_plancia(*m);
+        if (const Ghigliottina* m = come_ghigliottina(s.modalita())) {
+            v.ghigliottina = ghigliottina_plancia(*m);
+            v.ghigliottina->attesa_esito_ms = s.configurazione().ghigliottina.attesa_esito_ms;
+        }
     }
     v.ammessi = eventi_ammessi(p);
 

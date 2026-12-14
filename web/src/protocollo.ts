@@ -143,6 +143,32 @@ export interface CentosPubblico {
   avviiPerDomanda: number;
 }
 
+export type StatoGhigliottina =
+  | "SceltaRound"
+  | "AttesaRound"
+  | "CoppiaInGioco"
+  | "ParoleComplete"
+  | "Riflessione"
+  | "TempoScaduto"
+  | "Rivelata"
+  | "Finita";
+
+// Ghigliottina: la coppia in onda e la colonna delle parole (una per coppia conclusa: "giusta" se il
+// concorrente l'ha scelta, "soluzione" se si è rivelata). Nessun campo dice quale parola della coppia è
+// giusta prima della conferma; la parola finale arriva solo con "Rivela la parola finale".
+export interface GhigliottinaPubblico {
+  stato: StatoGhigliottina;
+  statoCoppia: StatoDomandaCiclo; // vuoto fuori da CoppiaInGioco
+  numeroCoppie: number; // caselle della colonna; 0 se nessun round è aperto
+  numeroCoppia: number; // posizione della coppia in onda, da 1; 0 se nessuna
+  coppia: { etichetta: string; stato: StatoOpzione }[]; // le due parole, vuoto fuori da CoppiaInGioco
+  parole: { etichetta: string; stato: StatoOpzione }[];
+  parolaFinale: string | null; // solo in Rivelata
+  timer: TimerVista;
+  timerMs: number; // durata del timer, per disegnarlo pieno quando è spento
+  attesaEsitoMs: number;
+}
+
 export interface VistaPubblico {
   blackout: boolean;
   riquadro: Riquadro;
@@ -153,6 +179,7 @@ export interface VistaPubblico {
   lascossa: LaScossaPubblico | null;
   triello: TrielloPubblico | null;
   centos: CentosPubblico | null;
+  ghigliottina: GhigliottinaPubblico | null;
 }
 
 // ------------------------------------------------------------------ plancia
@@ -259,6 +286,25 @@ export interface CentosPlancia {
   avviiPerDomanda: number;
 }
 
+export interface CoppiaGhigliottinaPlancia {
+  parole: { etichetta: string; stato: StatoOpzione; corretta: boolean }[];
+  stato: StatoDomandaCiclo; // vuoto se non è ancora andata in onda
+}
+
+export interface GhigliottinaPlancia {
+  stato: StatoGhigliottina;
+  round: { nome: string; totale: number; giocati: number }[]; // totale = coppie, giocati = coppie andate in onda
+  roundCorrente: number;
+  parolaFinale: string; // del round aperto, anche in attesa
+  coppie: CoppiaGhigliottinaPlancia[]; // tutte le coppie del round aperto
+  coppiaCorrente: number; // indice della coppia in gioco, -1 se nessuna
+  coppiaConclusa: boolean;
+  paroleTrovate: number;
+  timer: TimerVista;
+  timerMs: number;
+  attesaEsitoMs: number;
+}
+
 export interface EventoRegistrato {
   seq: number;
   evento: NomeEvento;
@@ -298,6 +344,7 @@ export interface VistaPlancia {
     trielloMaterie: number;
     trielloDomande: number;
     centosDomande: number;
+    ghigliottinaRound: number;
   };
   modalita: (Modalita & { disponibile: boolean; giocata: boolean })[];
   modalitaAttiva: Modalita | null;
@@ -308,6 +355,7 @@ export interface VistaPlancia {
   lascossa: LaScossaPlancia | null;
   triello: TrielloPlancia | null;
   centos: CentosPlancia | null;
+  ghigliottina: GhigliottinaPlancia | null;
   ammessi: EventoAmmesso[];
   debug: {
     lunghezzaRegistro: number;

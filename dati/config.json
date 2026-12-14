@@ -7,7 +7,7 @@
   "lascossa": { "attesaEsitoMs": 2500, "comparsaAlternativaMs": 300 },
   "triello": { "attesaEsitoMs": 2000, "comparsaAlternativaMs": 400 },
   "centos": { "durataSec": 100, "tentativoSec": 5, "avviiPerDomanda": 2 },
-  "ghigliottina": { "timerSec": 120 },
+  "ghigliottina": { "timerSec": 120, "attesaEsitoMs": 2000 },
   "duelli": { "timerSec": 60, "lettereAutomatiche": true },
   "selezione": { "escluse": ["esa", "centos", "duelli"] }
 }

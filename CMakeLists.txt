@@ -25,6 +25,7 @@ add_library(lascossa_core
     core/src/lascossa.cpp
     core/src/triello.cpp
     core/src/centos.cpp
+    core/src/ghigliottina.cpp
     core/src/serata.cpp
     core/src/partita.cpp
     core/src/viste.cpp
@@ -42,6 +43,7 @@ add_executable(lascossa_test
     core/test/test_lascossa.cpp
     core/test/test_triello.cpp
     core/test/test_centos.cpp
+    core/test/test_ghigliottina.cpp
     core/test/test_serata_partita.cpp
     core/test/test_viste.cpp
 )

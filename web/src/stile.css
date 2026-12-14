@@ -31,6 +31,11 @@
   --timer-pausa: #a3a8c8;
   --timer-tentativo: #4cc9f0;  /* Centos: i 5 s del concorrente, distinti dai 100 s della manche */
 
+  /* Ghigliottina (14/12): ogni rivela (coppia o parola finale) si illumina di verde; la lama sulla sbagliata */
+  --rivela: #1fbf5b;
+  --rivela-luce: rgba(31, 191, 91, 0.55);
+  --lama: #e8ecf5;
+
   --raggio: 12px;
   --font: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
 }
@@ -115,7 +120,7 @@ input, textarea {
 .griglia-modalita small { font-weight: 400; color: var(--testo-tenue); }
 .lista-avvisi { margin: 0.5rem 0 0; padding-left: 1.2em; color: var(--selezione); font-size: 0.9em; }
 
-.estas, .date, .lascossa, .triello { display: grid; grid-template-columns: 280px 1fr; gap: 1rem; }
+.estas, .date, .lascossa, .triello, .ghigliottina { display: grid; grid-template-columns: 280px 1fr; gap: 1rem; }
 .categorie { display: grid; gap: 0.5rem; }
 .categorie button { text-align: left; display: flex; justify-content: space-between; gap: 0.5em; }
 .oggetto { font-size: 2.6em; font-weight: 800; margin: 0.2em 0; }
@@ -472,3 +477,119 @@ input, textarea {
 .tentativo-pubblico.scaduto .barra-tentativo-pubblico { border-color: var(--timer-finale); }
 .tempo-centos { color: var(--timer-finale); }
 
+
+/* ================================================================ Ghigliottina */
+/* Plancia: le coppie del round con la parola giusta segnata; "Rivela la parola finale" è un pulsante a
+   sé, verde e grande, diverso dal "Rivela coppia". */
+.ghigliottina button.grande { font-size: 1.15em; padding: 0.8em 1.3em; }
+.ghigliottina .opzione.soluzione { background: var(--rivela); border: 2px solid var(--rivela); }
+.parola-finale-plancia { font-size: 1.3em; }
+.coppie-plancia { display: grid; gap: 0.3rem; margin: 1rem 0; }
+.coppia-plancia { display: grid; grid-template-columns: 2em 1fr 1fr 7em; gap: 0.6rem; padding: 0.35rem 0.6rem; border-radius: var(--raggio); background: var(--superficie-2); }
+.coppia-plancia.corrente { box-shadow: inset 0 0 0 2px var(--accento); }
+.giusta-plancia { font-weight: 800; color: var(--giusta); }
+.esito-coppia { text-align: right; }
+button.rivela-finale { font-size: 1.25em; padding: 0.9em 1.6em; background: var(--rivela); border-color: var(--rivela); color: #fff; }
+
+/* Pubblico: a sinistra il titolo e, sotto, la coppia, il timer o la parola finale; a destra la colonna
+   delle parole, larga quasi metà palco, che parte da 27cqh (sotto il riquadro punteggio). Dettagli
+   grafici da definire (14/12). */
+.ghigliottina-pubblico {
+  grid-row: 1 / -1;
+  align-self: stretch;
+  justify-self: stretch;
+  display: grid;
+  grid-template-columns: 62cqw 1fr;
+  grid-template-rows: 18cqh 1fr;
+  padding-right: 3cqw;
+}
+.ghigliottina-pubblico > .categoria-pubblico { grid-column: 1; grid-row: 1; align-self: center; justify-self: center; }
+.ghigliottina-centro { grid-column: 1; grid-row: 1 / -1; display: grid; place-items: center; padding: 18cqh 3cqw 6cqh; }
+.ghigliottina-titolo { font-size: 6.5cqw; font-weight: 900; color: var(--accento); text-transform: uppercase; letter-spacing: 0.04em; }
+
+/* Le parole lunghe rimpiccioliscono (--lettere = numero di lettere, dal componente) invece di spezzarsi. */
+.colonna-parole { grid-column: 2; grid-row: 1 / -1; display: grid; grid-auto-rows: 1fr; gap: 1.6cqh; margin: 27cqh 0 4cqh; }
+.casella-parola {
+  display: grid;
+  place-items: center;
+  padding: 0 1.5cqw;
+  font-size: clamp(2cqw, calc(52cqw / var(--lettere, 1)), 3.4cqw);
+  font-weight: 900;
+  line-height: 1.05;
+  overflow-wrap: anywhere;
+  border-radius: 1.5cqw;
+  border: 0.4cqw dashed var(--bordo);
+  background: rgba(13, 16, 33, 0.4);
+}
+.casella-parola.piena {
+  color: var(--domanda-testo);
+  background: var(--domanda-sfondo);
+  border: 0.4cqw solid var(--rivela);
+  animation: parola-entra 0.7s ease-out;
+}
+/* La parola "va giù" e scivola nella colonna. */
+@keyframes parola-entra {
+  0% { opacity: 0; transform: translate(-22cqw, -4cqh) scale(0.85); }
+  60% { opacity: 1; }
+  100% { opacity: 1; transform: none; }
+}
+
+.ghigliottina-coppia { display: grid; grid-template-columns: 1fr 1fr; gap: 3cqw; width: 100%; }
+/* :where() come in .opzioni-pubblico: gli stati (.opzione.giusta, …) devono vincere su sfondo e bordo. */
+.ghigliottina-coppia :where(.opzione) {
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  min-height: 24cqh;
+  font-size: clamp(2.2cqw, calc(40cqw / var(--lettere, 1)), 4.4cqw);
+  font-weight: 900;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+  padding: 3cqh 1cqw;
+  border-radius: 2cqw;
+  border: 0.5cqw solid var(--bordo);
+  background: var(--superficie-2);
+  transition: background 0.25s, border-color 0.25s, box-shadow 0.25s;
+}
+.ghigliottina-coppia .opzione.giusta,
+.ghigliottina-coppia .opzione.soluzione { background: var(--rivela); border: 0.5cqw solid var(--rivela); box-shadow: 0 0 3cqw var(--rivela-luce); }
+/* Sulla parola sbagliata cala la lama (solo grafica: il montepremi lo tengono i conduttori). */
+.ghigliottina-coppia .opzione.sbagliata::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -1.2cqw;
+  height: 1cqw;
+  background: var(--lama);
+  box-shadow: 0 0 1.5cqw var(--lama);
+  animation: lama-cala 0.45s ease-in forwards;
+}
+@keyframes lama-cala { to { top: calc(100% + 1.2cqw); } }
+
+.ghigliottina-timer { display: grid; justify-items: center; gap: 3cqh; }
+.ghigliottina-secondi { font-size: 13cqw; font-weight: 900; line-height: 1; color: var(--timer); font-variant-numeric: tabular-nums; }
+.ghigliottina-secondi.pausa { color: var(--timer-pausa); }
+.barra-ghigliottina.barra-timer { width: 48cqw; height: 3cqw; }
+.barra-ghigliottina .barra-timer-secondi { display: none; }
+.ghigliottina-tempo { font-size: 10cqw; font-weight: 900; color: var(--timer-finale); text-transform: uppercase; }
+.ghigliottina-finale {
+  max-width: 56cqw;
+  padding: 3cqh 4cqw;
+  font-size: clamp(3cqw, calc(80cqw / var(--lettere, 1)), 6.5cqw);
+  font-weight: 900;
+  line-height: 1.05;
+  overflow-wrap: anywhere;
+  text-transform: uppercase;
+  color: #fff;
+  background: var(--rivela);
+  border-radius: 2cqw;
+  box-shadow: 0 0 5cqw var(--rivela-luce);
+  animation: finale-entra 0.7s ease-out;
+}
+@keyframes finale-entra {
+  0% { opacity: 0; transform: scale(0.6); }
+  70% { opacity: 1; transform: scale(1.06); }
+  100% { transform: none; }
+}

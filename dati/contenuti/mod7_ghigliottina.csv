@@ -1,0 +1,16 @@
+round;parola_a;parola_b;corretta;soluzione_finale
+Primo round;Credito;Mutuo;a;Carta
+Primo round;Lavatrice;Igienica;b;Carta
+Primo round;Timbro;Bollata;b;Carta
+Primo round;Vetrata;Specchiata;a;Carta
+Primo round;Parati;Muri;a;Carta
+Secondo round;Blindata;Corazzata;a;Porta
+Secondo round;Rotante;Girevole;b;Porta
+Secondo round;Voce;Urlo;a;Porta
+Secondo round;Lucchetti;Chiavi;b;Porta
+Secondo round;Servizio;Riposo;a;Porta
+Terzo round;Frizzante;Spumante;a;Acqua
+Terzo round;Ventilata;Ossigenata;b;Acqua
+Terzo round;Rubinetto;Cassetto;a;Acqua
+Terzo round;Beata;Santa;b;Acqua
+Terzo round;Elettromagnetismo;Ragia;b;Acqua

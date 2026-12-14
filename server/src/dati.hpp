@@ -6,6 +6,7 @@
 //   contenuti/mod4_lascossa.csv  domanda;alt1;…;alt9;sbagliata (facoltativo)
 //   contenuti/mod5_triello.csv   materia;domanda;a;b;c;d;corretta;valore (facoltativo)
 //   contenuti/mod6_centos.csv    domanda;risposta (facoltativo; anche la colonna risposta è facoltativa)
+//   contenuti/mod7_ghigliottina.csv  round;parola_a;parola_b;corretta;soluzione_finale (facoltativo)
 // Un errore blocca l'avvio con un messaggio che indica file e riga.
 #pragma once
 
@@ -60,6 +61,12 @@ std::vector<MateriaTriello> leggi_triello(const TabellaCsv& t, std::string_view 
 // Domande nell'ordine del file.
 std::vector<DomandaCentos> leggi_centos(const TabellaCsv& t, std::string_view nome_file,
                                         std::vector<std::string>& avvisi);
+
+// Colonne: round;parola_a;parola_b;corretta (a/b);soluzione_finale. Le righe con lo stesso round
+// formano un round (una riga = una coppia, nell'ordine del file); la soluzione finale va ripetuta su
+// ogni riga e deve essere la stessa. Round nell'ordine in cui compaiono.
+std::vector<RoundGhigliottina> leggi_ghigliottina(const TabellaCsv& t, std::string_view nome_file,
+                                                  std::vector<std::string>& avvisi);
 
 DatiSerata carica_dati(const std::filesystem::path& cartella);
 

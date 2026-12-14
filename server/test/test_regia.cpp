@@ -446,3 +446,70 @@ TEST_CASE("Centos: due timer dal server, il pubblico non vede mai risposta né d
     CHECK(pub["domanda"].is_null());
     CHECK_FALSE(s.regia.prossima_scadenza().has_value());
 }
+
+TEST_CASE("Ghigliottina: il pubblico non vede mai la parola giusta prima della conferma né la parola finale prima di Rivela") {
+    test::CartellaTemporanea d;
+    prepara(d, R"({"concorrenti":{"numero":3},"ghigliottina":{"timerSec":30,"attesaEsitoMs":1200}})");
+    d.scrivi("contenuti/mod7_ghigliottina.csv",
+             "round;parola_a;parola_b;corretta;soluzione_finale\n"
+             "Round segreto;Merci;Lettere;a;Treno\n"
+             "Round segreto;Vela;Binario;b;Treno\n");
+    Sala s(d, true);
+    s.invia("AVVIA_SERATA");
+    auto out = s.invia("SCEGLI_MODALITA", static_cast<int>(IdModalita::Ghigliottina));
+    CHECK(per(out, kPlancia).back()["vista"]["contenuti"]["ghigliottinaRound"] == 1);
+    out = s.invia("SCEGLI_CATEGORIA", 0);
+    json pl = per(out, kPlancia).back()["vista"]["ghigliottina"];
+    CHECK(pl["parolaFinale"] == "Treno");
+    CHECK(pl["coppie"][1]["parole"][1]["corretta"] == true);
+    json pub = per(out, kPubblico).back()["vista"]["ghigliottina"];
+    CHECK(pub["stato"] == "AttesaRound");
+    CHECK(pub["numeroCoppie"] == 2);
+    CHECK(pub["parolaFinale"].is_null());
+    CHECK(pub["attesaEsitoMs"] == 1200);
+    std::string pubblico = per(out, kPubblico).back().dump();
+    CHECK(pubblico.find("Treno") == std::string::npos);
+    CHECK(pubblico.find("Merci") == std::string::npos);  // la coppia non è ancora in onda
+    CHECK(pubblico.find("Round segreto") == std::string::npos);
+
+    out = s.invia("MOSTRA_DOMANDA");
+    pub = per(out, kPubblico).back()["vista"]["ghigliottina"];
+    CHECK(pub["coppia"][0]["etichetta"] == "Merci");
+    CHECK(pub["coppia"][1]["etichetta"] == "Lettere");
+    pubblico = per(out, kPubblico).back().dump();
+    CHECK(pubblico.find("\"corretta\"") == std::string::npos);
+    CHECK(pubblico.find("Treno") == std::string::npos);
+    CHECK(pubblico.find("Binario") == std::string::npos);  // la coppia successiva
+
+    s.invia("SELEZIONA", 1);
+    out = s.invia("CONFERMA");
+    pub = per(out, kPubblico).back()["vista"]["ghigliottina"];
+    CHECK(pub["coppia"][1]["stato"] == "sbagliata");
+    CHECK(pub["coppia"][0]["stato"] == "soluzione");
+    CHECK(pub["parole"][0]["etichetta"] == "Merci");
+
+    s.invia("PROSSIMA_DOMANDA");
+    s.invia("RIVELA");
+    out = s.invia("PROSSIMA_DOMANDA");
+    pub = per(out, kPubblico).back()["vista"]["ghigliottina"];
+    CHECK(pub["stato"] == "ParoleComplete");
+    CHECK(pub["parole"].size() == 2);
+    CHECK(pub["timerMs"] == 30000);
+
+    out = s.regia.messaggio(kPlancia, evento("t", "AVVIA_TIMER"), 2000);
+    pub = per(out, kPubblico).back()["vista"]["ghigliottina"];
+    CHECK(pub["timer"]["stato"] == "corre");
+    REQUIRE(s.regia.prossima_scadenza().has_value());
+    CHECK(*s.regia.prossima_scadenza() == 32000);
+    CHECK(per(out, kPubblico).back().dump().find("Treno") == std::string::npos);
+
+    out = s.regia.scadenza(32000);
+    pub = per(out, kPubblico).back()["vista"]["ghigliottina"];
+    CHECK(pub["stato"] == "TempoScaduto");
+    CHECK(pub["parolaFinale"].is_null());
+
+    out = s.regia.messaggio(kPlancia, evento("r", "RIVELA"), 40000);
+    pub = per(out, kPubblico).back()["vista"]["ghigliottina"];
+    CHECK(pub["stato"] == "Rivelata");
+    CHECK(pub["parolaFinale"] == "Treno");
+}

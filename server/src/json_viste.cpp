@@ -255,6 +255,53 @@ json centos(const CentosPubblico& c) {
     };
 }
 
+json opzioni(const std::vector<OpzionePubblico>& v) {
+    json a = json::array();
+    for (const auto& o : v) a.push_back({{"etichetta", o.etichetta}, {"stato", s(nome(o.stato))}});
+    return a;
+}
+
+json ghigliottina(const GhigliottinaPlancia& g) {
+    json round = json::array();
+    for (const auto& r : g.round) round.push_back({{"nome", r.nome}, {"totale", r.totale}, {"giocati", r.giocati}});
+    json coppie = json::array();
+    for (const auto& c : g.coppie) {
+        json parole = json::array();
+        for (const auto& o : c.parole) {
+            parole.push_back({{"etichetta", o.etichetta}, {"stato", s(nome(o.stato))}, {"corretta", o.corretta}});
+        }
+        coppie.push_back({{"parole", parole}, {"stato", c.stato}});
+    }
+    return {
+        {"stato", g.stato},
+        {"round", round},
+        {"roundCorrente", g.round_corrente},
+        {"parolaFinale", g.parola_finale},
+        {"coppie", coppie},
+        {"coppiaCorrente", g.coppia_corrente},
+        {"coppiaConclusa", g.coppia_conclusa},
+        {"paroleTrovate", g.parole_trovate},
+        {"timer", timer(g.timer)},
+        {"timerMs", g.timer_ms},
+        {"attesaEsitoMs", g.attesa_esito_ms},
+    };
+}
+
+json ghigliottina(const GhigliottinaPubblico& g) {
+    return {
+        {"stato", g.stato},
+        {"statoCoppia", g.stato_coppia},
+        {"numeroCoppie", g.numero_coppie},
+        {"numeroCoppia", g.numero_coppia},
+        {"coppia", opzioni(g.coppia)},
+        {"parole", opzioni(g.parole)},
+        {"parolaFinale", g.parola_finale ? json(*g.parola_finale) : json(nullptr)},
+        {"timer", timer(g.timer)},
+        {"timerMs", g.timer_ms},
+        {"attesaEsitoMs", g.attesa_esito_ms},
+    };
+}
+
 }  // namespace
 
 json a_json(const VistaPlancia& v) {
@@ -300,7 +347,8 @@ json a_json(const VistaPlancia& v) {
           {"lascossaRound", v.contenuti.lascossa_round},
           {"trielloMaterie", v.contenuti.triello_materie},
           {"trielloDomande", v.contenuti.triello_domande},
-          {"centosDomande", v.contenuti.centos_domande}}},
+          {"centosDomande", v.contenuti.centos_domande},
+          {"ghigliottinaRound", v.contenuti.ghigliottina_round}}},
         {"modalita", mod},
         {"modalitaAttiva", v.modalita_attiva ? modalita(*v.modalita_attiva) : json(nullptr)},
         {"statoModalita", v.stato_modalita},
@@ -310,6 +358,7 @@ json a_json(const VistaPlancia& v) {
         {"lascossa", v.lascossa ? lascossa(*v.lascossa) : json(nullptr)},
         {"triello", v.triello ? triello(*v.triello) : json(nullptr)},
         {"centos", v.centos ? centos(*v.centos) : json(nullptr)},
+        {"ghigliottina", v.ghigliottina ? ghigliottina(*v.ghigliottina) : json(nullptr)},
         {"ammessi", ammessi},
         {"debug",
          {{"lunghezzaRegistro", v.lunghezza_registro},
@@ -330,6 +379,7 @@ json a_json(const VistaPubblico& v) {
         {"lascossa", v.lascossa ? lascossa(*v.lascossa) : json(nullptr)},
         {"triello", v.triello ? triello(*v.triello) : json(nullptr)},
         {"centos", v.centos ? centos(*v.centos) : json(nullptr)},
+        {"ghigliottina", v.ghigliottina ? ghigliottina(*v.ghigliottina) : json(nullptr)},
     };
 }
 

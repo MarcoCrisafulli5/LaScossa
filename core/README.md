@@ -27,6 +27,7 @@ evento senza gestirlo in ogni `switch` blocca la build.
 | `core/include/lascossa/lascossa.hpp` | Modalità 4, La Scossa, con il suo ciclo del round (`CicloScossa`) |
 | `core/include/lascossa/triello.hpp` | Modalità 5, Triello |
 | `core/include/lascossa/centos.hpp` | Modalità 6, Centos, con due timer (manche e 5 s) |
+| `core/include/lascossa/ghigliottina.hpp` | Modalità 7, Ghigliottina: coppie di parole, timer e parola finale |
 | `core/include/lascossa/timer.hpp` | `TimerGioco`: timer di gioco senza orologio (l'ora arriva dagli eventi) |
 | `core/include/lascossa/serata.hpp` | Macchina della serata, contiene la modalità attiva |
 | `core/include/lascossa/partita.hpp` | Punto d'ingresso: registro eventi, annulla, replay |
@@ -95,6 +96,17 @@ manda in onda (e brucia) la domanda successiva con il tentativo di nuovo `Spento
 vicina tra le due; se scadono insieme vince la manche. Niente giudizio né turni: `CONFERMA_GIUSTA`,
 `CONFERMA_SBAGLIATA`, `RIVELA` e `PASSA_TURNO` sono rifiutati.
 
+**Ghigliottina**: `SceltaRound` → (`SCEGLI_CATEGORIA`, o `PROSSIMA_DOMANDA` = primo round non giocato) `AttesaRound` →
+(`MOSTRA_DOMANDA`, brucia il round) `CoppiaInGioco` → (`PROSSIMA_DOMANDA`, a coppia conclusa) coppia successiva … →
+`ParoleComplete` → (`AVVIA_TIMER`) `Riflessione` → (`TIMER_SCADUTO`) `TempoScaduto`; da `Riflessione` (ferma il timer) o
+`TempoScaduto`, `RIVELA` → `Rivelata` → (`SCEGLI_CATEGORIA` / `PROSSIMA_DOMANDA`) `AttesaRound` … → `Finita`.
+Un round sono alcune coppie (di solito 5) e una parola finale. Ogni coppia è un `CicloDomanda(2, corretta, false)`:
+una sola scelta, la sbagliata chiude la coppia e nelle viste la giusta diventa `soluzione` (va comunque nella colonna);
+`RIVELA` sulla coppia fa lo stesso. Il round tiene i cicli di tutte le coppie giocate (`coppie_giocate()`), per la
+colonna del pubblico e gli esiti in plancia. Il timer (`timer_ms`, 120 s) parte una volta sola con `AVVIA_TIMER`.
+Il `RIVELA` della parola finale è lo stesso evento di quello della coppia: non sono mai ammessi insieme. Niente giudizio
+sulla parola finale (`CONFERMA_GIUSTA`/`CONFERMA_SBAGLIATA` rifiutati) né turni; il round non si cambia a coppie in corso.
+
 **Timer di gioco** (`TimerGioco`): `Spento` → `Corre` ⇄ `InPausa` → `Fermo` (esito prima della scadenza) o
 `Scaduto` (`TIMER_SCADUTO`). La modalità lo espone con `prossima_scadenza()`, `pausa_timer()`, `riprendi_timer()`;
 la serata lo congela con la pausa generale. `TIMER_SCADUTO` lo inserisce il server (`Regia::scadenza`) all'ora
@@ -131,6 +143,10 @@ elencano tutti i valori degli enum (un test verifica che siano completi).
   materia si continua (06/12: "ogni materia ha una sola domanda in teoria").
 - Centos: a domande finite con la manche che corre la modalità finisce e i timer si fermano; "Nuova manche"
   riparte con le domande non giocate (proposte del 07/12, approvate con "ok procedi").
+
+- Ghigliottina: il numero di coppie lo decide il CSV (avviso se non sono 5); "Rivela" ammesso anche sulla singola
+  coppia; la parola finale si rivela solo dopo l'avvio del timer; il nome del round lo vede solo la plancia
+  (proposte del 14/12, adottate con "ok procedi").
 
 ## Prossimi passi
 

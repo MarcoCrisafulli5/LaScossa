@@ -129,7 +129,7 @@ Pratiche consolidate nel mondo embedded, applicate al motore (non ricavate dalla
 
 Un servizio timer nel server, fuori dalla macchina a stati. Ogni timer ha id, etichetta, durata e stato (`fermo`, `in corso`, `in pausa`). Nello stato si salva l'istante di scadenza e il tempo residuo; i browser disegnano il conto alla rovescia localmente. Alla scadenza il servizio invia `TIMER_SCADUTO` al motore come qualsiasi altro evento.
 
-I timer sono di due tipi (deciso il 27/11, RC-05). I **timer di gioco** sono quelli appena descritti: vivono nel server, la loro scadenza è un evento registrato e si fermano con la Pausa generale. I **timer liberi** li crea la plancia per momenti che la regia non controlla: passano dal server solo per arrivare al pubblico, nessuna macchina li legge e non generano eventi di gioco. Da decidere se sopravvivono a un crash e se la Pausa generale li ferma. Realizzazione dei timer di gioco (27/11, con ESA): il timer vive nella modalità e non legge l'orologio; un thread del server controlla ogni 50 ms la prossima scadenza e inserisce TIMER_SCADUTO sotto lo stesso mutex degli eventi. Un Annulla con un timer che corre, e la ripresa dopo un crash, mettono la serata in Pausa generale con il timer fermo al momento annullato (o all'ultimo evento registrato): riparte il conduttore. Una modalità può avere più timer di gioco (07/12, Centos: la manche di 100 s e i 5 s del concorrente): al server va la scadenza più vicina e la macchina riconosce quale è scaduto. L'evento `AVVIA_TIMER` fa partire da capo un timer comandato dalla plancia (i 5 s di Centos; servirà alla Ghigliottina).
+I timer sono di due tipi (deciso il 27/11, RC-05). I **timer di gioco** sono quelli appena descritti: vivono nel server, la loro scadenza è un evento registrato e si fermano con la Pausa generale. I **timer liberi** li crea la plancia per momenti che la regia non controlla: passano dal server solo per arrivare al pubblico, nessuna macchina li legge e non generano eventi di gioco. Da decidere se sopravvivono a un crash e se la Pausa generale li ferma. Realizzazione dei timer di gioco (27/11, con ESA): il timer vive nella modalità e non legge l'orologio; un thread del server controlla ogni 50 ms la prossima scadenza e inserisce TIMER_SCADUTO sotto lo stesso mutex degli eventi. Un Annulla con un timer che corre, e la ripresa dopo un crash, mettono la serata in Pausa generale con il timer fermo al momento annullato (o all'ultimo evento registrato): riparte il conduttore. Una modalità può avere più timer di gioco (07/12, Centos: la manche di 100 s e i 5 s del concorrente): al server va la scadenza più vicina e la macchina riconosce quale è scaduto. L'evento `AVVIA_TIMER` fa partire da capo un timer comandato dalla plancia (i 5 s di Centos; i 2 minuti della Ghigliottina, una volta sola per round).
 
 ## Duelli
 
@@ -212,7 +212,7 @@ Esempio di `config.json` (valori indicativi):
   "lascossa": { "attesaEsitoMs": 2500, "comparsaAlternativaMs": 300 },
   "triello": { "attesaEsitoMs": 2000, "comparsaAlternativaMs": 400 },
   "centos": { "durataSec": 100, "tentativoSec": 5, "avviiPerDomanda": 2 },
-  "ghigliottina": { "timerSec": 120 },
+  "ghigliottina": { "timerSec": 120, "attesaEsitoMs": 2000 },
   "duelli": { "timerSec": 60, "lettereOgniSec": 5 },
   "selezione": { "escluse": ["esa", "centos", "duelli"] }
 }

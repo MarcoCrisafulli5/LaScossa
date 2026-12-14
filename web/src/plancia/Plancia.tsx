@@ -9,6 +9,7 @@ import { LaScossaPlancia } from "./LaScossaPlancia";
 import { TrielloPlancia } from "./TrielloPlancia";
 import { EsaPlancia } from "./EsaPlancia";
 import { CentosPlancia } from "./CentosPlancia";
+import { GhigliottinaPlancia } from "./GhigliottinaPlancia";
 import { EstasPlancia } from "./EstasPlancia";
 
 const DURATA_MESSAGGIO_RIFIUTO_MS = 6000;
@@ -154,6 +155,10 @@ function Lobby({ v, invia }: { v: VistaPlancia; invia: Invia }) {
       <p>
         Centos: <b>{v.contenuti.centosDomande}</b> domande <span className="tenue">(da contenuti/mod6_centos.csv)</span>
       </p>
+      <p>
+        Ghigliottina: <b>{v.contenuti.ghigliottinaRound}</b> round{" "}
+        <span className="tenue">(da contenuti/mod7_ghigliottina.csv)</span>
+      </p>
       <Avvisi avvisi={v.server.avvisi} />
       <div className="azioni" style={{ marginTop: "1rem" }}>
         <Pulsante v={v} invia={invia} evento="AVVIA_SERATA" className="primario">
@@ -209,6 +214,8 @@ function InGioco({ v, invia }: { v: VistaPlancia; invia: Invia }) {
         <TrielloPlancia v={v} t={v.triello} invia={invia} />
       ) : v.centos ? (
         <CentosPlancia v={v} c={v.centos} invia={invia} />
+      ) : v.ghigliottina ? (
+        <GhigliottinaPlancia v={v} g={v.ghigliottina} invia={invia} />
       ) : (
         <p className="tenue">Modalità senza plancia.</p>
       )}

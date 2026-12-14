@@ -1,17 +1,18 @@
 // Schermo pubblico sul proiettore: disegna la vista che riceve, senza logica propria.
 // Non riceve mai soluzioni: il server gliele nasconde (VistaPubblico non ha campi per la soluzione).
 
-import { useEffect } from "react";
+import { useEffect, type CSSProperties } from "react";
 import { useAttesaEsito } from "../attesaEsito";
 import { BarraTimer, Tacche, timerPieno } from "../BarraTimer";
 import { useConnessione } from "../connessione";
-import { oraServer, trascorso, useOraServer } from "../orologio";
+import { mancaAlConto, oraServer, trascorso, useOraServer } from "../orologio";
 import {
   testoValore,
   type CentosPubblico,
   type DatePubblico,
   type EsaPubblico,
   type EstasPubblico,
+  type GhigliottinaPubblico,
   type LaScossaPubblico,
   type StatoOpzione,
   type TrielloPubblico,
@@ -50,6 +51,8 @@ export function Pubblico() {
           <ModalitaTriello t={vista.triello} />
         ) : vista.centos ? (
           <ModalitaCentos c={vista.centos} />
+        ) : vista.ghigliottina ? (
+          <ModalitaGhigliottina g={vista.ghigliottina} />
         ) : (
           <div className="logo">LA SCOSSA</div>
         )}
@@ -276,4 +279,84 @@ function ModalitaCentos({ c }: { c: CentosPubblico }) {
       <BarraTimer t={c.timerManche} ora={ora} classe="barra-pubblico barra-manche" />
     </div>
   );
+}
+
+function ModalitaGhigliottina({ g }: { g: GhigliottinaPubblico }) {
+  // Suspense come nelle altre modalità a scelta: la chiave è la coppia in onda, che la conferma non cambia.
+  const inAttesa = useAttesaEsito(
+    `${g.numeroCoppie}|${g.numeroCoppia}|${g.coppia.map((p) => p.etichetta).join("|")}`,
+    g.coppia.map((p) => p.stato),
+    g.attesaEsitoMs,
+  );
+  const ora = useOraServer(g.timer.stato === "corre");
+
+  if (g.numeroCoppie === 0) return <div className="categoria-sola">Ghigliottina</div>;
+
+  // Durante la suspense nulla anticipa l'esito: la parola scelta resta gialla, la giusta non si rivela,
+  // la lama non cala e la colonna non riceve la parola nuova.
+  const stato = (st: StatoOpzione, i: number): StatoOpzione =>
+    i === inAttesa ? "selezionata" : inAttesa !== null ? "neutra" : st;
+  const parole = inAttesa !== null ? g.parole.slice(0, -1) : g.parole;
+  const timer = g.timer.stato === "spento" ? timerPieno(g.timerMs) : g.timer;
+
+  let centro;
+  if (g.stato === "AttesaRound") {
+    centro = <div className="ghigliottina-titolo">Ghigliottina</div>;
+  } else if (g.stato === "CoppiaInGioco") {
+    centro = (
+      <div className="ghigliottina-coppia">
+        {g.coppia.map((p, i) => (
+          <div key={i} className={`opzione ${stato(p.stato, i)}`} style={lunghezza(p.etichetta)}>
+            {p.etichetta}
+          </div>
+        ))}
+      </div>
+    );
+  } else if (g.stato === "TempoScaduto") {
+    centro = <div className="ghigliottina-tempo">Tempo!</div>;
+  } else if (g.stato === "Rivelata" && g.parolaFinale !== null) {
+    centro = (
+      <div className="ghigliottina-finale" style={lunghezza(g.parolaFinale)}>
+        {g.parolaFinale}
+      </div>
+    );
+  } else {
+    // Parole complete e riflessione: al centro solo il timer, grande; le parole restano nella colonna.
+    centro = (
+      <div className="ghigliottina-timer">
+        <div className={`ghigliottina-secondi${timer.stato === "pausa" ? " pausa" : ""}`}>
+          {orologioGrande(mancaAlConto(timer, ora))}
+        </div>
+        <BarraTimer t={timer} ora={ora} classe="barra-pubblico barra-ghigliottina" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="ghigliottina-pubblico">
+      {g.stato !== "AttesaRound" && <div className="categoria-pubblico">Ghigliottina</div>}
+      <div className="ghigliottina-centro">{centro}</div>
+      <div className="colonna-parole">
+        {Array.from({ length: g.numeroCoppie }, (_, i) => {
+          const p = parole[i];
+          return (
+            <div key={i} className={`casella-parola${p ? ` piena ${p.stato}` : ""}`} style={p && lunghezza(p.etichetta)}>
+              {p?.etichetta ?? ""}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+// Lunghezza della parola per il CSS (--lettere): le parole lunghe rimpiccioliscono invece di spezzarsi a metà.
+function lunghezza(parola: string): CSSProperties {
+  return { "--lettere": Math.max(1, parola.length) } as CSSProperties;
+}
+
+// m:ss per il timer grande della Ghigliottina.
+function orologioGrande(ms: number): string {
+  const s = Math.ceil(ms / 1000);
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 }

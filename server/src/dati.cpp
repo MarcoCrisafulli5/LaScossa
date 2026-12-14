@@ -25,6 +25,7 @@ constexpr int kMassimoSecondi = 600;           // limite per i tempi in secondi 
 constexpr int kMassimiAvviiPerDomanda = 10;    // Centos: avvii dei 5 s sulla stessa domanda
 // Centos: una manche di 100 s a 5 s per concorrente ne consuma circa 20; sotto questa soglia si avvisa.
 constexpr std::size_t kDomandeCentosConsigliate = 20;
+constexpr std::size_t kCoppieGhigliottina = 5;  // regole: "5 volte"; con un numero diverso si avvisa
 
 // Legge sezione.chiave in secondi interi (1..kMassimoSecondi) e lo restituisce in ms; se manca, `ms`.
 void secondi(const nlohmann::json& j, const char* sezione, const char* chiave, int& ms) {
@@ -113,6 +114,8 @@ void leggi_config(std::string_view testo, Configurazione& cfg, Impostazioni& imp
                  cfg.triello.comparsa_alternativa_ms);
     secondi(j, "esa", "tempoLetturaIndizioSec", cfg.esa.lettura_indizio_ms);
     secondi(j, "esa", "timerRispostaSec", cfg.esa.timer_risposta_ms);
+    secondi(j, "ghigliottina", "timerSec", cfg.ghigliottina.timer_ms);
+    millisecondi(j, "ghigliottina", "attesaEsitoMs", kMassimaAttesaEsitoMs, cfg.ghigliottina.attesa_esito_ms);
     secondi(j, "centos", "durataSec", cfg.centos.manche_ms);
     secondi(j, "centos", "tentativoSec", cfg.centos.tentativo_ms);
     if (j.contains("centos") && j["centos"].is_object() && j["centos"].contains("avviiPerDomanda")) {
@@ -393,6 +396,54 @@ std::vector<DomandaCentos> leggi_centos(const TabellaCsv& t, std::string_view no
     return domande;
 }
 
+std::vector<RoundGhigliottina> leggi_ghigliottina(const TabellaCsv& t, std::string_view nome_file,
+                                                  std::vector<std::string>& avvisi) {
+    const std::size_t c_round = t.colonna("round", nome_file);
+    const std::size_t c_a = t.colonna("parola_a", nome_file);
+    const std::size_t c_b = t.colonna("parola_b", nome_file);
+    const std::size_t c_cor = t.colonna("corretta", nome_file);
+    const std::size_t c_fin = t.colonna("soluzione_finale", nome_file);
+
+    std::vector<RoundGhigliottina> round;
+    std::map<std::string, std::size_t> indice;  // nome del round -> posizione
+    for (const RigaCsv& r : t.righe) {
+        const auto campo = [&](std::size_t c) { return c < r.campi.size() ? r.campi[c] : std::string(); };
+        const std::string pos = posizione(nome_file, r.numero);
+        const std::string nome = campo(c_round);
+        if (nome.empty()) throw ErroreDati(pos + "round vuoto");
+        CoppiaGhigliottina c;
+        c.parole = {campo(c_a), campo(c_b)};
+        if (c.parole[0].empty()) throw ErroreDati(pos + "parola_a vuota");
+        if (c.parole[1].empty()) throw ErroreDati(pos + "parola_b vuota");
+        if (minuscolo(c.parole[0]) == minuscolo(c.parole[1])) {
+            throw ErroreDati(pos + "parola_a e parola_b sono la stessa parola (\"" + c.parole[0] + "\")");
+        }
+        const std::string corretta = minuscolo(campo(c_cor));
+        if (corretta != "a" && corretta != "b") {
+            throw ErroreDati(pos + "corretta deve essere a oppure b, trovato \"" + campo(c_cor) + "\"");
+        }
+        c.corretta = corretta == "a" ? 0 : 1;
+        const std::string finale = campo(c_fin);
+        if (finale.empty()) throw ErroreDati(pos + "soluzione_finale vuota");
+
+        auto [it, nuovo] = indice.try_emplace(nome, round.size());
+        if (nuovo) round.push_back({nome, {}, finale});
+        RoundGhigliottina& g = round[it->second];
+        if (g.parola_finale != finale) {
+            throw ErroreDati(pos + "soluzione_finale \"" + finale + "\" diversa da quella delle righe precedenti del round " +
+                             nome + " (\"" + g.parola_finale + "\")");
+        }
+        g.coppie.push_back(std::move(c));
+    }
+    for (const RoundGhigliottina& g : round) {
+        if (g.coppie.size() != kCoppieGhigliottina) {
+            avvisi.push_back(std::string(nome_file) + ": il round " + g.nome + " ha " + std::to_string(g.coppie.size()) +
+                             " coppie (di solito " + std::to_string(kCoppieGhigliottina) + ")");
+        }
+    }
+    return round;
+}
+
 DatiSerata carica_dati(const std::filesystem::path& cartella) {
     DatiSerata d;
     const auto config = cartella / "config.json";
@@ -445,6 +496,15 @@ DatiSerata carica_dati(const std::filesystem::path& cartella) {
         d.contenuti.centos = leggi_centos(leggi_csv(leggi_file(centos), "mod6_centos.csv"), "mod6_centos.csv", d.avvisi);
     }
     if (d.contenuti.centos.empty()) d.avvisi.push_back("mod6_centos.csv: nessuna domanda, Centos non si può giocare");
+
+    const auto ghigliottina = cartella / "contenuti" / "mod7_ghigliottina.csv";
+    if (std::filesystem::exists(ghigliottina)) {
+        d.contenuti.ghigliottina = leggi_ghigliottina(leggi_csv(leggi_file(ghigliottina), "mod7_ghigliottina.csv"),
+                                                      "mod7_ghigliottina.csv", d.avvisi);
+    }
+    if (d.contenuti.ghigliottina.empty()) {
+        d.avvisi.push_back("mod7_ghigliottina.csv: nessun round, la Ghigliottina non si può giocare");
+    }
     return d;
 }
 

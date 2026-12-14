@@ -13,6 +13,7 @@
 #include "lascossa/esa.hpp"
 #include "lascossa/esito.hpp"
 #include "lascossa/estas.hpp"
+#include "lascossa/ghigliottina.hpp"
 #include "lascossa/lascossa.hpp"
 #include "lascossa/modalita.hpp"
 #include "lascossa/triello.hpp"
@@ -60,6 +61,12 @@ struct ConfigCentos {
     int avvii_per_domanda = 2;  // quante volte si possono avviare i 5 s sulla stessa domanda
 };
 
+// Parametri della modalità 7 (config.json: ghigliottina.timerSec, ghigliottina.attesaEsitoMs).
+struct ConfigGhigliottina {
+    int timer_ms = 120000;      // tempo per trovare la parola finale, avviato dalla plancia
+    int attesa_esito_ms = 2000;  // suspense dopo la scelta di una parola (RC-06); solo presentazione
+};
+
 struct Configurazione {
     int numero_concorrenti = 4;
     ConfigEstas estas;
@@ -68,6 +75,7 @@ struct Configurazione {
     ConfigLaScossa lascossa;
     ConfigTriello triello;
     ConfigCentos centos;
+    ConfigGhigliottina ghigliottina;
 };
 
 struct Contenuti {
@@ -77,6 +85,7 @@ struct Contenuti {
     std::vector<RoundScossa> lascossa;
     std::vector<MateriaTriello> triello;
     std::vector<DomandaCentos> centos;
+    std::vector<RoundGhigliottina> ghigliottina;
     // le altre modalità si aggiungeranno qui
 };
 

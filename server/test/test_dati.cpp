@@ -318,3 +318,55 @@ TEST_CASE("config: tempi di Centos") {
     CHECK_THROWS_WITH_AS(leggi_config(R"({"centos":{"avviiPerDomanda":0}})", cfg, imp),
                          doctest::Contains("centos.avviiPerDomanda"), ErroreDati);
 }
+
+TEST_CASE("ghigliottina: round dalle righe, coppie nell'ordine del file, avvisi ed errori con file e riga") {
+    std::vector<std::string> avvisi;
+    const auto round = leggi_ghigliottina(leggi_csv("round;parola_a;parola_b;corretta;soluzione_finale\n"
+                                                    "Uno;Miele;Sale;a;Luna\n"
+                                                    "Due;Merci;Lettere;A;Treno\n"
+                                                    "Uno;Vuota;Piena;b;Luna\n"
+                                                    "Due;Vela;Binario;B;Treno\n",
+                                                    "g.csv"),
+                                          "g.csv", avvisi);
+    REQUIRE(round.size() == 2);
+    CHECK(round[0].nome == "Uno");
+    CHECK(round[0].parola_finale == "Luna");
+    REQUIRE(round[0].coppie.size() == 2);
+    CHECK(round[0].coppie[0].parole[0] == "Miele");
+    CHECK(round[0].coppie[0].corretta == 0);
+    CHECK(round[0].coppie[1].parole[1] == "Piena");
+    CHECK(round[0].coppie[1].corretta == 1);
+    CHECK(round[1].coppie[1].corretta == 1);  // maiuscole ammesse
+    REQUIRE(avvisi.size() == 2);              // 2 coppie invece di 5
+    CHECK(avvisi[0].find("di solito 5") != std::string::npos);
+
+    const std::string intestazione = "round;parola_a;parola_b;corretta;soluzione_finale\n";
+    const auto errore = [&](const std::string& righe) {
+        return leggi_ghigliottina(leggi_csv(intestazione + righe, "g.csv"), "g.csv", avvisi);
+    };
+    CHECK_THROWS_WITH_AS(errore(";Miele;Sale;a;Luna\n"), "g.csv riga 2: round vuoto", ErroreDati);
+    CHECK_THROWS_WITH_AS(errore("Uno;;Sale;a;Luna\n"), "g.csv riga 2: parola_a vuota", ErroreDati);
+    CHECK_THROWS_WITH_AS(errore("Uno;Miele;;a;Luna\n"), "g.csv riga 2: parola_b vuota", ErroreDati);
+    CHECK_THROWS_WITH_AS(errore("Uno;Miele;miele;a;Luna\n"), doctest::Contains("stessa parola"), ErroreDati);
+    CHECK_THROWS_WITH_AS(errore("Uno;Miele;Sale;c;Luna\n"), doctest::Contains("a oppure b"), ErroreDati);
+    CHECK_THROWS_WITH_AS(errore("Uno;Miele;Sale;a;\n"), "g.csv riga 2: soluzione_finale vuota", ErroreDati);
+    CHECK_THROWS_WITH_AS(errore("Uno;Miele;Sale;a;Luna\nUno;Vuota;Piena;b;Sole\n"),
+                         doctest::Contains("g.csv riga 3: soluzione_finale \"Sole\" diversa"), ErroreDati);
+    CHECK_THROWS_WITH_AS(leggi_ghigliottina(leggi_csv("round;parola_a;parola_b;corretta\nUno;A;B;a\n", "g.csv"),
+                                            "g.csv", avvisi),
+                         doctest::Contains("soluzione_finale"), ErroreDati);
+}
+
+TEST_CASE("config: tempi della Ghigliottina") {
+    Configurazione cfg;
+    Impostazioni imp;
+    CHECK(cfg.ghigliottina.timer_ms == 120000);
+    CHECK(cfg.ghigliottina.attesa_esito_ms == 2000);
+    leggi_config(R"({"ghigliottina":{"timerSec":90,"attesaEsitoMs":1500}})", cfg, imp);
+    CHECK(cfg.ghigliottina.timer_ms == 90000);
+    CHECK(cfg.ghigliottina.attesa_esito_ms == 1500);
+    CHECK_THROWS_WITH_AS(leggi_config(R"({"ghigliottina":{"timerSec":0}})", cfg, imp),
+                         doctest::Contains("ghigliottina.timerSec"), ErroreDati);
+    CHECK_THROWS_WITH_AS(leggi_config(R"({"ghigliottina":{"attesaEsitoMs":-1}})", cfg, imp),
+                         doctest::Contains("ghigliottina.attesaEsitoMs"), ErroreDati);
+}

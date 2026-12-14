@@ -55,7 +55,7 @@ verifica(pubblico.vista?.modalita === null, "pubblico: schermata di attesa");
 
 let r = await invia(plancia, "AVVIA_SERATA");
 verifica(r.tipo === "ack" && r.ms < 500, `AVVIA_SERATA ack in ${r.ms.toFixed(1)} ms (requisito RC-01: < 500 ms)`);
-r = await invia(plancia, "SCEGLI_MODALITA", 6);  // Ghigliottina: non ancora implementata
+r = await invia(plancia, "SCEGLI_MODALITA", 7);  // Duelli: non ancora implementati
 verifica(r.tipo === "reject", `modalità non implementata rifiutata: "${r.motivo}"`);
 await invia(plancia, "SCEGLI_MODALITA", 0);
 const cat = plancia.vista.estas.categorie.length - 1;
@@ -275,6 +275,55 @@ verifica(r.tipo === "ack" && pubblico.vista.centos.domanda === dopo?.testo &&
          pubblico.vista.centos.timerTentativo.stato === "spento" && pubblico.vista.centos.avvii === 0 &&
          pubblico.vista.centos.timerManche.stato === "corre",
   "Centos: prossima domanda con i 5 s di nuovo pieni, la manche continua");
+
+// --- Ghigliottina: coppie, colonna delle parole, timer dal server e parola finale solo con Rivela.
+// Per vedere la scadenza nella prova, ghigliottina.timerSec corto nella copia di dati/ (con 120 s si rivela prima).
+await invia(plancia, "FINE_MODALITA");
+r = await invia(plancia, "SCEGLI_MODALITA", 6);
+verifica(r.tipo === "ack" && pubblico.vista.ghigliottina?.stato === "SceltaRound", "Ghigliottina: scelta del round");
+r = await invia(plancia, "PROSSIMA_DOMANDA");
+const roundG = plancia.vista.ghigliottina;
+const finale = roundG.parolaFinale;
+verifica(r.tipo === "ack" && pubblico.vista.ghigliottina.stato === "AttesaRound" &&
+         pubblico.vista.ghigliottina.numeroCoppie === roundG.coppie.length && pubblico.vista.ghigliottina.coppia.length === 0,
+  "Ghigliottina: in attesa il pubblico vede solo le caselle vuote");
+const senzaFinale = () => !JSON.stringify(pubblico.vista).includes(finale) && pubblico.vista.ghigliottina.parolaFinale === null;
+verifica(finale && senzaFinale() && !JSON.stringify(pubblico.vista).includes(roundG.coppie[0].parole[0].etichetta),
+  "Ghigliottina: né la parola finale né le coppie arrivano al pubblico prima della messa in onda");
+await invia(plancia, "MOSTRA_DOMANDA");
+verifica(pubblico.vista.ghigliottina.coppia.length === 2 && !JSON.stringify(pubblico.vista).includes('"corretta"') && senzaFinale(),
+  "Ghigliottina: la coppia in onda senza dire quale parola è giusta");
+const giustaG = roundG.coppie[0].parole.findIndex((p) => p.corretta);
+await invia(plancia, "SELEZIONA", 1 - giustaG);
+await invia(plancia, "CONFERMA");
+verifica(pubblico.vista.ghigliottina.coppia[1 - giustaG].stato === "sbagliata" &&
+         pubblico.vista.ghigliottina.coppia[giustaG].stato === "soluzione" &&
+         pubblico.vista.ghigliottina.parole[0]?.etichetta === roundG.coppie[0].parole[giustaG].etichetta,
+  "Ghigliottina: sbagliata rossa, la giusta si rivela e va nella colonna");
+for (let i = 1; i < roundG.coppie.length; i++) {
+  await invia(plancia, "PROSSIMA_DOMANDA");
+  await invia(plancia, "RIVELA");
+}
+r = await invia(plancia, "PROSSIMA_DOMANDA");
+verifica(r.tipo === "ack" && pubblico.vista.ghigliottina.stato === "ParoleComplete" &&
+         pubblico.vista.ghigliottina.parole.length === roundG.coppie.length && senzaFinale(),
+  "Ghigliottina: tutte le parole nella colonna, timer pieno e fermo");
+verifica((await invia(plancia, "RIVELA")).tipo === "reject", "Ghigliottina: la parola finale non si rivela prima del timer");
+r = await invia(plancia, "AVVIA_TIMER");
+verifica(r.tipo === "ack" && pubblico.vista.ghigliottina.timer.stato === "corre", "Ghigliottina: il timer parte dalla plancia");
+verifica((await invia(plancia, "AVVIA_TIMER")).tipo === "reject", "Ghigliottina: il timer si avvia una volta sola");
+const timerG = pubblico.vista.ghigliottina.timerMs;
+if (timerG <= 15000) {
+  const t0G = performance.now();
+  while (pubblico.vista.ghigliottina.stato !== "TempoScaduto" && performance.now() - t0G < timerG + 2000) await attendi(50);
+  verifica(pubblico.vista.ghigliottina.stato === "TempoScaduto" && senzaFinale(),
+    `Ghigliottina: il server fa scadere il timer (${(performance.now() - t0G).toFixed(0)} ms), la parola finale resta nascosta`);
+} else {
+  console.log(`(timer di ${timerG / 1000} s: scadenza non provata, si rivela prima)`);
+}
+r = await invia(plancia, "RIVELA");
+verifica(r.tipo === "ack" && pubblico.vista.ghigliottina.stato === "Rivelata" && pubblico.vista.ghigliottina.parolaFinale === finale,
+  "Ghigliottina: Rivela la parola finale");
 
 plancia.ws.send(JSON.stringify({ tipo: "ping" }));
 await attendi(100);

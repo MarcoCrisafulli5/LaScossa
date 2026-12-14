@@ -33,9 +33,9 @@ bool Serata::disponibile(IdModalita m) {
         case IdModalita::Date:
         case IdModalita::LaScossa:
         case IdModalita::Triello:
-        case IdModalita::Centos: return true;
-        case IdModalita::Ghigliottina:
-        case IdModalita::Duelli: return false;  // non ancora implementate
+        case IdModalita::Centos:
+        case IdModalita::Ghigliottina: return true;
+        case IdModalita::Duelli: return false;  // non ancora implementata
     }
     return false;
 }
@@ -71,7 +71,8 @@ std::unique_ptr<Modalita> Serata::crea_modalita(int id) const {
             return std::make_unique<Centos>(contenuti_.centos, cfg_.centos.manche_ms, cfg_.centos.tentativo_ms,
                                             cfg_.centos.avvii_per_domanda);
         case IdModalita::Ghigliottina:
-        case IdModalita::Duelli: return nullptr;  // non ancora implementate
+            return std::make_unique<Ghigliottina>(contenuti_.ghigliottina, cfg_.ghigliottina.timer_ms);
+        case IdModalita::Duelli: return nullptr;  // non ancora implementata
     }
     return nullptr;
 }
