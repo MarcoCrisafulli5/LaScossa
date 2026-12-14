@@ -156,7 +156,11 @@ Prima versione giocabile: la serata con la modalità 1.
 - Duelli analizzati come seconda partita accanto alla serata (RC-15 … RC-20); regole di gioco rimandate.
 - Due tipi di timer (RC-05): timer di gioco nel server, timer liberi creati dalla plancia.
 
-[Non rilasciato]: https://github.com/MarcoCrisafulli5/LaScossa/compare/v0.3.0...HEAD
+[Non rilasciato]: https://github.com/MarcoCrisafulli5/LaScossa/compare/v0.7.0...HEAD
+[0.7.0]: https://github.com/MarcoCrisafulli5/LaScossa/compare/v0.6.0...v0.7.0
+[0.6.0]: https://github.com/MarcoCrisafulli5/LaScossa/compare/v0.5.0...v0.6.0
+[0.5.0]: https://github.com/MarcoCrisafulli5/LaScossa/compare/v0.4.0...v0.5.0
+[0.4.0]: https://github.com/MarcoCrisafulli5/LaScossa/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/MarcoCrisafulli5/LaScossa/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/MarcoCrisafulli5/LaScossa/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/MarcoCrisafulli5/LaScossa/releases/tag/v0.1.0
