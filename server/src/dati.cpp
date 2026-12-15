@@ -549,7 +549,7 @@ DatiSerata carica_dati(const std::filesystem::path& cartella) {
     if (std::filesystem::exists(date)) {
         d.contenuti.date = leggi_date(leggi_csv(leggi_file(date), "mod3_date.csv"), "mod3_date.csv", d.avvisi);
     }
-    if (d.contenuti.date.empty()) d.avvisi.push_back("mod3_date.csv: nessuna domanda, Date non si può giocare");
+    if (d.contenuti.date.empty()) d.avvisi.push_back("mod3_date.csv: nessuna domanda, ¿Cuándo fue? non si può giocare");
 
     const auto lascossa = cartella / "contenuti" / "mod4_lascossa.csv";
     if (std::filesystem::exists(lascossa)) {
@@ -566,7 +566,7 @@ DatiSerata carica_dati(const std::filesystem::path& cartella) {
             leggi_triello(leggi_csv(leggi_file(triello), "mod5_triello.csv"), "mod5_triello.csv", d.avvisi);
     }
     if (d.contenuti.triello.empty()) {
-        d.avvisi.push_back("mod5_triello.csv: nessuna materia, Triello non si può giocare");
+        d.avvisi.push_back("mod5_triello.csv: nessuna materia, Triellos non si può giocare");
     }
 
     const auto centos = cartella / "contenuti" / "mod6_centos.csv";
@@ -581,7 +581,7 @@ DatiSerata carica_dati(const std::filesystem::path& cartella) {
                                                       "mod7_ghigliottina.csv", d.avvisi);
     }
     if (d.contenuti.ghigliottina.empty()) {
-        d.avvisi.push_back("mod7_ghigliottina.csv: nessun round, la Ghigliottina non si può giocare");
+        d.avvisi.push_back("mod7_ghigliottina.csv: nessun round, la Ghigliottinas non si può giocare");
     }
 
     const auto duelli = cartella / "contenuti" / "mod8_duelli.csv";

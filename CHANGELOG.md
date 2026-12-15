@@ -10,10 +10,12 @@ Ogni modifica aggiunge una riga in **Non rilasciato**. Al rilascio quella sezion
 
 ## [0.8.1] - 2026-12-15
 
-Duelli: l'iniziale della parola si vede subito, poi le lettere più veloci.
+Duelli: l'iniziale della parola si vede subito, poi le lettere più veloci. Nomi nuovi per tre modalità.
 
 ### Cambiato
 
+- La modalità 3 (Date) si chiama **¿Cuándo fue?** in plancia e sul pubblico.
+- La modalità 5 (Triello) si chiama **Triellos** e la 7 (Ghigliottina) **Ghigliottinas**, in plancia e sul pubblico.
 - Duelli: quando compare la definizione l'**iniziale della parola è già scoperta**; la seconda lettera arriva dopo
   3 s (`duelli.secondaLetteraSec`), poi una ogni 2 s (`duelli.lettereOgniSec`, prima 5 s). L'ultima resta per
   "Rivela la parola".

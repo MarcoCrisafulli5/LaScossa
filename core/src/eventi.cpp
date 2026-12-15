@@ -36,11 +36,11 @@ std::string_view nome(IdModalita m) {
     switch (m) {
         case IdModalita::Estas: return "Estas o non Estas";
         case IdModalita::Esa: return "ESA";
-        case IdModalita::Date: return "Date";
+        case IdModalita::Date: return "¿Cuándo fue?";
         case IdModalita::LaScossa: return "La Scossa";
-        case IdModalita::Triello: return "Triello";
+        case IdModalita::Triello: return "Triellos";
         case IdModalita::Centos: return "Centos";
-        case IdModalita::Ghigliottina: return "Ghigliottina";
+        case IdModalita::Ghigliottina: return "Ghigliottinas";
         case IdModalita::Duelli: return "Duelli";
     }
     return "?";

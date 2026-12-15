@@ -139,11 +139,11 @@ function ModalitaDate({ d }: { d: DatePubblico }) {
     ? Math.min(d.anni.length, Math.floor((ora - d.aperturaRoundMs) / d.comparsaAnnoMs) + 1)
     : d.anni.length;
 
-  if (d.anni.length === 0) return <div className="categoria-sola">Date</div>;
+  if (d.anni.length === 0) return <div className="categoria-sola">¿Cuándo fue?</div>;
   // Impaginazione propria: domanda nel riquadro in alto, i 4 anni sotto su due righe e due colonne.
   return (
     <div className="date-pubblico">
-      <div className="categoria-pubblico">Date</div>
+      <div className="categoria-pubblico">¿Cuándo fue?</div>
       {d.domanda && <div className="riquadro-domanda domanda-pubblico">{d.domanda}</div>}
       <div className="anni-pubblico">
         {d.anni.map((a, i) => (
@@ -225,7 +225,7 @@ function ModalitaTriello({ t }: { t: TrielloPubblico }) {
   if (t.stato === "SceltaMateria" || t.stato === "Finita") {
     return (
       <div className="triello-pubblico">
-        <div className="categoria-pubblico">Triello</div>
+        <div className="categoria-pubblico">Triellos</div>
         <div className="materie-pubblico">
           {t.materie.map((m, i) => (
             <div key={i} className={`materia-pubblico${m.chiusa ? " chiusa" : ""}`}>
@@ -290,7 +290,7 @@ function ModalitaGhigliottina({ g }: { g: GhigliottinaPubblico }) {
   );
   const ora = useOraServer(g.timer.stato === "corre");
 
-  if (g.numeroCoppie === 0) return <div className="categoria-sola">Ghigliottina</div>;
+  if (g.numeroCoppie === 0) return <div className="categoria-sola">Ghigliottinas</div>;
 
   // Durante la suspense nulla anticipa l'esito: la parola scelta resta gialla, la giusta non si rivela,
   // la lama non cala e la colonna non riceve la parola nuova.
@@ -301,7 +301,7 @@ function ModalitaGhigliottina({ g }: { g: GhigliottinaPubblico }) {
 
   let centro;
   if (g.stato === "AttesaRound") {
-    centro = <div className="ghigliottina-titolo">Ghigliottina</div>;
+    centro = <div className="ghigliottina-titolo">Ghigliottinas</div>;
   } else if (g.stato === "CoppiaInGioco") {
     centro = (
       <div className="ghigliottina-coppia">
@@ -334,7 +334,7 @@ function ModalitaGhigliottina({ g }: { g: GhigliottinaPubblico }) {
 
   return (
     <div className="ghigliottina-pubblico">
-      {g.stato !== "AttesaRound" && <div className="categoria-pubblico">Ghigliottina</div>}
+      {g.stato !== "AttesaRound" && <div className="categoria-pubblico">Ghigliottinas</div>}
       <div className="ghigliottina-centro">{centro}</div>
       <div className="colonna-parole">
         {Array.from({ length: g.numeroCoppie }, (_, i) => {

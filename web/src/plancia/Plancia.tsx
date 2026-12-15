@@ -143,21 +143,21 @@ function Lobby({ v, invia }: { v: VistaPlancia; invia: Invia }) {
         ESA: <b>{v.contenuti.esaFrasi}</b> frasi <span className="tenue">(da contenuti/mod2_esa.csv)</span>
       </p>
       <p>
-        Date: <b>{v.contenuti.dateRound}</b> round, <b>{v.contenuti.dateDomande}</b> domande{" "}
+        ¿Cuándo fue?: <b>{v.contenuti.dateRound}</b> round, <b>{v.contenuti.dateDomande}</b> domande{" "}
         <span className="tenue">(da contenuti/mod3_date.csv)</span>
       </p>
       <p>
         La Scossa: <b>{v.contenuti.lascossaRound}</b> round <span className="tenue">(da contenuti/mod4_lascossa.csv)</span>
       </p>
       <p>
-        Triello: <b>{v.contenuti.trielloMaterie}</b> materie, <b>{v.contenuti.trielloDomande}</b> domande{" "}
+        Triellos: <b>{v.contenuti.trielloMaterie}</b> materie, <b>{v.contenuti.trielloDomande}</b> domande{" "}
         <span className="tenue">(da contenuti/mod5_triello.csv)</span>
       </p>
       <p>
         Centos: <b>{v.contenuti.centosDomande}</b> domande <span className="tenue">(da contenuti/mod6_centos.csv)</span>
       </p>
       <p>
-        Ghigliottina: <b>{v.contenuti.ghigliottinaRound}</b> round{" "}
+        Ghigliottinas: <b>{v.contenuti.ghigliottinaRound}</b> round{" "}
         <span className="tenue">(da contenuti/mod7_ghigliottina.csv)</span>
       </p>
       <p>
