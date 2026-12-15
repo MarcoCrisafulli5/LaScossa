@@ -52,3 +52,15 @@ TEST_CASE("registro su file: ultima riga troncata ignorata, riga rotta in mezzo 
     d.scrivi("q.jsonl", "{\"evento\":\"AVV\n{\"evento\":\"AVVIA_SERATA\"}\n");
     CHECK_THROWS_AS(RegistroSuFile::leggi(d.percorso() / "q.jsonl"), ErroreDati);
 }
+
+TEST_CASE("registro dei duelli: accanto a quello della serata, mai scelto come ultima partita") {
+    test::CartellaTemporanea d;
+    const auto cartella = d.percorso() / "partite";
+    d.scrivi("partite/2026-12-15_20-00-00.jsonl", "");
+    d.scrivi("partite/2026-12-15_20-00-00-duelli.jsonl", "");
+    d.scrivi("partite/2026-12-15_21-00-00-duelli.jsonl", "");
+    REQUIRE(RegistroSuFile::ultimo(cartella));
+    CHECK(RegistroSuFile::ultimo(cartella)->filename() == "2026-12-15_20-00-00.jsonl");
+    CHECK(RegistroSuFile::file_duelli(cartella / "2026-12-15_20-00-00_2.jsonl").filename() ==
+          "2026-12-15_20-00-00_2-duelli.jsonl");
+}

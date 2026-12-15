@@ -30,8 +30,10 @@ public:
     static RegistroSuFile nuovo(const std::filesystem::path& cartella, std::chrono::system_clock::time_point ora);
     // Continua a scrivere in fondo a un file esistente.
     static RegistroSuFile riprendi(const std::filesystem::path& file, std::size_t righe_esistenti);
-    // Il file di partita più recente (per nome), se esiste.
+    // Il file di partita della serata più recente (per nome), se esiste. I registri dei duelli non contano.
     static std::optional<std::filesystem::path> ultimo(const std::filesystem::path& cartella);
+    // Registro dei duelli che accompagna quello di una serata: <nome>-duelli.jsonl nella stessa cartella.
+    static std::filesystem::path file_duelli(const std::filesystem::path& registro_serata);
     // Legge gli eventi di un file. Una riga malformata in mezzo è un errore (ErroreDati);
     // l'ultima riga malformata è ignorata con un avviso (scrittura interrotta da un crash).
     static LetturaRegistro leggi(const std::filesystem::path& file);

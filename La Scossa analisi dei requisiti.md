@@ -129,29 +129,33 @@ Per ogni modalità: cosa mostra lo schermo pubblico, cosa offre la plancia e cos
 | 5. Triello | Prima della scelta l'elenco delle materie (quelle giocate spente); scelta la materia, solo il suo nome (a scatola chiusa). Con la domanda compaiono il valore (punti o scossa) e le 4 alternative, una alla volta, su due righe e due colonne (deciso il 06/12) | Materie con quelle giocate segnate, più "Prossima materia"; anteprima della domanda con risposta giusta e valore; clic sull'alternativa scelta; "Rivela risposta" | Risolto il 06/12: i valori vengono dal CSV, il concorrente non li sceglie; si gioca a turni tra 3 concorrenti, ma i turni li gestiscono i conduttori (l'app no). L'alternativa sbagliata resta rossa e la domanda resta aperta per un altro concorrente; la giusta (verde, valore che si accende) chiude la materia; "Rivela" chiude la domanda (e la materia, se non ha altre domande: in teoria ogni materia ne ha una). Il valore va in onda solo con la domanda; come compare si rifinirà nel frontend. Suspense 2 s (triello.attesaEsitoMs), comparsa ogni 0,4 s (triello.comparsaAlternativaMs). Punti tenuti dai conduttori (RC-12). |
 | 6. Centos | Una domanda alla volta, il timer della manche (100 s) e quello dei 5 s del concorrente, con due tacche per i due avvii; "Tempo!" quando scadono i 5 s e a fine manche (deciso il 07/12) | Domanda in onda con la risposta (se c'è nel CSV) e la prossima in anteprima; "Avvia la manche", "Avvia 5 s" (al massimo due volte per domanda), "Prossima domanda", "Pausa/Riprendi"; "Nuova manche" a tempo scaduto | Risolto il 07/12: la manche dura 100 s e non si ferma mai (solo la Pausa generale la congela); le domande vanno in onda in sequenza con "Prossima domanda", che rimette i 5 s pieni e fermi. I 5 s li avviano i conduttori, uno per concorrente, al massimo due volte per domanda; la loro scadenza non cambia la domanda. Turni, giudizio e punti li tengono i conduttori a voce; quanti concorrenti giocano è fuori scope (in futuro, banner solo grafici). Finita la manche, "Nuova manche" riparte con le domande non giocate. Parametri centos.durataSec, centos.tentativoSec, centos.avviiPerDomanda. |
 | 7. Ghigliottina | Coppie di parole (5 scelte), le parole scelte salgono in alto a destra; timer di 2 minuti con le 5 parole; poi la parola soluzione | Parola corretta di ogni coppia; registrazione della scelta; avvio timer; rivelazione | Risolto il 14/12: una scelta per coppia; la giusta diventa verde, la sbagliata rossa (cala la lama, solo grafica) e la giusta si rivela. In ogni caso la parola giusta va nella colonna a destra, sotto il riquadro punteggio (larga fino a metà palco). Finite le coppie, il timer (2 minuti, ghigliottina.timerSec) lo avviano i conduttori, una volta sola; durante il timer le parole restano nella colonna e al centro c'è solo il timer. "Rivela la parola finale" è un pulsante a parte, diverso dal rivela della coppia; ogni rivela si illumina di verde (dettaglio grafico rivedibile). Nessun giudizio sulla parola finale né montepremi nell'app: li tengono i conduttori (RC-12). Suspense 2 s (ghigliottina.attesaEsitoMs). |
-| 8. Duelli | Due concorrenti con foto, sinistra e destra; parola o definizione con lettere che compaiono a caso; due timer | Soluzione; comparsa lettere automatica o a comando; ultima lettera solo a comando; alternanza sx/dx; due timer indipendenti | Risolto il 27/11: lettere automatiche ogni N secondi, l'ultima solo con conferma; due orologi a scalare come negli scacchi. Requisiti e punti aperti nella sezione 5.1. |
+| 8. Duelli | Due concorrenti con foto, sinistra e destra; parola o definizione con lettere che compaiono a caso; due timer | Soluzione; comparsa lettere automatica o a comando; ultima lettera solo a comando; alternanza sx/dx; due timer indipendenti | Risolto il 27/11 e il 15/12: lettere automatiche ogni N secondi, l'ultima solo con "Rivela la parola"; due orologi a scalare come negli scacchi; plancia e pubblico dedicati. Requisiti e decisioni nella sezione 5.1. |
 
-### 5.1 Duelli (analizzati il 27/11)
+### 5.1 Duelli (analizzati il 27/11, decisi il 15/12)
 
-Il duello è un gioco a sé, avviabile in qualsiasi momento: la serata resta in pausa finché il duello non finisce. Ha plancia, registro e Annulla propri, e va in onda sul proiettore a comando.
+Il duello è un gioco a sé, con plancia, schermo pubblico, registro e Annulla propri. Si prepara in background mentre la serata va avanti, anche a metà di una modalità; in sala si passa alla scheda del pubblico del duello sul proiettore.
 
 | ID | Requisito | Priorità |
 | --- | --- | --- |
-| RC-15 | Duello in qualsiasi momento della serata, avviato dalla plancia. Durante il duello la serata è in pausa (eventi di gioco bloccati, timer congelati); a duello finito si riprende dal punto esatto | Must |
-| RC-16 | Plancia del duello dedicata, su un indirizzo proprio. Un solo schermo pubblico: un comando "in onda" in plancia sceglie se proiettare la serata o il duello | Must |
+| RC-15 | Duello in qualsiasi momento della serata, anche a metà di una modalità, avviato dalla plancia del duello. La serata resta dov'era: il "Via" del duello aspetta che i suoi timer siano in pausa (deciso il 15/12) | Must |
+| RC-16 | Plancia e schermo pubblico del duello dedicati, su indirizzi propri (/plancia-duello, /pubblico-duello). Niente comando "in onda": sul proiettore si cambia scheda (deciso il 15/12; nella finestra del proiettore solo le due schede del pubblico) | Must |
 | RC-17 | Registro e Annulla del duello separati da quelli della serata: annullare in una plancia non tocca l'altra; dopo un crash si riprendono entrambi | Must |
 | RC-18 | Storico delle parole dei duelli in un file a parte in dati/, valido tra serate diverse e modificabile a mano (per azzerarlo o precaricare le parole degli anni passati). Una parola andata in onda resta bruciata anche se poi si annulla | Must |
 | RC-19 | Due orologi a scalare come negli scacchi, uno per lato, durata da configurazione. Corre solo l'orologio di chi ha la palla: a ogni risposta, giusta o sbagliata, si ferma e riparte quello dell'altro. La scadenza la decide il server. Pausa dalla plancia e dalla Pausa generale. Dopo un Annulla o una ripresa da crash gli orologi tornano al valore del momento annullato e restano in pausa | Must |
 | RC-20 | Lettere della parola scoperte in automatico, in posizione casuale, ogni N secondi (configurazione) mentre corre l'orologio di chi ha la palla. L'ultima lettera si scopre solo con conferma della plancia. Il pubblico riceve solo le lettere scoperte, mai la parola intera. Annulla salta le lettere automatiche e toglie l'ultimo comando del conduttore | Must |
 
-Da chiarire:
+Decisioni del 15/12 (proposte approvate con "tutto ok"):
 
-- Dopo una risposta sbagliata (la palla passa comunque all'altro, deciso il 27/11), l'altro prova sulla stessa parola con le lettere già scoperte o ne riceve una nuova? Si può passare senza rispondere? Chi arriva a zero perde?
-- Dopo una risposta giusta l'altro riceve sempre una parola nuova?
-- Il pubblico vede la definizione e le caselle della parola, o a volte si indovina la definizione?
-- Valori di partenza: N secondi tra una lettera e l'altra, durata degli orologi.
-- La plancia del duello la usa lo stesso conduttore sullo stesso portatile o un'altra persona su un altro dispositivo?
-- La Pausa generale ferma anche i timer liberi?
+- Dopo una risposta sbagliata la palla passa all'altro sulla stessa parola, con le lettere già scoperte. Non si passa: chi passa a voce conta come sbagliata.
+- Dopo una risposta giusta, o "Rivela la parola" (si può premere sempre), l'altro riceve una parola nuova. La parola chiusa resta a schermo 1,5 s (duelli.cambioParolaMs) con gli orologi fermi.
+- Chi arriva a zero perde. Se le parole finiscono, il duello si chiude senza vincitore e decidono i conduttori.
+- Il pubblico vede sempre la definizione e le caselle della parola (CSV parola;definizione); spazi e apostrofi visibili da subito.
+- Una lettera ogni 5 s di gioco sulla parola (duelli.lettereOgniSec), mai l'ultima; il conto non si azzera quando passa la palla. Orologi da 60 s (duelli.timerSec).
+- Concorrenti in contenuti/concorrenti.csv (nome;foto), foto in dati/foto/; senza foto le iniziali. Comincia sempre chi sta a sinistra.
+- Il duello ha una Pausa generale propria, che congela solo i suoi orologi. Nessuna suspense: una sbagliata è un lampo rosso sul lato di chi ha risposto.
+- Annulla, in entrambe le partite, toglie l'ultimo comando del conduttore e gli eventi automatici venuti dopo (scadenze, lettere).
+- La plancia del duello la può usare chiunque, sullo stesso portatile o su un altro dispositivo della rete locale.
+- Resta aperto, fuori dai Duelli: la Pausa generale ferma anche i timer liberi?
 
 ## 6. Requisiti non funzionali
 
@@ -168,7 +172,7 @@ Il punto più critico è la sincronizzazione tra le due schede; subito dopo veng
 
 | # | Punto critico | Perché conta | Proposta |
 | --- | --- | --- | --- |
-| 1 | Sincronizzazione plancia → pubblico | Se il pubblico resta indietro o si desincronizza, la diretta si blocca | Deciso: server in Docker sullo stesso portatile, raggiunto in localhost, con aggiornamenti in tempo reale e riconnessione automatica. In futuro la plancia potrà passare su un altro dispositivo senza riscrivere nulla |
+| 1 | Sincronizzazione plancia → pubblico | Se il pubblico resta indietro o si desincronizza, la diretta si blocca | Deciso: server in Docker sullo stesso portatile, raggiunto in localhost, con aggiornamenti in tempo reale e riconnessione automatica. In futuro la plancia potrà passare su un altro dispositivo senza riscrivere nulla. Dal 15/12 la porta 8080 è aperta alla rete locale e lo schermo pubblico gira anche su un altro dispositivo (provato) |
 | 2 | Punteggi e montepremi non definiti | Influenzano Triello, Ghigliottina, la scossa e il passaggio tra modalità | Deciso: niente punteggio automatico; i conduttori lo tengono e lo mostrano con il riquadro a comparsa (RC-12) |
 | 3 | Timer precisi e coerenti | Centos (100 s e 5 s), Ghigliottina (2 min), Duelli (2 timer): un timer che salta falsa il gioco | I timer di gioco li calcola il server (fa fede la sua ora); plancia e pubblico disegnano il conto alla rovescia e basta -&#32; |
 | 4 | Errore del conduttore in diretta | Un clic sbagliato rivela la soluzione o brucia una risposta | Annulla ultima azione, separazione netta tra pulsanti "mostra" e "segna", tasto blackout |
@@ -200,7 +204,7 @@ Requisiti emersi durante lo sviluppo: vanno analizzati e trasformati in requisit
 | 24/11 | **Duello in qualsiasi momento.** Il duello può avvenire in qualsiasi momento della serata, non solo come modalità scelta in scaletta. Si svolge in una schermata pubblico separata e ha una plancia di controllo dedicata. | Formalizzato |
 | 24/11 | **Duelli senza ripetizioni.** Bisogna tenere traccia di parole e definizioni già uscite nei duelli, per non riproporle (estende RC-13 ai duelli). | Formalizzato |
 
-Analizzati il 27/11 e formalizzati in RC-15 … RC-20 (sezione 5.1). Il duello sospende la serata invece di girare in parallelo; i punti ancora aperti sono elencati lì.
+Analizzati il 27/11 e formalizzati in RC-15 … RC-20 (sezione 5.1). Il 15/12 l'utente ha scelto plancia e pubblico dedicati: il duello gira accanto alla serata, anche a metà di una modalità, e sul proiettore si cambia scheda. Le regole di gioco sono decise nella sezione 5.1.
 
 ## 9. Fasi di rilascio proposte
 

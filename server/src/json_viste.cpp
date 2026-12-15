@@ -348,7 +348,9 @@ json a_json(const VistaPlancia& v) {
           {"trielloMaterie", v.contenuti.triello_materie},
           {"trielloDomande", v.contenuti.triello_domande},
           {"centosDomande", v.contenuti.centos_domande},
-          {"ghigliottinaRound", v.contenuti.ghigliottina_round}}},
+          {"ghigliottinaRound", v.contenuti.ghigliottina_round},
+          {"duelliParole", v.contenuti.duelli_parole},
+          {"concorrenti", v.contenuti.concorrenti}}},
         {"modalita", mod},
         {"modalitaAttiva", v.modalita_attiva ? modalita(*v.modalita_attiva) : json(nullptr)},
         {"statoModalita", v.stato_modalita},
@@ -380,6 +382,103 @@ json a_json(const VistaPubblico& v) {
         {"triello", v.triello ? triello(*v.triello) : json(nullptr)},
         {"centos", v.centos ? centos(*v.centos) : json(nullptr)},
         {"ghigliottina", v.ghigliottina ? ghigliottina(*v.ghigliottina) : json(nullptr)},
+    };
+}
+
+// ------------------------------------------------------------ Duelli
+
+namespace {
+
+json orologio(const OrologioVista& o) {
+    return {{"corre", o.corre}, {"residuoMs", o.residuo_ms}, {"partenzaMs", o.partenza_ms}, {"durataMs", o.durata_ms}};
+}
+
+json duellante(const std::optional<DuellanteVista>& d) {
+    if (!d) return nullptr;
+    return {{"nome", d->nome}, {"foto", d->foto}, {"orologio", orologio(d->orologio)}};
+}
+
+json esito_duello(const std::optional<EsitoDuelloVista>& e) {
+    if (!e) return nullptr;
+    return {{"tipo", e->tipo}, {"lato", e->lato}, {"t", e->t_ms}, {"parola", e->parola}};
+}
+
+json eventi_debug(const std::vector<EventoRegistrato>& ultimi) {
+    json eventi = json::array();
+    for (const auto& e : ultimi) {
+        json x = evento(e.evento);
+        x["seq"] = e.seq;
+        eventi.push_back(std::move(x));
+    }
+    return eventi;
+}
+
+}  // namespace
+
+json a_json(const VistaPlanciaDuello& v) {
+    json concorrenti = json::array();
+    for (const auto& c : v.concorrenti) concorrenti.push_back({{"nome", c.nome}, {"foto", c.foto}});
+    json caselle = json::array();
+    for (const auto& c : v.caselle) {
+        caselle.push_back({{"testo", c.testo}, {"lettera", c.lettera}, {"scoperta", c.scoperta}, {"prossima", c.prossima}});
+    }
+    json ammessi = json::array();
+    for (const auto& a : v.ammessi) ammessi.push_back({{"evento", s(nome(a.tipo))}, {"arg", a.arg}});
+    json rifiutati = json::array();
+    for (const auto& r : v.ultimi_rifiutati) {
+        json x = evento(r.evento);
+        x["motivo"] = r.motivo;
+        rifiutati.push_back(std::move(x));
+    }
+    json transizioni = json::array();
+    for (const auto& t : v.ultime_transizioni) {
+        transizioni.push_back({{"macchina", s(t.macchina)}, {"da", s(t.da)}, {"evento", s(nome(t.evento))}, {"a", s(t.a)}});
+    }
+    return {
+        {"stato", v.stato},
+        {"pausa", v.pausa},
+        {"concorrenti", concorrenti},
+        {"sinistra", duellante(v.sinistra)},
+        {"destra", duellante(v.destra)},
+        {"indiceSinistra", v.indice_sinistra},
+        {"indiceDestra", v.indice_destra},
+        {"palla", v.palla},
+        {"parola", v.parola},
+        {"definizione", v.definizione},
+        {"caselle", caselle},
+        {"lettere", v.lettere},
+        {"scoperte", v.scoperte},
+        {"lettera", orologio(v.lettera)},
+        {"ultimoEsito", esito_duello(v.ultimo_esito)},
+        {"vincitore", v.vincitore},
+        {"paroleTotali", v.parole_totali},
+        {"paroleGiocate", v.parole_giocate},
+        {"orologioMs", v.orologio_ms},
+        {"letteraMs", v.lettera_ms},
+        {"cambioParolaMs", v.cambio_parola_ms},
+        {"ammessi", ammessi},
+        {"debug",
+         {{"lunghezzaRegistro", v.lunghezza_registro},
+          {"ultimiEventi", eventi_debug(v.ultimi_eventi)},
+          {"ultimiRifiutati", rifiutati},
+          {"ultimeTransizioni", transizioni}}},
+    };
+}
+
+json a_json(const DuelloPubblico& v) {
+    json caselle = json::array();
+    for (const auto& c : v.caselle) caselle.push_back({{"testo", c.testo}, {"lettera", c.lettera}});
+    return {
+        {"stato", v.stato},
+        {"pausa", v.pausa},
+        {"sinistra", duellante(v.sinistra)},
+        {"destra", duellante(v.destra)},
+        {"palla", v.palla},
+        {"definizione", v.definizione},
+        {"caselle", caselle},
+        {"ultimoEsito", esito_duello(v.ultimo_esito)},
+        {"vincitore", v.vincitore},
+        {"cambioParolaMs", v.cambio_parola_ms},
     };
 }
 

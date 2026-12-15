@@ -345,6 +345,8 @@ export interface VistaPlancia {
     trielloDomande: number;
     centosDomande: number;
     ghigliottinaRound: number;
+    duelliParole: number;
+    concorrenti: number;
   };
   modalita: (Modalita & { disponibile: boolean; giocata: boolean })[];
   modalitaAttiva: Modalita | null;
@@ -368,13 +370,98 @@ export interface VistaPlancia {
     avvisi: string[];
     nuovaPartitaAmmessa: boolean;
     pinAttivo: boolean;
+    statoDuello: StatoDuello; // la partita dei duelli, a parte (15/12)
+  };
+}
+
+// ------------------------------------------------------------------ duelli (partita a parte, 15/12)
+
+// Orologio a scalare (vedi OrologioVista in viste.hpp): se corre resta
+// min(residuoMs, residuoMs - (ora - partenzaMs)); prima di partenzaMs (cambio parola) è fermo.
+export interface OrologioVista {
+  corre: boolean;
+  residuoMs: number;
+  partenzaMs: number;
+  durataMs: number;
+}
+
+export interface DuellanteVista {
+  nome: string;
+  foto: string; // nome del file in dati/foto/, vuoto se manca
+  orologio: OrologioVista;
+}
+
+export interface EsitoDuello {
+  tipo: "giusta" | "sbagliata" | "rivelata";
+  lato: number; // chi aveva la palla: 0 sinistra, 1 destra
+  t: number; // ora del server
+  parola: string; // la parola chiusa (giusta o rivelata); vuota per una sbagliata
+}
+
+export type StatoDuello = "SceltaDuellanti" | "Pronti" | "ParolaInGioco" | "Finito" | "ParoleFinite";
+
+export interface DuelloPubblico {
+  stato: StatoDuello;
+  pausa: boolean;
+  sinistra: DuellanteVista | null;
+  destra: DuellanteVista | null;
+  palla: number;
+  definizione: string;
+  caselle: { testo: string; lettera: boolean }[]; // testo vuoto = lettera ancora coperta
+  ultimoEsito: EsitoDuello | null;
+  vincitore: number;
+  cambioParolaMs: number;
+}
+
+export interface VistaPlanciaDuello {
+  stato: StatoDuello;
+  pausa: boolean;
+  concorrenti: { nome: string; foto: string }[];
+  sinistra: DuellanteVista | null;
+  destra: DuellanteVista | null;
+  indiceSinistra: number;
+  indiceDestra: number;
+  palla: number;
+  parola: string;
+  definizione: string;
+  caselle: { testo: string; lettera: boolean; scoperta: boolean; prossima: boolean }[];
+  lettere: number;
+  scoperte: number;
+  lettera: OrologioVista; // conto alla prossima lettera
+  ultimoEsito: EsitoDuello | null;
+  vincitore: number;
+  paroleTotali: number;
+  paroleGiocate: number;
+  orologioMs: number;
+  letteraMs: number;
+  cambioParolaMs: number;
+  ammessi: EventoAmmesso[];
+  debug: {
+    lunghezzaRegistro: number;
+    ultimiEventi: EventoRegistrato[];
+    ultimiRifiutati: EventoRifiutato[];
+    ultimeTransizioni: Transizione[];
+  };
+  server: {
+    registro: string;
+    avvisi: string[];
+    pinAttivo: boolean;
+    paroleDisponibili: number; // né nello storico né già giocate
+    paroleUsate: number; // righe di duelli/usate.csv
+    serataTimerCorre: boolean; // il "Via" aspetta la pausa della serata
   };
 }
 
 // ------------------------------------------------------------------ messaggi
 
-export type Ruolo = "plancia" | "pubblico";
-export type VistaDi<R extends Ruolo> = R extends "plancia" ? VistaPlancia : VistaPubblico;
+export type Ruolo = "plancia" | "pubblico" | "plancia-duello" | "pubblico-duello";
+export type VistaDi<R extends Ruolo> = R extends "plancia"
+  ? VistaPlancia
+  : R extends "pubblico"
+    ? VistaPubblico
+    : R extends "plancia-duello"
+      ? VistaPlanciaDuello
+      : DuelloPubblico;
 
 export type DalClient =
   | { tipo: "hello"; ruolo: Ruolo; pin?: string }
@@ -387,9 +474,9 @@ export type DalServer<V> =
   | { tipo: "reject"; id: string | null; motivo: string }
   | { tipo: "pong"; oraServer: number };
 
-// Vero se il server accetterebbe adesso quell'evento con quell'argomento.
-export function ammesso(v: VistaPlancia, evento: NomeEvento, arg = -1): boolean {
-  if (evento === "NUOVA_PARTITA") return v.server.nuovaPartitaAmmessa;
+// Vero se il server accetterebbe adesso quell'evento con quell'argomento (plancia della serata o del duello).
+export function ammesso(v: VistaPlancia | VistaPlanciaDuello, evento: NomeEvento, arg = -1): boolean {
+  if (evento === "NUOVA_PARTITA") return "nuovaPartitaAmmessa" in v.server && v.server.nuovaPartitaAmmessa;
   return v.ammessi.some((a) => a.evento === evento && a.arg === arg);
 }
 

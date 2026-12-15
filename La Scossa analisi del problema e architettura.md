@@ -133,34 +133,34 @@ I timer sono di due tipi (deciso il 27/11, RC-05). I **timer di gioco** sono que
 
 ## Duelli
 
-Il duello è una seconda partita nello stesso server, accanto alla serata (deciso il 27/11, requisiti RC-15 … RC-20). La Regia ne gestisce due, ognuna con la sua macchina, il suo registro e il suo Annulla. Mentre il duello è in corso la serata resta in pausa.
+Il duello è una seconda partita nello stesso server, accanto alla serata (deciso il 27/11, requisiti RC-15 … RC-20). La Regia ne gestisce due, ognuna con la sua macchina, il suo registro e il suo Annulla. Il 15/12 l'utente ha scelto plancia e pubblico dedicati: il duello si prepara mentre la serata va avanti, anche a metà di una modalità, e sul proiettore si cambia scheda.
 
 ### Approcci valutati
 
 | Punto | Scelta | Alternative scartate |
 | --- | --- | --- |
-| Dove vive il duello | Due partite indipendenti nella Regia, serata e duelli, ognuna con il suo `.jsonl`. La `Serata` e il suo motore restano come sono | Modalità 8 che sospende la serata: un solo registro, ma l'Annulla di una plancia toglierebbe i clic dell'altra e lo storico vivrebbe in una sola sera. Seconda macchina dentro la stessa partita: Annulla per contesto da riscrivere, `Partita` più complessa |
-| Proiettore | Un solo `/pubblico`; un comando "in onda" sceglie se mandare la vista della serata o quella del duello | Indirizzo separato a schermo intero: cambiare finestra in diretta rischia di proiettare la plancia |
-| Storico delle parole | File `dati/duelli/usate.csv`, letto all'avvio e fissato nel registro all'apertura del duello, aggiornato quando una parola va in onda | Ricavato dal registro della serata: vale una sola sera. Ricavato da tutti i registri: cancellare `partite/` azzera lo storico senza volerlo |
-| Lettere | Automatiche ogni N secondi, inserite dal servizio timer come eventi; l'ultima solo a conferma della plancia | Solo a comando: troppo lavoro per il conduttore in un duello veloce |
+| Dove vive il duello | Due partite indipendenti nella Regia, serata e duelli, ognuna con il suo `.jsonl` (`PartitaDi<Serata>` e `PartitaDi<Duello>`). La `Serata` e il suo motore restano come sono | Modalità 8 normale: niente duello a metà di una modalità. Duello che sospende la modalità dentro la `Serata`: un solo registro, ma plancia e pubblico non separati |
+| Proiettore | Due pagine: `/pubblico` e `/pubblico-duello`; in sala si cambia scheda (deciso dall'utente il 15/12). Nella finestra del proiettore solo le due schede del pubblico | Un solo `/pubblico` con un comando "in onda" (proposto il 27/11): niente cambio di scheda, ma pubblico e plancia del duello non separati |
+| Storico delle parole | File `dati/duelli/usate.csv`, aggiornato quando una parola va in onda (dopo il registro); se il server cade prima, si ricostruisce dal registro | Ricavato dal registro della serata: vale una sola sera. Ricavato da tutti i registri: cancellare `partite/` azzera lo storico senza volerlo |
+| Lettere | Automatiche ogni N secondi, come scadenze di un timer di gioco del duello (`TIMER_SCADUTO`); l'ultima solo con "Rivela la parola" | Solo a comando: troppo lavoro per il conduttore in un duello veloce |
 
-Con la serata in pausa anche la modalità 8 funzionerebbe; le due partite restano preferite per l'Annulla separato e lo storico tra serate.
+Le due partite restano preferite per l'Annulla separato, lo storico tra serate e la separazione di plancia e pubblico chiesta dall'utente.
 
 ### Come funziona
 
-- **Avvio:** dalla plancia del duello, con i due concorrenti scelti da `concorrenti.csv` (nome e foto). La Regia mette in pausa la serata e apre il duello in `partite/<data>-duelli.jsonl`. A duello finito la serata riprende dal punto esatto.
-- **In onda:** è un evento della serata, come il blackout, così sopravvive a un crash. Il pubblico riceve una vista che è o la serata o il duello.
-- **Protocollo:** un ruolo nuovo `plancia-duello`; gli eventi dei due giochi passano dallo stesso mutex, uno alla volta.
-- **Parole:** la Regia sceglie a caso tra quelle non ancora usate e scrive la scelta nell'evento, così il replay è identico. Quando la parola va in onda la aggiunge allo storico, dopo aver scritto il registro; resta bruciata anche se l'evento si annulla.
-- **Vista del pubblico:** nomi e foto, definizione, caselle con le sole lettere scoperte, due orologi. Nessun campo per la parola intera.
+- **Avvio:** dalla plancia del duello (`/plancia-duello`), scegliendo da `contenuti/concorrenti.csv` (nome e foto in `dati/foto/`) chi sta a sinistra (comincia) e chi a destra. Il registro è `partite/<serata>-duelli.jsonl`, accanto a quello della serata e ripreso con lei dopo un crash.
+- **Serata:** resta dov'era. Il "Via" del duello è rifiutato finché corre un timer della serata: prima la si mette in pausa (vincolo nella Regia, che toglie l'evento dagli ammessi).
+- **Protocollo:** ruoli nuovi `plancia-duello` e `pubblico-duello`; gli eventi delle due partite passano dallo stesso mutex, uno alla volta, e ogni evento accettato aggiorna tutti gli schermi.
+- **Parole:** la Regia sceglie a caso tra quelle non ancora usate e scrive nell'evento la parola (`testo`) e il seme dell'ordine delle lettere (`arg`), così il replay è identico. Dopo aver scritto il registro aggiunge la parola allo storico: resta bruciata anche se l'evento si annulla.
+- **Vista del pubblico:** nomi e foto (o le iniziali), due orologi, definizione e caselle con le sole lettere scoperte. Nessun campo per la parola intera finché non è chiusa (giusta, rivelata o duello finito).
 
 ### Orologi a scacchi e lettere
 
-- **Stato:** residuo di sinistra, residuo di destra, chi ha la palla, istante in cui è partito il suo orologio (o fermo). Il tempo entra solo da `Evento::t_ms`.
-- **Passaggio di palla:** a ogni risposta, giusta o sbagliata, all'istante t, chi aveva la palla perde t − avvio dal residuo, la palla passa all'altro e il suo orologio parte da t.
-- **Servizio timer:** dopo ogni evento ricalcola dallo stato le prossime scadenze e inserisce `TIMER_SCADUTO {lato}` e `RIVELA_LETTERA` (ogni N secondi di orologio che corre, posizione casuale scritta nell'evento). Prima dell'ultima lettera si ferma e aspetta la conferma della plancia.
-- **Corse:** se un clic e una scadenza arrivano insieme vince il primo entrato nel mutex; il secondo è rifiutato.
-- **Annulla:** ogni evento porta la sua origine (conduttore o automatico). Annulla toglie l'ultimo evento del conduttore e gli eventi automatici venuti dopo; gli orologi tornano al valore di quel momento e restano in pausa. Dopo un crash si riprende allo stesso modo, in pausa.
+- **Stato:** per ogni lato il tempo che resta e, se corre, l'istante da cui scala (anche nel futuro: dopo una giusta l'orologio dell'altro parte finito il cambio parola); chi ha la palla. Il tempo entra solo da `Evento::t_ms`.
+- **Passaggio di palla:** a ogni risposta, all'istante t, l'orologio di chi aveva la palla si ferma e parte quello dell'altro. Una sbagliata lascia la stessa parola; una giusta o un rivela danno una parola nuova, con orologio e lettere che partono dopo `duelli.cambioParolaMs`.
+- **Lettere:** un terzo timer del duello scade ogni `duelli.lettereOgniSec` di gioco sulla parola (non si azzera al passaggio di palla); ogni scadenza scopre la lettera successiva nell'ordine dato dal seme. Si ferma alla penultima.
+- **Corse:** se un clic e una scadenza arrivano insieme vince il primo entrato nel mutex; se scadono insieme orologio e lettera, vince l'orologio (duello finito).
+- **Annulla:** toglie l'ultimo comando del conduttore e gli eventi automatici venuti dopo (scadenze, pause automatiche); con un orologio che corre il duello resta in pausa al momento del comando annullato. Dopo un crash si riprende allo stesso modo, in pausa. La regola vale anche per la serata (15/12).
 
 ## Flusso di un evento
 
@@ -192,12 +192,12 @@ Tutti i dati della serata stanno in una cartella `dati/` montata nel container: 
 ```
 dati/
   config.json          parametri di gioco
-  concorrenti.csv
   contenuti/
-    mod1_estas.csv  …  mod8_duelli.csv
+    mod1_estas.csv  …  mod8_duelli.csv, concorrenti.csv
   foto/                foto dei concorrenti per i Duelli
   grafica/             logo, sfondi, suoni (segnaposto per ora)
-  partite/             registri eventi, creati dal server
+  partite/             registri eventi (serata e <serata>-duelli), creati dal server
+  duelli/usate.csv     storico delle parole dei duelli, modificabile a mano
 ```
 
 Esempio di `config.json` (valori indicativi):
@@ -213,7 +213,7 @@ Esempio di `config.json` (valori indicativi):
   "triello": { "attesaEsitoMs": 2000, "comparsaAlternativaMs": 400 },
   "centos": { "durataSec": 100, "tentativoSec": 5, "avviiPerDomanda": 2 },
   "ghigliottina": { "timerSec": 120, "attesaEsitoMs": 2000 },
-  "duelli": { "timerSec": 60, "lettereOgniSec": 5 },
+  "duelli": { "timerSec": 60, "lettereOgniSec": 5, "cambioParolaMs": 1500 },
   "selezione": { "escluse": ["esa", "centos", "duelli"] }
 }
 ```
@@ -227,7 +227,7 @@ La fonte di verità è il registro degli eventi, non lo stato: lo stato è sempr
 - **Registro:** ogni evento accettato è aggiunto a `partite/<data>.jsonl`, una riga per evento con numero di sequenza, ora, evento e stato di partenza (quello di arrivo si ricava rigiocando). Scrittura immediata su disco.
 - **Istantanee:** non previste nella prima versione (il replay completo è abbastanza veloce); si aggiungono solo se le misure lo richiedono.
 - **Ripresa dopo un crash:** al riavvio il server rigioca il registro e torna esattamente dov'era. I browser si riconnettono da soli.
-- **Annulla:** il server rigioca il registro senza l'ultimo evento. Funziona anche per più passi indietro. Gli eventi annullati restano nel registro marcati come tali.
+- **Annulla:** il server rigioca il registro senza l'ultimo comando del conduttore e senza gli eventi automatici venuti dopo (scadenze dei timer, pause automatiche; deciso il 15/12). Funziona anche per più passi indietro. Gli eventi annullati restano nel registro marcati come tali.
 - **Debug:** una pagina `/debug` (solo plancia) mostra stato corrente, ultimi eventi e transizioni rifiutate. Un registro si può rigiocare evento per evento in un test; la pagina /debug disegna anche il diagramma di ogni FSM a partire dalle tabelle dello schema.
 - **Test:** per ogni modalità, test automatici che inviano sequenze di eventi alla macchina e controllano lo stato risultante, senza browser.
 

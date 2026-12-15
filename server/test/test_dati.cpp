@@ -370,3 +370,72 @@ TEST_CASE("config: tempi della Ghigliottina") {
     CHECK_THROWS_WITH_AS(leggi_config(R"({"ghigliottina":{"attesaEsitoMs":-1}})", cfg, imp),
                          doctest::Contains("ghigliottina.attesaEsitoMs"), ErroreDati);
 }
+
+TEST_CASE("duelli: parole e definizioni, ripetute scartate, errori con file e riga") {
+    std::vector<std::string> avvisi;
+    const auto p = leggi_duelli(leggi_csv("parola;definizione\nCane;Il migliore amico dell'uomo\nacqua;Bolle a cento "
+                                          "gradi\nCANE;Abbaia\n",
+                                          "mod8_duelli.csv"),
+                                "mod8_duelli.csv", avvisi);
+    REQUIRE(p.size() == 2);
+    CHECK(p[1].parola == "acqua");
+    REQUIRE(avvisi.size() == 1);
+    CHECK(avvisi[0].find("riga 4") != std::string::npos);
+    CHECK_THROWS_WITH_AS(leggi_duelli(leggi_csv("parola;definizione\nCane;\n", "m.csv"), "m.csv", avvisi),
+                         doctest::Contains("m.csv riga 2: definizione vuota"), ErroreDati);
+    CHECK_THROWS_WITH_AS(leggi_duelli(leggi_csv("parola;definizione\n' - ';Niente\n", "m.csv"), "m.csv", avvisi),
+                         doctest::Contains("non ha lettere"), ErroreDati);
+    CHECK_THROWS_AS(leggi_duelli(leggi_csv("parola\nCane\n", "m.csv"), "m.csv", avvisi), ErroreDati);
+}
+
+TEST_CASE("concorrenti: nome obbligatorio, foto facoltativa; foto mancanti tolte con un avviso") {
+    std::vector<std::string> avvisi;
+    auto c = leggi_concorrenti(leggi_csv("nome\nAnna\nBruno\n", "concorrenti.csv"), "concorrenti.csv", avvisi);
+    REQUIRE(c.size() == 2);
+    CHECK(c[0].foto.empty());
+    CHECK_THROWS_WITH_AS(leggi_concorrenti(leggi_csv("nome;foto\n;a.jpg\n", "c.csv"), "c.csv", avvisi),
+                         doctest::Contains("c.csv riga 2: nome vuoto"), ErroreDati);
+
+    test::CartellaTemporanea d;
+    d.scrivi("config.json", "{}");
+    d.scrivi("contenuti/mod1_estas.csv", "categoria;oggetto;appartiene\nFiumi;Po;si\n");
+    d.scrivi("contenuti/concorrenti.csv", "nome;foto\nAnna;anna.jpg\nBruno;bruno.jpg\nCarla;../config.json\n");
+    d.scrivi("foto/anna.jpg", "jpg");
+    const DatiSerata dati = carica_dati(d.percorso());
+    REQUIRE(dati.contenuti.concorrenti.size() == 3);
+    CHECK(dati.contenuti.concorrenti[0].foto == "anna.jpg");
+    CHECK(dati.contenuti.concorrenti[1].foto.empty());
+    CHECK(dati.contenuti.concorrenti[2].foto.empty());  // niente percorsi fuori da foto/
+    CHECK(std::count_if(dati.avvisi.begin(), dati.avvisi.end(),
+                        [](const std::string& a) { return a.find("non trovata in foto/") != std::string::npos; }) == 2);
+    CHECK(std::any_of(dati.avvisi.begin(), dati.avvisi.end(),
+                      [](const std::string& a) { return a.find("mod8_duelli.csv: nessuna parola") != std::string::npos; }));
+}
+
+TEST_CASE("config: tempi dei Duelli") {
+    Configurazione cfg;
+    Impostazioni imp;
+    CHECK(cfg.duelli.orologio_ms == 60000);
+    CHECK(cfg.duelli.lettera_ms == 5000);
+    CHECK(cfg.duelli.cambio_parola_ms == 1500);
+    leggi_config(R"({"duelli":{"timerSec":45,"lettereOgniSec":4,"cambioParolaMs":1000}})", cfg, imp);
+    CHECK(cfg.duelli.orologio_ms == 45000);
+    CHECK(cfg.duelli.lettera_ms == 4000);
+    CHECK(cfg.duelli.cambio_parola_ms == 1000);
+    CHECK_THROWS_WITH_AS(leggi_config(R"({"duelli":{"lettereOgniSec":0}})", cfg, imp),
+                         doctest::Contains("duelli.lettereOgniSec"), ErroreDati);
+}
+
+TEST_CASE("storico delle parole dei duelli: file modificabile a mano, aggiunte in fondo") {
+    test::CartellaTemporanea d;
+    const auto file = d.percorso() / "duelli" / "usate.csv";
+    CHECK(leggi_parole_usate(file).empty());  // file assente
+    aggiungi_parola_usata(file, "Cane", "2026-12-15");
+    aggiungi_parola_usata(file, "Perché", "2026-12-15");
+    CHECK(leggi_parole_usate(file) == std::vector<std::string>{"Cane", "Perché"});
+    CHECK(leggi_file(file) == "parola;data\nCane;2026-12-15\nPerché;2026-12-15\n");
+
+    // scritto a mano in Excel: BOM, CRLF, senza data, righe vuote
+    d.scrivi("usate2.csv", "\xEF\xBB\xBFParola\r\nAcqua\r\n\r\n  Fuoco ;2025-12-01\r\n");
+    CHECK(leggi_parole_usate(d.percorso() / "usate2.csv") == std::vector<std::string>{"Acqua", "Fuoco"});
+}

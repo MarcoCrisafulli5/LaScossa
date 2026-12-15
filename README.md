@@ -35,8 +35,8 @@ Tutta la logica sta in un server C++20 (in un container Docker) che possiede lo 
 | Modalità 5, Triello (materia a scatola chiusa, 4 alternative, valore in punti o scossa) | Fatto, con test ed e2e |
 | Modalità 6, Centos (manche di 100 s, 5 s per concorrente avviati dalla plancia) | Fatto, con test ed e2e |
 | Modalità 7, Ghigliottina (coppie di parole, colonna delle parole, timer di 2 minuti, parola finale) | Fatto, con test ed e2e |
-| Modalità 8, Duelli | Da fare (regole rimandate) |
-| Timer di gioco (RC-05): servizio nel server, pausa generale, annulla e ripresa in pausa | Fatto, usato da ESA, Centos e Ghigliottina |
+| Duelli: partita a parte con plancia e pubblico propri, orologi a scacchi, lettere automatiche, storico delle parole | Fatto, con test ed e2e |
+| Timer di gioco (RC-05): servizio nel server, pausa generale, annulla e ripresa in pausa | Fatto, usato da ESA, Centos, Ghigliottina e Duelli |
 | Timer liberi creati dalla plancia (RC-05) | Da fare |
 | Schema JSON con generatore dei tipi C++/TypeScript | Da fare |
 

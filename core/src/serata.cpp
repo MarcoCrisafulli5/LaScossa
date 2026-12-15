@@ -35,7 +35,7 @@ bool Serata::disponibile(IdModalita m) {
         case IdModalita::Triello:
         case IdModalita::Centos:
         case IdModalita::Ghigliottina: return true;
-        case IdModalita::Duelli: return false;  // non ancora implementata
+        case IdModalita::Duelli: return false;  // partita a parte (duello.hpp), non una modalità della serata
     }
     return false;
 }
@@ -72,7 +72,7 @@ std::unique_ptr<Modalita> Serata::crea_modalita(int id) const {
                                             cfg_.centos.avvii_per_domanda);
         case IdModalita::Ghigliottina:
             return std::make_unique<Ghigliottina>(contenuti_.ghigliottina, cfg_.ghigliottina.timer_ms);
-        case IdModalita::Duelli: return nullptr;  // non ancora implementata
+        case IdModalita::Duelli: return nullptr;  // partita a parte: si gioca dalla plancia del duello
     }
     return nullptr;
 }
@@ -181,6 +181,9 @@ Esito Serata::su_scelta_modalita(const Evento& e, Traccia* t) {
             if (!m) {
                 if (e.arg < 0 || e.arg >= static_cast<int>(kTutteLeModalita.size())) {
                     return Esito::rifiuto("modalità " + std::to_string(e.arg) + " inesistente");
+                }
+                if (static_cast<IdModalita>(e.arg) == IdModalita::Duelli) {
+                    return Esito::rifiuto("i Duelli si giocano dalla plancia del duello (/plancia-duello)");
                 }
                 return Esito::rifiuto("modalità " + std::string(lascossa::nome(static_cast<IdModalita>(e.arg))) +
                                       " non ancora disponibile");

@@ -14,6 +14,8 @@ namespace fs = std::filesystem;
 
 namespace {
 
+constexpr std::string_view kSuffissoDuelli = "-duelli";
+
 std::string nome_file(std::chrono::system_clock::time_point ora) {
     const std::time_t t = std::chrono::system_clock::to_time_t(ora);
     std::tm tm{};
@@ -50,11 +52,16 @@ RegistroSuFile RegistroSuFile::riprendi(const fs::path& file, std::size_t righe_
     return RegistroSuFile(file, righe_esistenti);
 }
 
+fs::path RegistroSuFile::file_duelli(const fs::path& registro_serata) {
+    return registro_serata.parent_path() / (registro_serata.stem().generic_string() + std::string(kSuffissoDuelli) + ".jsonl");
+}
+
 std::optional<fs::path> RegistroSuFile::ultimo(const fs::path& cartella) {
     if (!fs::is_directory(cartella)) return std::nullopt;
     std::optional<fs::path> migliore;
     for (const auto& voce : fs::directory_iterator(cartella)) {
         if (!voce.is_regular_file() || voce.path().extension() != ".jsonl") continue;
+        if (voce.path().stem().generic_string().ends_with(kSuffissoDuelli)) continue;
         if (!migliore || voce.path().filename() > migliore->filename()) migliore = voce.path();
     }
     return migliore;

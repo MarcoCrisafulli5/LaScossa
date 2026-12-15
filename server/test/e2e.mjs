@@ -55,8 +55,8 @@ verifica(pubblico.vista?.modalita === null, "pubblico: schermata di attesa");
 
 let r = await invia(plancia, "AVVIA_SERATA");
 verifica(r.tipo === "ack" && r.ms < 500, `AVVIA_SERATA ack in ${r.ms.toFixed(1)} ms (requisito RC-01: < 500 ms)`);
-r = await invia(plancia, "SCEGLI_MODALITA", 7);  // Duelli: non ancora implementati
-verifica(r.tipo === "reject", `modalità non implementata rifiutata: "${r.motivo}"`);
+r = await invia(plancia, "SCEGLI_MODALITA", 7);  // Duelli: partita a parte, non una modalità della serata
+verifica(r.tipo === "reject" && r.motivo.includes("plancia del duello"), `Duelli non si scelgono dalla serata: "${r.motivo}"`);
 await invia(plancia, "SCEGLI_MODALITA", 0);
 const cat = plancia.vista.estas.categorie.length - 1;
 await invia(plancia, "SCEGLI_CATEGORIA", cat);
@@ -324,6 +324,48 @@ if (timerG <= 15000) {
 r = await invia(plancia, "RIVELA");
 verifica(r.tipo === "ack" && pubblico.vista.ghigliottina.stato === "Rivelata" && pubblico.vista.ghigliottina.parolaFinale === finale,
   "Ghigliottina: Rivela la parola finale");
+
+// --- Duelli (15/12): partita a parte con plancia e pubblico propri; la serata resta dov'era.
+const planciaD = await client("plancia-duello");
+const pubblicoD = await client("pubblico-duello");
+await attendi(200);
+const registroSerata = plancia.vista.debug.lunghezzaRegistro;
+verifica(planciaD.vista?.stato === "SceltaDuellanti" && pubblicoD.vista?.stato === "SceltaDuellanti",
+  "Duelli: plancia e pubblico del duello collegati, in scelta dei duellanti");
+await invia(planciaD, "SCEGLI_CATEGORIA", 0);
+r = await invia(planciaD, "SCEGLI_CATEGORIA", 1);
+verifica(r.tipo === "ack" && pubblicoD.vista.stato === "Pronti" && pubblicoD.vista.sinistra?.nome === planciaD.vista.concorrenti[0].nome,
+  `Duelli: ${pubblicoD.vista.sinistra?.nome} a sinistra, ${pubblicoD.vista.destra?.nome} a destra`);
+r = await invia(planciaD, "MOSTRA_DOMANDA", -1, "Ombrello");
+const parolaD = planciaD.vista.parola;
+const senzaParola = (p) => !JSON.stringify(pubblicoD.ricevuti).toLowerCase().includes(`"${p.toLowerCase()}"`);
+verifica(r.tipo === "ack" && pubblicoD.vista.stato === "ParolaInGioco" && pubblicoD.vista.palla === 0 &&
+  pubblicoD.vista.caselle.every((c) => !c.lettera || c.testo === ""),
+  `Duelli: Via, "${parolaD}" scelta dal server, caselle tutte coperte sul pubblico`);
+verifica(senzaParola(parolaD) && !JSON.stringify(pubblico.ricevuti).toLowerCase().includes(parolaD.toLowerCase()),
+  "Duelli: la parola non arriva a nessun pubblico");
+const letteraMs = planciaD.vista.letteraMs;
+const t0D = performance.now();
+while (pubblicoD.vista.caselle.filter((c) => c.testo !== "" && c.lettera).length === 0 && performance.now() - t0D < letteraMs + 2000) await attendi(50);
+verifica(pubblicoD.vista.caselle.filter((c) => c.testo !== "" && c.lettera).length === 1,
+  `Duelli: una lettera scoperta dal server dopo ${(performance.now() - t0D).toFixed(0)} ms`);
+r = await invia(planciaD, "CONFERMA_SBAGLIATA");
+verifica(r.tipo === "ack" && pubblicoD.vista.palla === 1 && pubblicoD.vista.ultimoEsito?.tipo === "sbagliata" &&
+  pubblicoD.vista.sinistra.orologio.corre === false && pubblicoD.vista.destra.orologio.corre === true,
+  "Duelli: sbagliata, la palla e l'orologio passano a destra sulla stessa parola");
+r = await invia(planciaD, "CONFERMA_GIUSTA");
+verifica(r.tipo === "ack" && pubblicoD.vista.palla === 0 && pubblicoD.vista.ultimoEsito?.parola === parolaD &&
+  planciaD.vista.parola !== parolaD && senzaParola(planciaD.vista.parola),
+  "Duelli: giusta, parola chiusa al pubblico e parola nuova (coperta) alla sinistra");
+r = await invia(planciaD, "ANNULLA");
+verifica(r.tipo === "ack" && planciaD.vista.parola === parolaD && planciaD.vista.pausa,
+  "Duelli: Annulla torna alla parola di prima, in pausa");
+verifica(plancia.vista.debug.lunghezzaRegistro === registroSerata, "Duelli: il registro della serata non è toccato");
+verifica((await invia(planciaD, "NUOVA_PARTITA")).tipo === "reject", "Duelli: la nuova partita si apre solo dalla serata");
+verifica((await fetch(`${HTTP}/pubblico-duello`)).ok, "HTTP /pubblico-duello serve l'interfaccia");
+verifica((await fetch(`${HTTP}/foto/..%2Fconfig.json`)).status === 404, "HTTP: /foto non esce da dati/foto");
+planciaD.ws.close();
+pubblicoD.ws.close();
 
 plancia.ws.send(JSON.stringify({ tipo: "ping" }));
 await attendi(100);

@@ -582,6 +582,8 @@ VistaPlancia vista_plancia(const Partita& p, std::size_t quanti_debug) {
     for (const MateriaTriello& m : s.contenuti().triello) v.contenuti.triello_domande += m.domande.size();
     v.contenuti.centos_domande = s.contenuti().centos.size();
     v.contenuti.ghigliottina_round = s.contenuti().ghigliottina.size();
+    v.contenuti.duelli_parole = s.contenuti().duelli.size();
+    v.contenuti.concorrenti = s.contenuti().concorrenti.size();
 
     for (IdModalita m : kTutteLeModalita) {
         const bool giocata = std::find(s.giocate().begin(), s.giocate().end(), m) != s.giocate().end();
@@ -620,6 +622,117 @@ VistaPlancia vista_plancia(const Partita& p, std::size_t quanti_debug) {
     for (std::size_t i = da; i < p.registro().size(); ++i) {
         v.ultimi_eventi.push_back({i + 1, p.registro()[i]});
     }
+    v.ultimi_rifiutati = ultimi(p.rifiutati(), quanti_debug);
+    v.ultime_transizioni = ultimi(p.traccia(), quanti_debug);
+    return v;
+}
+
+// ------------------------------------------------------------ Duelli
+
+namespace {
+
+OrologioVista orologio_vista(const OrologioDuello& o, int durata_ms) {
+    return {o.corre(), o.residuo_ms(), o.partenza_ms(), durata_ms};
+}
+
+std::optional<DuellanteVista> duellante_vista(const Duello& d, int lato) {
+    const int i = d.duellante(lato);
+    if (i < 0) return std::nullopt;
+    const Concorrente& c = d.concorrenti()[static_cast<std::size_t>(i)];
+    return DuellanteVista{c.nome, c.foto, orologio_vista(d.orologio(lato), d.configurazione().orologio_ms)};
+}
+
+std::optional<EsitoDuelloVista> esito_vista(const Duello& d) {
+    if (!d.ultimo_esito()) return std::nullopt;
+    const Duello::UltimoEsito& u = *d.ultimo_esito();
+    return EsitoDuelloVista{std::string(nome(u.tipo)), u.lato, u.t_ms, u.parola};
+}
+
+}  // namespace
+
+std::vector<EventoAmmesso> eventi_ammessi(const PartitaDuello& p) {
+    const Duello& d = p.duello();
+    const std::string parola = d.parola_disponibile();
+    std::vector<EventoAmmesso> ammessi;
+    for (TipoEvento t : kTuttiGliEventi) {
+        if (t == TipoEvento::TimerScaduto) continue;  // lo genera solo il server
+        if (t == TipoEvento::Annulla) {
+            if (!p.registro().empty()) ammessi.push_back({t, -1});
+            continue;
+        }
+        std::vector<int> args{-1};
+        if (t == TipoEvento::ScegliCategoria) {
+            args.clear();
+            for (std::size_t i = 0; i < d.concorrenti().size(); ++i) args.push_back(static_cast<int>(i));
+        }
+        const bool con_parola =
+            t == TipoEvento::MostraDomanda || t == TipoEvento::ConfermaGiusta || t == TipoEvento::Rivela;
+        for (int arg : args) {
+            Duello prova(d);
+            Evento e{t, arg};
+            if (con_parola) e.testo = parola;
+            if (prova.gestisci(e, nullptr)) ammessi.push_back({t, arg});
+        }
+    }
+    return ammessi;
+}
+
+DuelloPubblico vista_pubblico(const PartitaDuello& p) {
+    const Duello& d = p.duello();
+    DuelloPubblico v;
+    v.stato = std::string(d.nome_stato());
+    v.pausa = d.in_pausa();
+    v.sinistra = duellante_vista(d, 0);
+    v.destra = duellante_vista(d, 1);
+    v.palla = d.palla();
+    v.vincitore = d.vincitore();
+    v.cambio_parola_ms = d.configurazione().cambio_parola_ms;
+    v.ultimo_esito = esito_vista(d);
+    if (const ParolaDuello* parola = d.parola()) {
+        v.definizione = parola->definizione;
+        for (std::size_t i = 0; i < d.caratteri().size(); ++i) {
+            const std::string& c = d.caratteri()[i];
+            v.caselle.push_back({d.visibile(i) ? c : std::string(), da_indovinare(c)});
+        }
+    }
+    return v;
+}
+
+VistaPlanciaDuello vista_plancia(const PartitaDuello& p, std::size_t quanti_debug) {
+    const Duello& d = p.duello();
+    VistaPlanciaDuello v;
+    v.stato = std::string(d.nome_stato());
+    v.pausa = d.in_pausa();
+    v.concorrenti = d.concorrenti();
+    v.sinistra = duellante_vista(d, 0);
+    v.destra = duellante_vista(d, 1);
+    v.indice_sinistra = d.duellante(0);
+    v.indice_destra = d.duellante(1);
+    v.palla = d.palla();
+    v.vincitore = d.vincitore();
+    v.ultimo_esito = esito_vista(d);
+    if (const ParolaDuello* parola = d.parola()) {
+        v.parola = parola->parola;
+        v.definizione = parola->definizione;
+        const int prossima = d.prossima_lettera();
+        for (std::size_t i = 0; i < d.caratteri().size(); ++i) {
+            const std::string& c = d.caratteri()[i];
+            v.caselle.push_back({c, da_indovinare(c), d.visibile(i), static_cast<int>(i) == prossima});
+        }
+    }
+    v.lettere = d.lettere();
+    v.scoperte = d.scoperte();
+    v.lettera = orologio_vista(d.timer_lettera(), d.configurazione().lettera_ms);
+    v.parole_totali = d.parole().size();
+    v.parole_giocate = d.giocate().size();
+    v.orologio_ms = d.configurazione().orologio_ms;
+    v.lettera_ms = d.configurazione().lettera_ms;
+    v.cambio_parola_ms = d.configurazione().cambio_parola_ms;
+    v.ammessi = eventi_ammessi(p);
+
+    v.lunghezza_registro = p.registro().size();
+    const std::size_t da = p.registro().size() > quanti_debug ? p.registro().size() - quanti_debug : 0;
+    for (std::size_t i = da; i < p.registro().size(); ++i) v.ultimi_eventi.push_back({i + 1, p.registro()[i]});
     v.ultimi_rifiutati = ultimi(p.rifiutati(), quanti_debug);
     v.ultime_transizioni = ultimi(p.traccia(), quanti_debug);
     return v;

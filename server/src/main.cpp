@@ -11,7 +11,9 @@
 
 #include <crow.h>
 
+#include <algorithm>
 #include <atomic>
+#include <cctype>
 #include <chrono>
 #include <cstdint>
 #include <cstdlib>
@@ -96,6 +98,20 @@ crow::response file_web(const fs::path& web, const std::string& percorso) {
     return r;
 }
 
+// Una foto di dati/foto/. Il nome non può contenere cartelle; il tipo si ricava dall'estensione.
+crow::response foto(const fs::path& cartella, const std::string& nome) {
+    const fs::path f(nome);
+    if (nome.empty() || f.is_absolute() || f.filename() != f || nome == "." || nome == "..") return crow::response(404);
+    const fs::path p = cartella / f;
+    if (!fs::is_regular_file(p)) return crow::response(404);
+    crow::response r(200);
+    r.body = lascossa::server::leggi_file(p);
+    std::string est = p.extension().string().empty() ? "" : p.extension().string().substr(1);
+    std::transform(est.begin(), est.end(), est.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+    r.set_header("Content-Type", crow::response::get_mime_type(est));
+    return r;
+}
+
 }  // namespace
 
 int main(int argc, char** argv) {
@@ -169,6 +185,8 @@ int main(int argc, char** argv) {
         r.redirect("/plancia");
         return r;
     });
+    // Foto dei concorrenti dei Duelli, da dati/foto/ (solo nomi di file, niente cartelle).
+    CROW_ROUTE(app, "/foto/<string>")([&](const std::string& nome) { return foto(opzioni->dati / "foto", nome); });
     CROW_ROUTE(app, "/<path>")([&](const std::string& percorso) { return file_web(opzioni->web, percorso); });
 
     // Timer di gioco: ogni 50 ms si guarda se è scaduto. La Regia decide (e registra) sotto lo
@@ -191,6 +209,7 @@ int main(int argc, char** argv) {
 
     std::cout << "  plancia:  http://localhost:" << opzioni->porta << "/plancia\n"
               << "  pubblico: http://localhost:" << opzioni->porta << "/pubblico\n"
+              << "  duello:   http://localhost:" << opzioni->porta << "/plancia-duello e /pubblico-duello\n"
               << "  debug:    http://localhost:" << opzioni->porta << "/debug\n"
               << std::flush;
 

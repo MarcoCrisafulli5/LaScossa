@@ -8,6 +8,37 @@ Ogni modifica aggiunge una riga in **Non rilasciato**. Al rilascio quella sezion
 
 ## [Non rilasciato]
 
+## [0.8.0] - 2026-12-15
+
+Duelli, con plancia e pubblico propri; schermo pubblico raggiungibile dalla rete locale.
+
+### Aggiunto
+
+- **Duelli**, con una plancia e uno schermo pubblico tutti loro: `/plancia-duello` e `/pubblico-duello`. Il duello si
+  prepara mentre la serata va avanti, anche a metà di una modalità; in sala basta passare alla scheda del pubblico del
+  duello (nella finestra del proiettore tieni solo le due schede del pubblico: Ctrl+1 serata, Ctrl+2 duello).
+- Nel duello si sceglie chi sta a sinistra (comincia) e chi a destra, poi "Via!". Il pubblico vede foto, nomi, due
+  orologi a scalare e la definizione con le caselle della parola. Corre solo l'orologio di chi ha la palla; ogni 5 s
+  si scopre una lettera a caso, mai l'ultima: quella la scopre "Rivela la parola".
+- "Sbagliata" passa la palla all'altro sulla stessa parola; "Giusta" e "Rivela" danno una parola nuova all'altro,
+  dopo 1,5 s in cui la parola chiusa resta a schermo. Chi arriva a zero perde.
+- Le parole le sceglie il server a caso e non tornano mai, nemmeno nelle serate successive: lo storico è in
+  `dati/duelli/usate.csv`, che si può svuotare o riempire a mano. Parole in `contenuti/mod8_duelli.csv`
+  (`parola;definizione`), concorrenti in `contenuti/concorrenti.csv` (`nome;foto`), foto in `dati/foto/` (senza foto
+  compaiono le iniziali). Tempi in `config.json`: `duelli.timerSec`, `duelli.lettereOgniSec`, `duelli.cambioParolaMs`.
+- Il duello ha il suo Annulla e la sua Pausa: non toccano la serata. Il "Via" aspetta che i timer della serata siano
+  in pausa.
+
+### Cambiato
+
+- **Annulla** toglie l'ultimo comando dei conduttori anche se dopo è scaduto un timer (ESA, Centos, Ghigliottina):
+  prima annullava solo la scadenza, e il timer riscadeva subito.
+
+- Lo **schermo pubblico si può aprire da un altro dispositivo** della rete locale:
+  `http://<IP del portatile>:8080/pubblico`. Il server ora accetta connessioni dalla Wi-Fi sulla porta 8080
+  (va aperta nel firewall del portatile). Chi è sulla stessa rete raggiunge anche la plancia: per proteggerla
+  c'è il PIN in `dati/config.json`, oggi spento.
+
 ## [0.7.0] - 2026-12-14
 
 Modalità 7 Ghigliottina.
@@ -156,7 +187,8 @@ Prima versione giocabile: la serata con la modalità 1.
 - Duelli analizzati come seconda partita accanto alla serata (RC-15 … RC-20); regole di gioco rimandate.
 - Due tipi di timer (RC-05): timer di gioco nel server, timer liberi creati dalla plancia.
 
-[Non rilasciato]: https://github.com/MarcoCrisafulli5/LaScossa/compare/v0.7.0...HEAD
+[Non rilasciato]: https://github.com/MarcoCrisafulli5/LaScossa/compare/v0.8.0...HEAD
+[0.8.0]: https://github.com/MarcoCrisafulli5/LaScossa/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/MarcoCrisafulli5/LaScossa/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/MarcoCrisafulli5/LaScossa/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/MarcoCrisafulli5/LaScossa/compare/v0.4.0...v0.5.0

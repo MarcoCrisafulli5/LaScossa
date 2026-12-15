@@ -7,6 +7,8 @@ web/dist/
 
 # registri delle partite (dati di serata, non sorgenti)
 dati/partite/
+# storico delle parole dei duelli: stato tra serate, modificabile a mano (non è un sorgente)
+dati/duelli/
 
 # configurazione di Claude Code (resta solo in locale)
 .claude/

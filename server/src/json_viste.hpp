@@ -11,5 +11,7 @@ namespace lascossa::server {
 
 nlohmann::json a_json(const VistaPlancia& v);
 nlohmann::json a_json(const VistaPubblico& v);
+nlohmann::json a_json(const VistaPlanciaDuello& v);
+nlohmann::json a_json(const DuelloPubblico& v);
 
 }  // namespace lascossa::server

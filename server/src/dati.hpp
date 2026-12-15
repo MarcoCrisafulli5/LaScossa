@@ -7,6 +7,10 @@
 //   contenuti/mod5_triello.csv   materia;domanda;a;b;c;d;corretta;valore (facoltativo)
 //   contenuti/mod6_centos.csv    domanda;risposta (facoltativo; anche la colonna risposta è facoltativa)
 //   contenuti/mod7_ghigliottina.csv  round;parola_a;parola_b;corretta;soluzione_finale (facoltativo)
+//   contenuti/mod8_duelli.csv    parola;definizione (facoltativo: senza, i Duelli non hanno parole)
+//   contenuti/concorrenti.csv    nome;foto (facoltativo; foto = nome del file in dati/foto/, anche vuoto)
+// Lo storico delle parole dei duelli (dati/duelli/usate.csv) non è un contenuto ma uno stato tra serate:
+// lo leggono e lo scrivono leggi_parole_usate() e aggiungi_parola_usata().
 // Un errore blocca l'avvio con un messaggio che indica file e riga.
 #pragma once
 
@@ -68,7 +72,24 @@ std::vector<DomandaCentos> leggi_centos(const TabellaCsv& t, std::string_view no
 std::vector<RoundGhigliottina> leggi_ghigliottina(const TabellaCsv& t, std::string_view nome_file,
                                                   std::vector<std::string>& avvisi);
 
+// Colonne: parola;definizione, entrambe obbligatorie. Una parola ripetuta è scartata con un avviso
+// (lo storico le distingue per testo); una parola senza lettere da indovinare è un errore.
+std::vector<ParolaDuello> leggi_duelli(const TabellaCsv& t, std::string_view nome_file,
+                                       std::vector<std::string>& avvisi);
+
+// Colonne: nome (obbligatorio); foto (facoltativa, anche come colonna: nome del file in dati/foto/).
+std::vector<Concorrente> leggi_concorrenti(const TabellaCsv& t, std::string_view nome_file,
+                                           std::vector<std::string>& avvisi);
+
+// Carica config e contenuti. Le foto dei concorrenti che non esistono in cartella/foto/ sono tolte
+// con un avviso (il pubblico mostra le iniziali).
 DatiSerata carica_dati(const std::filesystem::path& cartella);
+
+// Storico delle parole dei duelli: un file CSV modificabile a mano (parola;data), valido tra serate.
+// Si legge solo la prima colonna; l'intestazione "parola" e le righe vuote si saltano. File assente = vuoto.
+std::vector<std::string> leggi_parole_usate(const std::filesystem::path& file);
+// Aggiunge una parola in fondo (crea cartella e file con l'intestazione se mancano) e svuota su disco.
+void aggiungi_parola_usata(const std::filesystem::path& file, const std::string& parola, std::string_view data);
 
 std::string leggi_file(const std::filesystem::path& p);
 

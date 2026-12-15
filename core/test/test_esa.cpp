@@ -218,3 +218,16 @@ TEST_CASE("TIMER_SCADUTO non è mai tra gli eventi ammessi della plancia") {
     REQUIRE(p.applica(ev(TipoEvento::MostraDomanda, 0)));
     for (const EventoAmmesso& a : eventi_ammessi(p)) CHECK(a.tipo != TipoEvento::TimerScaduto);
 }
+
+TEST_CASE("annulla dopo una scadenza: toglie anche l'ultimo comando del conduttore (15/12)") {
+    Partita p = in_gioco_esa();
+    REQUIRE(p.applica(ev(TipoEvento::MostraDomanda, 0)));
+    REQUIRE(p.applica(ev(TipoEvento::TimerScaduto, kTotale)));
+    CHECK(esa(p).stato() == S::Scaduta);
+
+    // la scadenza è automatica: Annulla la salta e toglie MOSTRA_DOMANDA
+    REQUIRE(p.applica(ev(TipoEvento::Annulla, kTotale + 1000)));
+    CHECK(esa(p).stato() == S::AttesaFrase);
+    CHECK_FALSE(p.serata().in_pausa());
+    CHECK(p.registro().back().tipo == TipoEvento::ScegliModalita);
+}

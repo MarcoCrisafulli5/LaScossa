@@ -1,5 +1,7 @@
 #include "dati.hpp"
 
+#include "lascossa/duello.hpp"
+
 #include <algorithm>
 #include <array>
 #include <cctype>
@@ -116,6 +118,9 @@ void leggi_config(std::string_view testo, Configurazione& cfg, Impostazioni& imp
     secondi(j, "esa", "timerRispostaSec", cfg.esa.timer_risposta_ms);
     secondi(j, "ghigliottina", "timerSec", cfg.ghigliottina.timer_ms);
     millisecondi(j, "ghigliottina", "attesaEsitoMs", kMassimaAttesaEsitoMs, cfg.ghigliottina.attesa_esito_ms);
+    secondi(j, "duelli", "timerSec", cfg.duelli.orologio_ms);
+    secondi(j, "duelli", "lettereOgniSec", cfg.duelli.lettera_ms);
+    millisecondi(j, "duelli", "cambioParolaMs", kMassimaAttesaEsitoMs, cfg.duelli.cambio_parola_ms);
     secondi(j, "centos", "durataSec", cfg.centos.manche_ms);
     secondi(j, "centos", "tentativoSec", cfg.centos.tentativo_ms);
     if (j.contains("centos") && j["centos"].is_object() && j["centos"].contains("avviiPerDomanda")) {
@@ -444,6 +449,78 @@ std::vector<RoundGhigliottina> leggi_ghigliottina(const TabellaCsv& t, std::stri
     return round;
 }
 
+std::vector<ParolaDuello> leggi_duelli(const TabellaCsv& t, std::string_view nome_file,
+                                       std::vector<std::string>& avvisi) {
+    const std::size_t c_par = t.colonna("parola", nome_file);
+    const std::size_t c_def = t.colonna("definizione", nome_file);
+
+    std::vector<ParolaDuello> parole;
+    for (const RigaCsv& r : t.righe) {
+        const auto campo = [&](std::size_t c) { return c < r.campi.size() ? r.campi[c] : std::string(); };
+        const std::string pos = posizione(nome_file, r.numero);
+        ParolaDuello p{campo(c_par), campo(c_def)};
+        if (p.parola.empty()) throw ErroreDati(pos + "parola vuota");
+        if (p.definizione.empty()) throw ErroreDati(pos + "definizione vuota");
+        const auto caratteri = caratteri_utf8(p.parola);
+        const auto lettere = std::count_if(caratteri.begin(), caratteri.end(), [](const std::string& c) { return da_indovinare(c); });
+        if (lettere == 0) throw ErroreDati(pos + "la parola \"" + p.parola + "\" non ha lettere da indovinare");
+        if (std::any_of(parole.begin(), parole.end(), [&](const ParolaDuello& x) { return minuscolo(x.parola) == minuscolo(p.parola); })) {
+            avvisi.push_back(pos + "parola \"" + p.parola + "\" ripetuta: tenuta solo la prima");
+            continue;
+        }
+        parole.push_back(std::move(p));
+    }
+    return parole;
+}
+
+std::vector<Concorrente> leggi_concorrenti(const TabellaCsv& t, std::string_view nome_file,
+                                           std::vector<std::string>& avvisi) {
+    const std::size_t c_nome = t.colonna("nome", nome_file);
+    const auto c_foto = std::find(t.intestazione.begin(), t.intestazione.end(), "foto");
+    const std::size_t c_foto_i = static_cast<std::size_t>(c_foto - t.intestazione.begin());
+
+    std::vector<Concorrente> concorrenti;
+    for (const RigaCsv& r : t.righe) {
+        const auto campo = [&](std::size_t c) { return c < r.campi.size() ? r.campi[c] : std::string(); };
+        Concorrente c{campo(c_nome), c_foto != t.intestazione.end() ? campo(c_foto_i) : std::string()};
+        if (c.nome.empty()) throw ErroreDati(posizione(nome_file, r.numero) + "nome vuoto");
+        if (std::any_of(concorrenti.begin(), concorrenti.end(), [&](const Concorrente& x) { return x.nome == c.nome; })) {
+            avvisi.push_back(posizione(nome_file, r.numero) + "concorrente \"" + c.nome + "\" ripetuto");
+        }
+        concorrenti.push_back(std::move(c));
+    }
+    return concorrenti;
+}
+
+std::vector<std::string> leggi_parole_usate(const std::filesystem::path& file) {
+    std::vector<std::string> parole;
+    if (!std::filesystem::exists(file)) return parole;
+    std::string testo = leggi_file(file);
+    if (testo.rfind("\xEF\xBB\xBF", 0) == 0) testo.erase(0, 3);  // BOM di Excel
+    std::istringstream in(testo);
+    for (std::string riga; std::getline(in, riga);) {
+        std::string parola = riga.substr(0, riga.find(';'));
+        const auto spazio = [](unsigned char c) { return std::isspace(c) != 0; };
+        parola.erase(parola.begin(), std::find_if_not(parola.begin(), parola.end(), spazio));
+        parola.erase(std::find_if_not(parola.rbegin(), parola.rend(), spazio).base(), parola.end());
+        if (parola.size() >= 2 && parola.front() == '"' && parola.back() == '"') parola = parola.substr(1, parola.size() - 2);
+        if (parola.empty() || minuscolo(parola) == "parola") continue;
+        parole.push_back(std::move(parola));
+    }
+    return parole;
+}
+
+void aggiungi_parola_usata(const std::filesystem::path& file, const std::string& parola, std::string_view data) {
+    std::filesystem::create_directories(file.parent_path());
+    const bool nuovo = !std::filesystem::exists(file) || std::filesystem::file_size(file) == 0;
+    std::ofstream out(file, std::ios::binary | std::ios::app);
+    if (!out) throw ErroreDati("impossibile scrivere " + file.generic_string());
+    if (nuovo) out << "parola;data\n";
+    out << parola << ';' << data << '\n';
+    out.flush();
+    if (!out) throw ErroreDati("scrittura fallita: " + file.generic_string());
+}
+
 DatiSerata carica_dati(const std::filesystem::path& cartella) {
     DatiSerata d;
     const auto config = cartella / "config.json";
@@ -504,6 +581,31 @@ DatiSerata carica_dati(const std::filesystem::path& cartella) {
     }
     if (d.contenuti.ghigliottina.empty()) {
         d.avvisi.push_back("mod7_ghigliottina.csv: nessun round, la Ghigliottina non si può giocare");
+    }
+
+    const auto duelli = cartella / "contenuti" / "mod8_duelli.csv";
+    if (std::filesystem::exists(duelli)) {
+        d.contenuti.duelli = leggi_duelli(leggi_csv(leggi_file(duelli), "mod8_duelli.csv"), "mod8_duelli.csv", d.avvisi);
+    }
+    if (d.contenuti.duelli.empty()) d.avvisi.push_back("mod8_duelli.csv: nessuna parola, i Duelli non si possono giocare");
+
+    const auto concorrenti = cartella / "contenuti" / "concorrenti.csv";
+    if (std::filesystem::exists(concorrenti)) {
+        d.contenuti.concorrenti =
+            leggi_concorrenti(leggi_csv(leggi_file(concorrenti), "concorrenti.csv"), "concorrenti.csv", d.avvisi);
+    }
+    if (d.contenuti.concorrenti.size() < 2) {
+        d.avvisi.push_back("concorrenti.csv: servono almeno 2 concorrenti per un duello");
+    }
+    for (Concorrente& c : d.contenuti.concorrenti) {
+        if (c.foto.empty()) continue;
+        const std::filesystem::path f = std::filesystem::path(c.foto);
+        const bool sicuro = !f.is_absolute() && f.filename() == f;  // solo un nome di file, niente cartelle
+        if (!sicuro || !std::filesystem::is_regular_file(cartella / "foto" / f)) {
+            d.avvisi.push_back("concorrenti.csv: foto \"" + c.foto + "\" di " + c.nome +
+                               " non trovata in foto/ (sul pubblico le iniziali)");
+            c.foto.clear();
+        }
     }
     return d;
 }

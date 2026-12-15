@@ -16,6 +16,7 @@
 #include <vector>
 
 #include "lascossa/ciclo_domanda.hpp"
+#include "lascossa/duello.hpp"
 #include "lascossa/esito.hpp"
 #include "lascossa/eventi.hpp"
 #include "lascossa/partita.hpp"
@@ -326,6 +327,8 @@ struct RiepilogoContenuti {
     std::size_t triello_domande = 0;
     std::size_t centos_domande = 0;
     std::size_t ghigliottina_round = 0;
+    std::size_t duelli_parole = 0;  // partita a parte, contati qui per la Lobby
+    std::size_t concorrenti = 0;
 };
 
 struct EventoRegistrato {
@@ -367,5 +370,95 @@ std::vector<EventoAmmesso> eventi_ammessi(const Partita& p);
 
 VistaPlancia vista_plancia(const Partita& p, std::size_t quanti_debug = 20);
 VistaPubblico vista_pubblico(const Partita& p);
+
+// ---------------------------------------------------------------- duelli (partita a parte, 15/12)
+
+// Orologio a scalare per i browser: se corre, resta min(residuo_ms, residuo_ms - (ora - partenza_ms));
+// prima di partenza_ms (cambio parola) resta fermo su residuo_ms. Altrimenti residuo_ms.
+struct OrologioVista {
+    bool corre = false;
+    std::int64_t residuo_ms = 0;
+    std::int64_t partenza_ms = 0;
+    std::int64_t durata_ms = 0;  // tempo pieno (da config), per la barra
+};
+
+struct DuellanteVista {
+    std::string nome;
+    std::string foto;  // nome del file in dati/foto/ (servito su /foto/), vuoto se manca
+    OrologioVista orologio;
+};
+
+// L'ultima risposta o rivela. `parola` c'è solo per una parola già chiusa (giusta o rivelata).
+struct EsitoDuelloVista {
+    std::string tipo;  // "giusta", "sbagliata", "rivelata"
+    int lato = -1;
+    std::int64_t t_ms = 0;
+    std::string parola;
+};
+
+// Una casella della parola sul pubblico: il carattere solo se è visibile (scoperto, non da indovinare
+// o parola chiusa), altrimenti vuota. Il pubblico non riceve mai la parola intera prima della fine.
+struct CasellaPubblico {
+    std::string testo;
+    bool lettera = true;  // falso per spazi, apostrofi e punteggiatura
+};
+
+struct DuelloPubblico {
+    std::string stato;  // stato della macchina Duello
+    bool pausa = false;
+    std::optional<DuellanteVista> sinistra;
+    std::optional<DuellanteVista> destra;
+    int palla = -1;
+    std::string definizione;  // vuota prima del "Via"
+    std::vector<CasellaPubblico> caselle;
+    std::optional<EsitoDuelloVista> ultimo_esito;
+    int vincitore = -1;
+    int cambio_parola_ms = 0;
+};
+
+struct CasellaPlancia {
+    std::string testo;     // sempre il carattere: la plancia vede la parola intera
+    bool lettera = true;
+    bool scoperta = false;  // visibile sul pubblico
+    bool prossima = false;  // la prossima lettera che si scoprirà
+};
+
+struct VistaPlanciaDuello {
+    std::string stato;
+    bool pausa = false;
+    std::vector<Concorrente> concorrenti;
+    std::optional<DuellanteVista> sinistra;
+    std::optional<DuellanteVista> destra;
+    int indice_sinistra = -1;  // in concorrenti
+    int indice_destra = -1;
+    int palla = -1;
+    std::string parola;
+    std::string definizione;
+    std::vector<CasellaPlancia> caselle;
+    std::size_t lettere = 0;   // da indovinare
+    std::size_t scoperte = 0;
+    OrologioVista lettera;     // conto alla prossima lettera
+    std::optional<EsitoDuelloVista> ultimo_esito;
+    int vincitore = -1;
+    std::size_t parole_totali = 0;   // nel CSV
+    std::size_t parole_giocate = 0;  // in questa partita
+    int orologio_ms = 0;
+    int lettera_ms = 0;
+    int cambio_parola_ms = 0;
+    std::vector<EventoAmmesso> ammessi;
+
+    // debug
+    std::size_t lunghezza_registro = 0;
+    std::vector<EventoRegistrato> ultimi_eventi;
+    std::vector<EventoRifiutato> ultimi_rifiutati;
+    std::vector<Transizione> ultime_transizioni;
+};
+
+// Come eventi_ammessi() per la serata. Per gli eventi che mettono in onda una parola (MOSTRA_DOMANDA,
+// CONFERMA_GIUSTA, RIVELA) la prova usa una parola ancora disponibile, come farebbe il server.
+std::vector<EventoAmmesso> eventi_ammessi(const PartitaDuello& p);
+
+VistaPlanciaDuello vista_plancia(const PartitaDuello& p, std::size_t quanti_debug = 20);
+DuelloPubblico vista_pubblico(const PartitaDuello& p);
 
 }  // namespace lascossa

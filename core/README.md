@@ -28,9 +28,10 @@ evento senza gestirlo in ogni `switch` blocca la build.
 | `core/include/lascossa/triello.hpp` | Modalità 5, Triello |
 | `core/include/lascossa/centos.hpp` | Modalità 6, Centos, con due timer (manche e 5 s) |
 | `core/include/lascossa/ghigliottina.hpp` | Modalità 7, Ghigliottina: coppie di parole, timer e parola finale |
+| `core/include/lascossa/duello.hpp` | Duelli: macchina `Duello`, orologi a scacchi (`OrologioDuello`), `PartitaDuello` |
 | `core/include/lascossa/timer.hpp` | `TimerGioco`: timer di gioco senza orologio (l'ora arriva dagli eventi) |
 | `core/include/lascossa/serata.hpp` | Macchina della serata, contiene la modalità attiva |
-| `core/include/lascossa/partita.hpp` | Punto d'ingresso: registro eventi, annulla, replay |
+| `core/include/lascossa/partita.hpp` | Punto d'ingresso: registro eventi, annulla, replay (`PartitaDi<Radice>`: serata e duelli) |
 | `core/include/lascossa/viste.hpp` | Proiezioni `VistaPlancia` / `VistaPubblico` ed eventi ammessi |
 
 ## Macchine
@@ -107,13 +108,26 @@ colonna del pubblico e gli esiti in plancia. Il timer (`timer_ms`, 120 s) parte 
 Il `RIVELA` della parola finale è lo stesso evento di quello della coppia: non sono mai ammessi insieme. Niente giudizio
 sulla parola finale (`CONFERMA_GIUSTA`/`CONFERMA_SBAGLIATA` rifiutati) né turni; il round non si cambia a coppie in corso.
 
+**Duello** (15/12, partita a parte: `PartitaDuello`, con registro e Annulla propri): `SceltaDuellanti` →
+(`SCEGLI_CATEGORIA` due volte: sinistra, poi destra) `Pronti` → (`MOSTRA_DOMANDA` "Via") `ParolaInGioco`, palla alla
+sinistra. `CONFERMA_SBAGLIATA` passa la palla sulla stessa parola; `CONFERMA_GIUSTA` e `RIVELA` la passano con una
+parola nuova, i cui orologio e lettere partono dopo `cambio_parola_ms`; senza parole nuove → `ParoleFinite`.
+`TIMER_SCADUTO` scopre una lettera (ogni `lettera_ms` di gioco sulla parola, mai l'ultima) o, se è a zero l'orologio
+di chi ha la palla, porta a `Finito` (vince l'altro). `FINE_MODALITA` torna a `SceltaDuellanti` (le parole restano
+bruciate). La parola arriva nell'evento (`testo`) e il seme dell'ordine delle lettere in `arg`: li sceglie la `Regia`.
+Due `OrologioDuello` a scalare (residuo + istante di partenza, anche nel futuro per il cambio parola) e uno per le
+lettere; Pausa generale propria. Parole divise in caratteri UTF-8 (`caratteri_utf8`), lettere da indovinare con
+`da_indovinare` (spazi, apostrofi e trattini visibili da subito); ordine con splitmix64 scritto in casa.
+
 **Timer di gioco** (`TimerGioco`): `Spento` → `Corre` ⇄ `InPausa` → `Fermo` (esito prima della scadenza) o
 `Scaduto` (`TIMER_SCADUTO`). La modalità lo espone con `prossima_scadenza()`, `pausa_timer()`, `riprendi_timer()`;
 la serata lo congela con la pausa generale. `TIMER_SCADUTO` lo inserisce il server (`Regia::scadenza`) all'ora
 giusta: è un evento registrato come gli altri, quindi il replay è identico.
 
-**Partita**: applica gli eventi alla serata, scrive nel registro solo quelli accettati, tiene i rifiutati per il debug.
-`Annulla` ricostruisce lo stato rigiocando il registro senza l'ultimo evento (10.000 eventi: sotto 1 ms in Release).
+**Partita** (`PartitaDi<Serata>`, e `PartitaDi<Duello>` per i duelli): applica gli eventi alla macchina principale,
+scrive nel registro solo quelli accettati, tiene i rifiutati per il debug. `Annulla` (15/12) toglie l'ultimo comando
+del conduttore con gli eventi automatici venuti dopo (`TIMER_SCADUTO`, pause automatiche) e ricostruisce lo stato
+rigiocando il registro (10.000 eventi: sotto 1 ms in Release).
 Se dopo il replay un timer di gioco corre, la serata va in pausa generale (`PAUSA_GENERALE` con `arg = kPausaAutomatica`)
 e il timer resta al valore del momento annullato; un Annulla successivo salta queste pause automatiche.
 La ripresa dopo un crash fa lo stesso (nella `Regia`), fermando il timer all'ultimo evento registrato.
@@ -148,7 +162,11 @@ elencano tutti i valori degli enum (un test verifica che siano completi).
   coppia; la parola finale si rivela solo dopo l'avvio del timer; il nome del round lo vede solo la plancia
   (proposte del 14/12, adottate con "ok procedi").
 
+- Duelli (proposte del 15/12 approvate con "tutto ok"): dopo una sbagliata stessa parola all'altro; niente "passo";
+  "Rivela la parola" si può premere sempre e passa la palla con una parola nuova; la prima lettera esce dopo
+  `lettera_ms`; il conto delle lettere non si azzera quando passa la palla; parole finite = duello chiuso senza vincitore.
+
 ## Prossimi passi
 
-Timer liberi della plancia (RC-05), altre modalità (vedi lo skill `.claude/skills/nuova-modalita`),
-schema JSON con generatore dei tipi C++ e TypeScript.
+Timer liberi della plancia (RC-05), schema JSON con generatore dei tipi C++ e TypeScript, revisione grafica
+della plancia (critique del 06/12).

@@ -67,6 +67,25 @@ struct ConfigGhigliottina {
     int attesa_esito_ms = 2000;  // suspense dopo la scelta di una parola (RC-06); solo presentazione
 };
 
+// Parametri dei Duelli (config.json: duelli.timerSec, duelli.lettereOgniSec, duelli.cambioParolaMs).
+// Li usa la partita del duello (duello.hpp), non la serata.
+struct ConfigDuelli {
+    int orologio_ms = 60000;      // tempo di ciascun orologio a scalare
+    int lettera_ms = 5000;        // una lettera ogni lettera_ms di gioco sulla parola
+    int cambio_parola_ms = 1500;  // dopo una giusta o un rivela: parola ferma a schermo, orologi fermi
+};
+
+// Contenuti dei Duelli (contenuti/mod8_duelli.csv e contenuti/concorrenti.csv).
+struct ParolaDuello {
+    std::string parola;  // da indovinare: al pubblico arrivano solo le lettere scoperte
+    std::string definizione;
+};
+
+struct Concorrente {
+    std::string nome;
+    std::string foto;  // nome del file in dati/foto/; vuoto se manca (il pubblico mostra le iniziali)
+};
+
 struct Configurazione {
     int numero_concorrenti = 4;
     ConfigEstas estas;
@@ -76,6 +95,7 @@ struct Configurazione {
     ConfigTriello triello;
     ConfigCentos centos;
     ConfigGhigliottina ghigliottina;
+    ConfigDuelli duelli;
 };
 
 struct Contenuti {
@@ -86,7 +106,8 @@ struct Contenuti {
     std::vector<MateriaTriello> triello;
     std::vector<DomandaCentos> centos;
     std::vector<RoundGhigliottina> ghigliottina;
-    // le altre modalità si aggiungeranno qui
+    std::vector<ParolaDuello> duelli;
+    std::vector<Concorrente> concorrenti;
 };
 
 class Serata {
@@ -100,7 +121,8 @@ public:
 
     Esito gestisci(const Evento& e, Traccia* t);
 
-    // Una modalità è disponibile quando la sua macchina a stati è implementata.
+    // Una modalità è disponibile quando la sua macchina a stati è implementata. I Duelli non lo sono
+    // mai: si giocano in una partita a parte, dalla plancia del duello (deciso il 15/12).
     static bool disponibile(IdModalita m);
 
     const Configurazione& configurazione() const { return cfg_; }

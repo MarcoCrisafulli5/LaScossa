@@ -13,6 +13,7 @@ import { GhigliottinaPlancia } from "./GhigliottinaPlancia";
 import { EstasPlancia } from "./EstasPlancia";
 
 const DURATA_MESSAGGIO_RIFIUTO_MS = 6000;
+const ID_DUELLI = 7; // IdModalita::Duelli: partita a parte, non si sceglie qui
 
 export type Invia = (evento: NomeEvento, arg?: number, testo?: string) => void;
 
@@ -159,6 +160,10 @@ function Lobby({ v, invia }: { v: VistaPlancia; invia: Invia }) {
         Ghigliottina: <b>{v.contenuti.ghigliottinaRound}</b> round{" "}
         <span className="tenue">(da contenuti/mod7_ghigliottina.csv)</span>
       </p>
+      <p>
+        Duelli: <b>{v.contenuti.duelliParole}</b> parole, <b>{v.contenuti.concorrenti}</b> concorrenti{" "}
+        <span className="tenue">(da contenuti/mod8_duelli.csv e concorrenti.csv; si giocano dalla plancia del duello)</span>
+      </p>
       <Avvisi avvisi={v.server.avvisi} />
       <div className="azioni" style={{ marginTop: "1rem" }}>
         <Pulsante v={v} invia={invia} evento="AVVIA_SERATA" className="primario">
@@ -177,13 +182,20 @@ function SceltaModalita({ v, invia }: { v: VistaPlancia; invia: Invia }) {
     <section className="pannello">
       <h2>Scegli la modalità</h2>
       <div className="griglia-modalita">
-        {v.modalita.map((m) => (
+        {v.modalita.filter((m) => m.id !== ID_DUELLI).map((m) => (
           <Pulsante key={m.id} v={v} invia={invia} evento="SCEGLI_MODALITA" arg={m.id}>
             {m.id + 1}. {m.nome}
             <small>{!m.disponibile ? "non ancora disponibile" : m.giocata ? "già giocata" : ""}</small>
           </Pulsante>
         ))}
       </div>
+      <p className="tenue">
+        I Duelli sono una partita a parte: si preparano dalla{" "}
+        <a href="/plancia-duello" target="_blank" rel="noreferrer">
+          plancia del duello
+        </a>{" "}
+        e vanno in onda sulla scheda /pubblico-duello del proiettore, anche a metà di una modalità.
+      </p>
       <div className="azioni" style={{ marginTop: "1rem" }}>
         <Pulsante v={v} invia={invia} evento="CHIUDI_SERATA" className="pericolo">
           Chiudi serata
@@ -290,6 +302,13 @@ function Piede({ v }: { v: VistaPlancia }) {
       <a href="/pubblico" target="_blank" rel="noreferrer">
         Apri schermo pubblico
       </a>
+      <a href="/plancia-duello" target="_blank" rel="noreferrer">
+        Plancia del duello
+      </a>
+      <a href="/pubblico-duello" target="_blank" rel="noreferrer">
+        Pubblico del duello
+      </a>
+      {v.server.statoDuello !== "SceltaDuellanti" && <span>Duello: {v.server.statoDuello}</span>}
       <a href="/debug" target="_blank" rel="noreferrer">
         Debug
       </a>
@@ -297,7 +316,7 @@ function Piede({ v }: { v: VistaPlancia }) {
   );
 }
 
-function RichiestaPin({ onPin, errore }: { onPin: (pin: string) => void; errore?: string }) {
+export function RichiestaPin({ onPin, errore }: { onPin: (pin: string) => void; errore?: string }) {
   const [pin, setPin] = useState("");
   return (
     <form

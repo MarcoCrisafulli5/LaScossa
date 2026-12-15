@@ -36,6 +36,14 @@
   --rivela-luce: rgba(31, 191, 91, 0.55);
   --lama: #e8ecf5;
 
+  /* Duelli (15/12): il lato con la palla acceso, lampo rosso su una sbagliata, parola chiusa verde */
+  --duello-palla: #ffd23f;
+  --duello-palla-luce: rgba(255, 210, 63, 0.45);
+  --duello-lampo: rgba(229, 56, 59, 0.75);
+  --duello-casella: #f2f3fa;
+  --duello-casella-testo: #0d1021;
+  --duello-foto-sfondo: #343a66;
+
   --raggio: 12px;
   --font: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
 }
@@ -593,3 +601,88 @@ button.rivela-finale { font-size: 1.25em; padding: 0.9em 1.6em; background: var(
   70% { opacity: 1; transform: scale(1.06); }
   100% { transform: none; }
 }
+
+/* ================================================================ Duelli (15/12)
+   Plancia e pubblico a parte (/plancia-duello, /pubblico-duello). Dettagli grafici segnaposto. */
+
+/* --- plancia del duello --- */
+.contenuto-duello { grid-template-columns: 1fr; }
+.duello-plancia button.grande { font-size: 1.2em; padding: 0.9em 1.4em; }
+.duello-plancia button.giusta:not(:disabled) { border-color: var(--giusta); }
+.duello-plancia button.sbagliata:not(:disabled) { border-color: var(--sbagliata); }
+.duellanti-plancia { display: grid; grid-template-columns: 1fr 1.4fr 1fr; gap: 1rem; align-items: center; }
+.lato-plancia { text-align: center; padding: 0.8rem; border: 2px solid var(--bordo); border-radius: var(--raggio); background: var(--superficie-2); min-height: 8em; }
+.lato-plancia.palla { border-color: var(--duello-palla); box-shadow: 0 0 0 3px var(--duello-palla-luce); }
+.lato-plancia.vince { border-color: var(--giusta); }
+.lato-plancia.lampo-sbagliata { animation: lampo-duello 1.2s ease-out; }
+.nome-lato { font-size: 1.4em; font-weight: 800; }
+.orologio-plancia { font-size: 3em; font-weight: 900; font-variant-numeric: tabular-nums; color: var(--timer); }
+.orologio-plancia.pausa { color: var(--timer-pausa); }
+.lato-plancia:not(.palla) .orologio-plancia { color: var(--testo-tenue); }
+.duello-centro-plancia { text-align: center; }
+.esito-duello { font-size: 1.3em; font-weight: 800; }
+.esito-duello.giusta { color: var(--giusta); }
+.esito-duello.rivelata { color: var(--accento); }
+.parola-plancia { margin-top: 1rem; }
+.definizione-plancia { font-size: 1.4em; font-weight: 700; margin-bottom: 0.6rem; }
+.caselle-plancia { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.casella-plancia { min-width: 1.8em; padding: 0.2em 0.3em; text-align: center; font-size: 1.8em; font-weight: 800; text-transform: uppercase; border-radius: 8px; border: 2px solid var(--bordo); color: var(--testo-tenue); }
+.casella-plancia.scoperta { background: var(--duello-casella); color: var(--duello-casella-testo); border-color: var(--duello-casella); }
+.casella-plancia.prossima { border: 3px dashed var(--duello-palla); }
+.casella-plancia.segno { border-color: transparent; min-width: 0.6em; }
+
+/* --- pubblico del duello --- */
+.palco-duello { grid-template-rows: 1fr; }
+.duello-pubblico { width: 100%; height: 100%; display: grid; grid-template-columns: 24cqw 1fr 24cqw; grid-template-rows: 1fr 17cqh; align-items: center; column-gap: 1.5cqw; row-gap: 2cqh; padding: 4cqh 2cqw 5cqh; }
+.duello-parola { grid-column: 1 / -1; grid-row: 2; display: grid; place-items: center; height: 100%; }
+.lato-duello { display: grid; justify-items: center; gap: 1.4cqh; padding: 2.5cqh 1cqw; border-radius: 2cqw; border: 0.4cqw solid transparent; transition: border-color 0.3s, box-shadow 0.3s, opacity 0.3s; }
+.lato-duello.palla { border-color: var(--duello-palla); box-shadow: 0 0 3cqw var(--duello-palla-luce); }
+.lato-duello.vince { border-color: var(--giusta); box-shadow: 0 0 4cqw var(--rivela-luce); }
+.lato-duello.perde { opacity: 0.45; }
+.lato-duello.lampo-sbagliata { animation: lampo-duello 1.2s ease-out; }
+@keyframes lampo-duello {
+  0% { background: var(--duello-lampo); }
+  100% { background: transparent; }
+}
+.foto-duello { width: 14cqw; height: 14cqw; border-radius: 50%; object-fit: cover; border: 0.4cqw solid var(--bordo); background: var(--duello-foto-sfondo); }
+.foto-duello.iniziali { display: grid; place-items: center; font-size: 6cqw; font-weight: 900; color: var(--testo); }
+.nome-duello { font-size: 3cqw; font-weight: 800; line-height: 1.1; max-width: 22cqw; text-wrap: balance; }
+.orologio-duello { font-size: 6.5cqw; font-weight: 900; line-height: 1; color: var(--timer); font-variant-numeric: tabular-nums; }
+.lato-duello:not(.palla) .orologio-duello { color: var(--testo-tenue); }
+.orologio-duello.finale { color: var(--timer-finale); }
+.orologio-duello.pausa { color: var(--timer-pausa); }
+.barra-duello { width: 18cqw; height: 1.2cqw; border-radius: 1cqw; background: var(--superficie-2); overflow: hidden; }
+.barra-duello-pieno { height: 100%; background: var(--timer); }
+.lato-duello:not(.palla) .barra-duello-pieno { background: var(--testo-tenue); }
+.vince-duello { font-size: 3.5cqw; font-weight: 900; color: var(--giusta); text-transform: uppercase; }
+.duello-centro { display: grid; justify-items: center; align-content: center; gap: 5cqh; min-width: 0; }
+.duello-titolo { font-size: 7cqw; font-weight: 900; color: var(--accento); text-transform: uppercase; letter-spacing: 0.04em; }
+.definizione-pubblico { font-size: 3.2cqw; font-weight: 800; line-height: 1.2; max-width: 46cqw; }
+.caselle-duello {
+  /* La riga sta sempre in 94cqw (tutto il palco sotto i lati): con parole lunghe le caselle si stringono
+     (26 lettere: ~3,1cqw), le corte si fermano a 6cqw. */
+  --casella: min(6cqw, calc((94cqw - (var(--lettere) - 1) * 0.5cqw) / var(--lettere)));
+  display: flex;
+  flex-wrap: nowrap;
+  justify-content: center;
+  gap: 0.5cqw;
+  max-width: 94cqw;
+}
+.casella-duello {
+  width: var(--casella);
+  aspect-ratio: 3 / 4;
+  display: grid;
+  place-items: center;
+  font-size: calc(var(--casella) * 0.75);
+  font-weight: 900;
+  text-transform: uppercase;
+  border-radius: calc(var(--casella) * 0.12);
+  border: max(1px, calc(var(--casella) * 0.06)) solid var(--bordo);
+  background: var(--superficie-2);
+}
+.casella-duello.scoperta { background: var(--duello-casella); color: var(--duello-casella-testo); border-color: var(--duello-casella); }
+.segno-duello { width: var(--casella); font-size: calc(var(--casella) * 0.75); font-weight: 900; align-self: center; }
+.caselle-duello.giusta .casella-duello { background: var(--rivela); border-color: var(--rivela); color: #fff; box-shadow: 0 0 2cqw var(--rivela-luce); }
+.caselle-duello.rivelata .casella-duello { background: var(--duello-casella); color: var(--duello-casella-testo); }
+.duello-esito { font-size: 4.5cqw; font-weight: 900; text-transform: uppercase; color: var(--accento); }
+.duello-esito.giusta { color: var(--giusta); }

@@ -1,5 +1,8 @@
 #include <doctest/doctest.h>
 
+#include <algorithm>
+#include <filesystem>
+
 #include <nlohmann/json.hpp>
 
 #include "cartella_temporanea.hpp"
@@ -8,6 +11,7 @@
 using namespace lascossa;
 using namespace lascossa::server;
 using nlohmann::json;
+namespace fs = std::filesystem;
 
 namespace {
 
@@ -512,4 +516,167 @@ TEST_CASE("Ghigliottina: il pubblico non vede mai la parola giusta prima della c
     pub = per(out, kPubblico).back()["vista"]["ghigliottina"];
     CHECK(pub["stato"] == "Rivelata");
     CHECK(pub["parolaFinale"] == "Treno");
+}
+
+// ------------------------------------------------------------------ Duelli (partita a parte, 15/12)
+
+namespace {
+
+constexpr IdClient kPlanciaDuello = 3;
+constexpr IdClient kPubblicoDuello = 4;
+
+void prepara_duelli(const test::CartellaTemporanea& d) {
+    prepara(d, R"({"duelli":{"timerSec":60,"lettereOgniSec":5,"cambioParolaMs":1500}})");
+    d.scrivi("contenuti/mod2_esa.csv", "indizio1;indizio2;indizio3;soluzione\nDado;Rubicone;Cesare;Il dado è tratto\n");
+    d.scrivi("contenuti/mod8_duelli.csv",
+             "parola;definizione\nCane;Il migliore amico dell'uomo\nAcqua;Bolle a cento gradi al livello del mare\n");
+    d.scrivi("contenuti/concorrenti.csv", "nome;foto\nAnna;\nBruno;\n");
+}
+
+struct SalaDuelli {
+    Regia regia;
+    int contatore = 0;
+    explicit SalaDuelli(const test::CartellaTemporanea& d, bool nuova = true) : regia(d.percorso(), nuova) {
+        for (IdClient c : {kPlancia, kPubblico, kPlanciaDuello, kPubblicoDuello}) regia.connesso(c);
+        regia.messaggio(kPlancia, R"({"tipo":"hello","ruolo":"plancia"})", 0);
+        regia.messaggio(kPubblico, R"({"tipo":"hello","ruolo":"pubblico"})", 0);
+        regia.messaggio(kPlanciaDuello, R"({"tipo":"hello","ruolo":"plancia-duello"})", 0);
+        regia.messaggio(kPubblicoDuello, R"({"tipo":"hello","ruolo":"pubblico-duello"})", 0);
+    }
+    std::vector<Uscita> duello(const std::string& nome, int arg = -1, std::int64_t ora = 1000) {
+        json m{{"tipo", "event"}, {"id", "d" + std::to_string(++contatore)}, {"evento", nome}, {"arg", arg}, {"testo", "Cane"}};
+        return regia.messaggio(kPlanciaDuello, m.dump(), ora);
+    }
+    std::vector<Uscita> serata(const std::string& nome, int arg = -1, std::int64_t ora = 1000) {
+        return regia.messaggio(kPlancia, evento("s" + std::to_string(++contatore), nome, arg), ora);
+    }
+    const Duello& d() const { return regia.partita_duello().duello(); }
+};
+
+bool rifiutato(const std::vector<Uscita>& out, IdClient c) {
+    const auto m = per(out, c);
+    return !m.empty() && m[0]["tipo"] == "reject";
+}
+
+}  // namespace
+
+TEST_CASE("Duelli: la parola la sceglie il server, entra nello storico e non arriva mai al pubblico") {
+    test::CartellaTemporanea d;
+    prepara_duelli(d);
+    SalaDuelli s(d);
+
+    REQUIRE_FALSE(rifiutato(s.duello("SCEGLI_CATEGORIA", 0), kPlanciaDuello));
+    REQUIRE_FALSE(rifiutato(s.duello("SCEGLI_CATEGORIA", 1), kPlanciaDuello));
+    auto out = s.duello("MOSTRA_DOMANDA", 77);
+    REQUIRE_FALSE(rifiutato(out, kPlanciaDuello));
+    REQUIRE(s.d().parola() != nullptr);
+    const std::string prima = s.d().parola()->parola;
+    CHECK((prima == "Cane" || prima == "Acqua"));
+    CHECK(s.regia.partita_duello().registro().back().testo == prima);
+
+    // a tutti gli schermi, ognuno con la sua vista; il pubblico del duello vede caselle vuote
+    REQUIRE(per(out, kPubblicoDuello).size() == 1);
+    const json pub = per(out, kPubblicoDuello)[0]["vista"];
+    CHECK(pub["stato"] == "ParolaInGioco");
+    CHECK(pub["sinistra"]["nome"] == "Anna");
+    CHECK(pub["caselle"].size() == prima.size());
+    CHECK(pub.dump().find(prima) == std::string::npos);
+    CHECK(per(out, kPubblico)[0].dump().find(prima) == std::string::npos);
+    CHECK(per(out, kPlanciaDuello).back()["vista"]["parola"] == prima);
+    CHECK(per(out, kPlancia).back()["vista"]["server"]["statoDuello"] == "ParolaInGioco");
+
+    // la serata non è toccata: registro e file separati
+    CHECK(s.regia.partita().registro().empty());
+    CHECK(fs::exists(s.regia.file_registro_duelli()));
+    CHECK(leggi_parole_usate(s.regia.file_parole_usate()) == std::vector<std::string>{prima});
+
+    // una lettera dal server, poi Rivela: parola nuova all'altro; la vecchia ora può andare al pubblico
+    REQUIRE(*s.regia.prossima_scadenza() == 6000);
+    out = s.regia.scadenza(6000);
+    std::string viste;
+    const json caselle = per(out, kPubblicoDuello)[0]["vista"]["caselle"];  // copia: per() restituisce un temporaneo
+    for (const auto& c : caselle) viste += c["testo"].get<std::string>();
+    CHECK(viste.size() == 1);
+    out = s.duello("RIVELA", -1, 8000);
+    const std::string seconda = s.d().parola()->parola;
+    CHECK(seconda != prima);
+    CHECK(per(out, kPubblicoDuello)[0]["vista"]["ultimoEsito"]["parola"] == prima);
+    CHECK(per(out, kPubblicoDuello)[0]["vista"].dump().find(seconda) == std::string::npos);
+    CHECK(leggi_parole_usate(s.regia.file_parole_usate()).size() == 2);
+
+    // Annulla: la parola andata in onda resta bruciata
+    REQUIRE_FALSE(rifiutato(s.duello("ANNULLA", -1, 9000), kPlanciaDuello));
+    CHECK(s.d().parola()->parola == prima);
+    CHECK(s.d().in_pausa());
+    CHECK(leggi_parole_usate(s.regia.file_parole_usate()).size() == 2);
+    REQUIRE_FALSE(rifiutato(s.duello("RIPRENDI_GENERALE", -1, 9500), kPlanciaDuello));
+
+    // senza parole disponibili Rivela chiude il duello
+    REQUIRE_FALSE(rifiutato(s.duello("RIVELA", -1, 10000), kPlanciaDuello));
+    CHECK(s.d().stato() == Duello::Stato::ParoleFinite);
+    CHECK(per(s.duello("FINE_MODALITA"), kPlanciaDuello)[0]["tipo"] == "ack");
+    s.duello("SCEGLI_CATEGORIA", 1);
+    s.duello("SCEGLI_CATEGORIA", 0);
+    out = s.duello("MOSTRA_DOMANDA");
+    REQUIRE(rifiutato(out, kPlanciaDuello));
+    CHECK(per(out, kPlanciaDuello)[0]["motivo"].get<std::string>().find("parole dei duelli finite") != std::string::npos);
+}
+
+TEST_CASE("Duelli: il Via aspetta la pausa della serata; la plancia del duello non apre partite") {
+    test::CartellaTemporanea d;
+    prepara_duelli(d);
+    SalaDuelli s(d);
+    s.serata("AVVIA_SERATA");
+    s.serata("SCEGLI_MODALITA", static_cast<int>(IdModalita::Esa));
+    s.serata("MOSTRA_DOMANDA");  // il timer di ESA corre
+    s.duello("SCEGLI_CATEGORIA", 0);
+    auto out = s.duello("SCEGLI_CATEGORIA", 1);
+    const json plancia = per(out, kPlanciaDuello).back()["vista"];
+    CHECK(plancia["server"]["serataTimerCorre"] == true);
+    for (const auto& a : plancia["ammessi"]) CHECK(a["evento"] != "MOSTRA_DOMANDA");
+    out = s.duello("MOSTRA_DOMANDA");
+    REQUIRE(rifiutato(out, kPlanciaDuello));
+    CHECK(per(out, kPlanciaDuello)[0]["motivo"].get<std::string>().find("timer della serata") != std::string::npos);
+
+    s.serata("PAUSA_GENERALE", -1, 2000);
+    CHECK_FALSE(rifiutato(s.duello("MOSTRA_DOMANDA", -1, 3000), kPlanciaDuello));
+    CHECK(s.d().stato() == Duello::Stato::ParolaInGioco);
+    CHECK(s.regia.partita().serata().in_pausa());  // la serata resta dov'era
+
+    // il prossimo timer è quello del duello (la serata è in pausa)
+    CHECK(*s.regia.prossima_scadenza() == 3000 + 5000);
+
+    out = s.duello("NUOVA_PARTITA");
+    REQUIRE(rifiutato(out, kPlanciaDuello));
+    // il pubblico del duello non può inviare eventi
+    out = s.regia.messaggio(kPubblicoDuello, evento("x", "CONFERMA_GIUSTA"), 4000);
+    REQUIRE(rifiutato(out, kPubblicoDuello));
+}
+
+TEST_CASE("Duelli: ripresa dopo un crash con l'orologio che corre, storico ricostruito") {
+    test::CartellaTemporanea d;
+    prepara_duelli(d);
+    std::string parola;
+    std::filesystem::path registro_duelli;
+    {
+        SalaDuelli s(d);
+        s.duello("SCEGLI_CATEGORIA", 0);
+        s.duello("SCEGLI_CATEGORIA", 1);
+        s.duello("MOSTRA_DOMANDA", -1, 1000);
+        s.duello("CONFERMA_SBAGLIATA", -1, 4000);
+        parola = s.d().parola()->parola;
+        registro_duelli = s.regia.file_registro_duelli();
+    }
+    fs::remove(d.percorso() / "duelli" / "usate.csv");  // crash tra il registro e lo storico
+
+    SalaDuelli s(d, /*nuova=*/false);
+    CHECK(s.regia.file_registro_duelli() == registro_duelli);
+    CHECK(s.d().stato() == Duello::Stato::ParolaInGioco);
+    CHECK(s.d().parola()->parola == parola);
+    CHECK(s.d().palla() == 1);
+    CHECK(s.d().in_pausa());  // l'orologio di Bruno correva
+    CHECK(s.d().orologio(1).residuo_ms() == 60000);  // fermo all'ultimo evento registrato
+    CHECK(leggi_parole_usate(s.regia.file_parole_usate()) == std::vector<std::string>{parola});
+    CHECK(std::any_of(s.regia.avvisi().begin(), s.regia.avvisi().end(),
+                      [](const std::string& a) { return a.find("orologio del duello") != std::string::npos; }));
 }

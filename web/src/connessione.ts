@@ -63,7 +63,8 @@ export function useConnessione<R extends Ruolo>(ruolo: R): Connessione<VistaDi<R
 
       ws.onopen = () => {
         ultimoPong = Date.now();
-        manda(ws, ruolo === "plancia" && pin ? { tipo: "hello", ruolo, pin } : { tipo: "hello", ruolo });
+        const plancia = ruolo === "plancia" || ruolo === "plancia-duello";
+        manda(ws, plancia && pin ? { tipo: "hello", ruolo, pin } : { tipo: "hello", ruolo });
         ping = window.setInterval(() => {
           if (Date.now() - ultimoPong > TIMEOUT_PONG_MS) {
             ws.close();  // nessuna risposta: si riconnette
