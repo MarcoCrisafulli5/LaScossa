@@ -3,8 +3,9 @@
 // se l'oggetto appartiene (Estas, opzione 0) o no (Non Estas, opzione 1).
 //
 // SceltaCategoria -> AttesaOggetto -> (MOSTRA_DOMANDA) OggettoInGioco -> (PROSSIMA_DOMANDA)
-// AttesaOggetto ... -> CategoriaFinita. In AttesaOggetto il pubblico vede solo la categoria,
-// così i conduttori possono soffermarsi su regole e dubbi prima di rivelare l'oggetto.
+// OggettoInGioco ... -> CategoriaFinita. AttesaOggetto c'è solo all'apertura di una categoria (anche
+// ripresa): il pubblico vede solo la categoria, così i conduttori spiegano regole e dubbi prima del
+// primo oggetto. Tra un oggetto e l'altro della stessa categoria niente attesa (15/12, v0.8.2).
 // Niente turni (03/12): chi risponde lo decidono i conduttori, PASSA_TURNO è rifiutato.
 #pragma once
 
@@ -44,7 +45,8 @@ public:
     Stato stato() const { return stato_; }
     int categoria() const { return categoria_; }
     const OggettoEstas* oggetto_corrente() const;
-    // In AttesaOggetto: l'oggetto che MOSTRA_DOMANDA porterà in gioco (anteprima per la plancia).
+    // L'oggetto che arriverà dopo (anteprima per la plancia): in AttesaOggetto quello che porterà
+    // MOSTRA_DOMANDA, in OggettoInGioco quello che porterà PROSSIMA_DOMANDA (nullptr sull'ultimo).
     const OggettoEstas* prossimo_oggetto() const;
     const CicloDomanda* domanda() const { return domanda_ ? &*domanda_ : nullptr; }
     const std::vector<CategoriaEstas>& categorie() const { return categorie_; }

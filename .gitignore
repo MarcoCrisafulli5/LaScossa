@@ -9,6 +9,9 @@ web/dist/
 dati/partite/
 # storico delle parole dei duelli: stato tra serate, modificabile a mano (non è un sorgente)
 dati/duelli/
+# foto dei concorrenti dei duelli: persone vere, restano solo in locale (la cartella resta con .gitkeep)
+dati/foto/*
+!dati/foto/.gitkeep
 
 # configurazione di Claude Code (resta solo in locale)
 .claude/

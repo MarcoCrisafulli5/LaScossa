@@ -113,9 +113,8 @@ TEST_CASE("replay di 10.000 eventi: misura per decidere sulle istantanee") {
     c.estas = {cat};
 
     std::vector<Evento> eventi = {ev(TipoEvento::AvviaSerata), ev(TipoEvento::ScegliModalita, kEstas),
-                                  ev(TipoEvento::ScegliCategoria, 0)};
-    while (eventi.size() < 10'000) {
-        eventi.push_back(ev(TipoEvento::MostraDomanda));
+                                  ev(TipoEvento::ScegliCategoria, 0), ev(TipoEvento::MostraDomanda)};
+    while (eventi.size() < 10'000) {  // dalla 0.8.2 PROSSIMA_DOMANDA porta già in gioco l'oggetto
         eventi.push_back(ev(TipoEvento::Seleziona, Estas::kEstas));
         eventi.push_back(ev(TipoEvento::Conferma));
         eventi.push_back(ev(TipoEvento::ProssimaDomanda));

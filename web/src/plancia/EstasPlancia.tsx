@@ -1,6 +1,7 @@
 // Modalità 1 in plancia: categorie, oggetto con soluzione, risposta del concorrente,
 // pulsanti "segna" (conferma) separati da quelli "mostra" (rivela, prossimo oggetto).
-// Niente turni: chi risponde lo decidono i conduttori.
+// Niente turni: chi risponde lo decidono i conduttori. L'attesa con la sola categoria c'è solo
+// all'apertura di una categoria; tra un oggetto e l'altro la plancia mostra in anticipo il prossimo.
 
 import { useAttesaEsito } from "../attesaEsito";
 import { ammesso, type EstasPlancia as Estas, type VistaPlancia } from "../protocollo";
@@ -9,6 +10,7 @@ import type { Invia } from "./Plancia";
 export function EstasPlancia({ v, e, invia }: { v: VistaPlancia; e: Estas; invia: Invia }) {
   // Mentre il pubblico tiene la suspense (giallo prima di verde/rosso) non si passa oltre:
   // "prossimo oggetto" e il cambio categoria restano spenti. La plancia vede subito l'esito vero.
+  const categoria = e.categorie[e.categoriaCorrente];
   const inAttesa =
     useAttesaEsito(
       `${e.categoriaCorrente}|${e.oggetto ?? ""}`,
@@ -106,10 +108,19 @@ export function EstasPlancia({ v, e, invia }: { v: VistaPlancia; e: Estas; invia
                     disabled={inAttesa || !ammesso(v, "PROSSIMA_DOMANDA")}
                     onClick={() => invia("PROSSIMA_DOMANDA")}
                   >
-                    Prossimo oggetto (prima la categoria)
+                    Prossimo oggetto
                   </button>
                 </div>
                 {inAttesa && <p className="tenue">Il pubblico sta per vedere l'esito…</p>}
+                <p className="tenue" style={{ fontSize: "0.85em" }}>
+                  {e.anteprima !== null ? (
+                    <>
+                      Dopo: <b>{e.anteprima}</b> ({e.anteprimaAppartiene ? "ESTAS" : "NON ESTAS"}), va subito in onda
+                    </>
+                  ) : (
+                    <>Ultimo oggetto di {categoria?.nome}</>
+                  )}
+                </p>
               </div>
             </div>
           </>

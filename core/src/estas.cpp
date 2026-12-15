@@ -34,7 +34,8 @@ const OggettoEstas* Estas::oggetto_corrente() const {
 }
 
 const OggettoEstas* Estas::prossimo_oggetto() const {
-    if (stato_ != Stato::AttesaOggetto || !categoria_valida(categoria_) || !ha_oggetti(categoria_)) {
+    const bool in_attesa_o_in_gioco = stato_ == Stato::AttesaOggetto || stato_ == Stato::OggettoInGioco;
+    if (!in_attesa_o_in_gioco || !categoria_valida(categoria_) || !ha_oggetti(categoria_)) {
         return nullptr;
     }
     const auto cat = static_cast<std::size_t>(categoria_);
@@ -115,8 +116,8 @@ Esito Estas::su_scelta_categoria(const Evento& e, Traccia* t) {
     return non_ammesso(e.tipo, stato_);
 }
 
-// AttesaOggetto: il pubblico vede solo la categoria, i conduttori possono soffermarsi su regole e
-// dubbi. La plancia vede già l'oggetto in arrivo (prossimo_oggetto).
+// AttesaOggetto (solo all'apertura di una categoria): il pubblico vede solo la categoria, i
+// conduttori possono soffermarsi su regole e dubbi. La plancia vede già l'oggetto in arrivo.
 Esito Estas::su_attesa_oggetto(const Evento& e, Traccia* t) {
     switch (e.tipo) {
         case TipoEvento::MostraDomanda: return apri_oggetto(e.tipo, t);
@@ -157,15 +158,18 @@ Esito Estas::su_oggetto_in_gioco(const Evento& e, Traccia* t) {
         case TipoEvento::Conferma:
         case TipoEvento::Rivela: return domanda_->gestisci(e, t);
         case TipoEvento::ProssimaDomanda:
-            // Prima del prossimo oggetto il pubblico torna a vedere solo la categoria.
+            // Il prossimo oggetto va subito in onda, senza tornare alla sola categoria (15/12).
             if (!domanda_->conclusa()) {
                 return Esito::rifiuto("l'oggetto corrente non ha ancora un esito");
             }
+            if (ha_oggetti(categoria_)) {
+                return apri_oggetto(e.tipo, t);
+            }
             domanda_.reset();
-            vai(ha_oggetti(categoria_) ? Stato::AttesaOggetto : Stato::CategoriaFinita, e.tipo, t);
+            vai(Stato::CategoriaFinita, e.tipo, t);
             return Esito::ok();
         case TipoEvento::ScegliCategoria:
-            // Cambio categoria possibile a ogni domanda, ma solo a domanda conclusa.
+            // Cambio categoria possibile a ogni domanda, ma solo a domanda conclusa: passa dall'attesa.
             if (!domanda_->conclusa()) {
                 return Esito::rifiuto("l'oggetto corrente non ha ancora un esito");
             }

@@ -49,9 +49,11 @@ In `Selezionata` il conduttore può cambiare selezione prima di confermare. L'es
 con la soluzione. Con `riprova_dopo_errore` (modalità Date) l'opzione sbagliata resta rossa e si può scegliere un'altra.
 
 **Estas**: `SceltaCategoria` → `AttesaOggetto` → (`MOSTRA_DOMANDA`) `OggettoInGioco` → (`PROSSIMA_DOMANDA`)
-`AttesaOggetto` … → `CategoriaFinita`.
-In `AttesaOggetto` il pubblico vede solo la categoria, così i conduttori possono soffermarsi su regole e dubbi;
-la plancia vede già l'oggetto in arrivo (`prossimo_oggetto()`). L'oggetto si consuma solo con `MOSTRA_DOMANDA`:
+`OggettoInGioco` … → `CategoriaFinita`.
+`AttesaOggetto` c'è solo all'apertura di una categoria (anche ripresa): il pubblico vede solo la categoria, così i
+conduttori possono soffermarsi su regole e dubbi. Tra un oggetto e l'altro niente attesa (15/12): `PROSSIMA_DOMANDA`
+manda subito in onda il successivo. La plancia vede sempre l'oggetto in arrivo (`prossimo_oggetto()`, in attesa e in
+gioco). Nei registri di prima della 0.8.2 il `MOSTRA_DOMANDA` dopo `PROSSIMA_DOMANDA` viene scartato nel replay. L'oggetto si consuma solo con `MOSTRA_DOMANDA`:
 cambiare categoria durante l'attesa non lo brucia.
 Cambio categoria possibile a ogni oggetto, solo a esito dato o in attesa; una categoria ripresa continua dall'oggetto successivo.
 Niente turni (03/12): chi risponde lo decidono i conduttori, `PASSA_TURNO` è rifiutato.

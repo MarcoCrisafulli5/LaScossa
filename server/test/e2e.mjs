@@ -89,9 +89,13 @@ await invia(plancia, "ANNULLA");
 await invia(plancia, "SELEZIONA", giusta);
 await invia(plancia, "CONFERMA");
 verifica(pubblico.vista.estas.opzioni[giusta].stato === "giusta", "risposta giusta in verde");
+const dopoEstas = plancia.vista.estas.anteprima;
+verifica(typeof dopoEstas === "string" && !JSON.stringify(pubblico.ricevuti).includes(`"${dopoEstas}"`),
+  `oggetto in gioco: la plancia vede già il prossimo ("${dopoEstas}"), il pubblico no`);
 await invia(plancia, "PROSSIMA_DOMANDA");
-verifica(pubblico.vista.estas.stato === "AttesaOggetto", "prossimo oggetto: prima di nuovo solo la categoria");
-await invia(plancia, "MOSTRA_DOMANDA");
+verifica(pubblico.vista.estas.stato === "OggettoInGioco" && pubblico.vista.estas.oggetto === dopoEstas &&
+         pubblico.vista.estas.opzioni.every((o) => o.stato === "neutra"),
+  "prossimo oggetto: subito in onda, senza tornare alla sola categoria");
 await invia(plancia, "RIVELA");
 verifica(pubblico.vista.estas.opzioni.some((o) => o.stato === "soluzione"), "rivela mostra la soluzione");
 

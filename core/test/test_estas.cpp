@@ -15,7 +15,7 @@ std::vector<CategoriaEstas> categorie() {
 Evento ev(TipoEvento t, int arg = -1) { return {t, arg}; }
 }  // namespace
 
-TEST_CASE("partita base: categoria, attesa, oggetto, risposta giusta, attesa, oggetto successivo") {
+TEST_CASE("partita base: categoria, attesa, oggetto, risposta giusta, subito l'oggetto successivo") {
     Estas m(categorie());
     CHECK(m.stato() == S::SceltaCategoria);
     CHECK(m.gestisci(ev(TipoEvento::ScegliCategoria, 0), nullptr));
@@ -28,19 +28,39 @@ TEST_CASE("partita base: categoria, attesa, oggetto, risposta giusta, attesa, og
     CHECK(m.gestisci(ev(TipoEvento::MostraDomanda), nullptr));
     CHECK(m.stato() == S::OggettoInGioco);
     CHECK(m.oggetto_corrente()->nome == "Arancini");
-    CHECK(m.prossimo_oggetto() == nullptr);
+    REQUIRE(m.prossimo_oggetto() != nullptr);  // la plancia vede già quello dopo
+    CHECK(m.prossimo_oggetto()->nome == "Sushi");
     CHECK(m.giocati(0) == 1);
 
     CHECK(m.gestisci(ev(TipoEvento::Seleziona, Estas::kEstas), nullptr));
     CHECK(m.gestisci(ev(TipoEvento::Conferma), nullptr));
     CHECK(m.domanda()->stato() == CicloDomanda::Stato::Giusta);
 
-    CHECK(m.gestisci(ev(TipoEvento::ProssimaDomanda), nullptr));
-    CHECK(m.stato() == S::AttesaOggetto);
-    CHECK(m.domanda() == nullptr);
-    CHECK(m.prossimo_oggetto()->nome == "Sushi");
-    CHECK(m.gestisci(ev(TipoEvento::MostraDomanda), nullptr));
+    // Tra un oggetto e l'altro niente attesa (15/12): il prossimo va subito in onda, neutro.
+    Traccia t;
+    CHECK(m.gestisci(ev(TipoEvento::ProssimaDomanda), &t));
+    CHECK(m.stato() == S::OggettoInGioco);
     CHECK(m.oggetto_corrente()->nome == "Sushi");
+    CHECK(m.domanda()->stato() == CicloDomanda::Stato::Mostrata);
+    CHECK(m.giocati(0) == 2);
+    CHECK(m.prossimo_oggetto() == nullptr);  // ultimo della categoria
+    REQUIRE(t.size() == 1);
+    CHECK(t.back().da == "OggettoInGioco");
+    CHECK(t.back().a == "OggettoInGioco");
+    CHECK_FALSE(m.gestisci(ev(TipoEvento::MostraDomanda), nullptr));  // già a schermo
+}
+
+TEST_CASE("registro di prima della 0.8.2: il MOSTRA_DOMANDA dopo PROSSIMA_DOMANDA è rifiutato, stato uguale") {
+    // Nei registri vecchi dopo "Prossimo oggetto" c'era "Mostra oggetto": nel replay viene scartato
+    // e l'oggetto in gioco resta lo stesso.
+    Estas m(categorie());
+    CHECK(m.gestisci(ev(TipoEvento::ScegliCategoria, 0), nullptr));
+    CHECK(m.gestisci(ev(TipoEvento::MostraDomanda), nullptr));
+    CHECK(m.gestisci(ev(TipoEvento::Rivela), nullptr));
+    CHECK(m.gestisci(ev(TipoEvento::ProssimaDomanda), nullptr));
+    CHECK_FALSE(m.gestisci(ev(TipoEvento::MostraDomanda), nullptr));
+    CHECK(m.oggetto_corrente()->nome == "Sushi");
+    CHECK(m.gestisci(ev(TipoEvento::Seleziona, Estas::kNonEstas), nullptr));
 }
 
 TEST_CASE("attesa: niente risposte prima di mostrare l'oggetto") {

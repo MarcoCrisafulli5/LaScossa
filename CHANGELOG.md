@@ -8,6 +8,16 @@ Ogni modifica aggiunge una riga in **Non rilasciato**. Al rilascio quella sezion
 
 ## [Non rilasciato]
 
+## [0.8.2] - 2026-12-15
+
+Estas o non Estas più veloce: la schermata con la sola categoria resta solo al cambio di categoria.
+
+### Cambiato
+
+- Estas o non Estas: dopo "Prossimo oggetto" l'oggetto nuovo va **subito in onda**, senza la schermata con la sola
+  categoria. Quella schermata resta quando si sceglie o si cambia categoria. In plancia, sotto "Prossimo oggetto", si
+  vede già quale sarà l'oggetto dopo, con la soluzione.
+
 ## [0.8.1] - 2026-12-15
 
 Duelli: l'iniziale della parola si vede subito, poi le lettere più veloci. Nomi nuovi per tre modalità.
@@ -199,7 +209,8 @@ Prima versione giocabile: la serata con la modalità 1.
 - Duelli analizzati come seconda partita accanto alla serata (RC-15 … RC-20); regole di gioco rimandate.
 - Due tipi di timer (RC-05): timer di gioco nel server, timer liberi creati dalla plancia.
 
-[Non rilasciato]: https://github.com/MarcoCrisafulli5/LaScossa/compare/v0.8.1...HEAD
+[Non rilasciato]: https://github.com/MarcoCrisafulli5/LaScossa/compare/v0.8.2...HEAD
+[0.8.2]: https://github.com/MarcoCrisafulli5/LaScossa/compare/v0.8.1...v0.8.2
 [0.8.1]: https://github.com/MarcoCrisafulli5/LaScossa/compare/v0.8.0...v0.8.1
 [0.8.0]: https://github.com/MarcoCrisafulli5/LaScossa/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/MarcoCrisafulli5/LaScossa/compare/v0.6.0...v0.7.0

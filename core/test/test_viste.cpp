@@ -153,8 +153,7 @@ TEST_CASE("pubblico: verde sulla giusta, soluzione solo dopo Rivela") {
     REQUIRE(p.applica(ev(TipoEvento::Conferma)));
     CHECK(vista_pubblico(p).estas->opzioni[0].stato == StatoOpzione::Giusta);
 
-    REQUIRE(p.applica(ev(TipoEvento::ProssimaDomanda)));
-    REQUIRE(p.applica(ev(TipoEvento::MostraDomanda)));  // Sushi: Non Estas
+    REQUIRE(p.applica(ev(TipoEvento::ProssimaDomanda)));  // Sushi (Non Estas), subito in onda
     REQUIRE(p.applica(ev(TipoEvento::Rivela)));
     const VistaPubblico v = vista_pubblico(p);
     CHECK(v.estas->opzioni[0].stato == StatoOpzione::Neutra);
@@ -181,8 +180,16 @@ TEST_CASE("attesa: il pubblico vede solo la categoria, la plancia anche l'oggett
     CHECK(pl.estas->categorie[0].giocati == 0);
 
     REQUIRE(p.applica(ev(TipoEvento::MostraDomanda)));
-    CHECK_FALSE(vista_plancia(p).estas->anteprima.has_value());
     CHECK(vista_pubblico(p).estas->oggetto == "Arancini");
+    // Durante l'oggetto la plancia vede già il prossimo (va in onda senza attesa), il pubblico no.
+    CHECK(vista_plancia(p).estas->anteprima == "Sushi");
+    CHECK(vista_plancia(p).estas->anteprima_appartiene == false);
+
+    REQUIRE(p.applica(ev(TipoEvento::Rivela)));
+    REQUIRE(p.applica(ev(TipoEvento::ProssimaDomanda)));
+    CHECK(vista_pubblico(p).estas->stato == "OggettoInGioco");
+    CHECK(vista_pubblico(p).estas->oggetto == "Sushi");
+    CHECK_FALSE(vista_plancia(p).estas->anteprima.has_value());  // ultimo della categoria
 }
 
 TEST_CASE("plancia: soluzione, categorie e debug") {

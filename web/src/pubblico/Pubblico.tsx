@@ -71,8 +71,8 @@ function Estas({ e }: { e: EstasPubblico }) {
     e.opzioni.map((o) => o.stato),
     e.attesaEsitoMs,
   );
-  // Tra un oggetto e l'altro solo la categoria, grande: i conduttori possono spiegare regole e dubbi
-  // senza la domanda a schermo.
+  // All'apertura di una categoria solo il suo nome, grande: i conduttori possono spiegare regole e
+  // dubbi senza la domanda a schermo. Tra un oggetto e l'altro niente attesa (15/12).
   if (e.stato === "AttesaOggetto") return <div className="categoria-sola">{e.categoria}</div>;
   if (e.stato !== "OggettoInGioco") return <div className="categoria-sola">Estas o non Estas</div>;
   return (

@@ -194,7 +194,8 @@ struct EstasPlancia {
     int categoria_corrente = -1;
     std::optional<std::string> oggetto;
     std::optional<bool> oggetto_appartiene;
-    // In AttesaOggetto: l'oggetto che "Mostra oggetto" porterà in gioco, solo per i conduttori.
+    // Il prossimo oggetto, solo per i conduttori: in AttesaOggetto quello di "Mostra oggetto", in
+    // OggettoInGioco quello di "Prossimo oggetto" (assente sull'ultimo della categoria).
     std::optional<std::string> anteprima;
     std::optional<bool> anteprima_appartiene;
     std::string stato_domanda;  // vuoto se nessun oggetto è in gioco
