@@ -443,6 +443,7 @@ struct VistaPlanciaDuello {
     std::size_t parole_totali = 0;   // nel CSV
     std::size_t parole_giocate = 0;  // in questa partita
     int orologio_ms = 0;
+    int seconda_lettera_ms = 0;
     int lettera_ms = 0;
     int cambio_parola_ms = 0;
     std::vector<EventoAmmesso> ammessi;

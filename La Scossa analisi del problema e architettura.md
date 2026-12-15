@@ -158,7 +158,7 @@ Le due partite restano preferite per l'Annulla separato, lo storico tra serate e
 
 - **Stato:** per ogni lato il tempo che resta e, se corre, l'istante da cui scala (anche nel futuro: dopo una giusta l'orologio dell'altro parte finito il cambio parola); chi ha la palla. Il tempo entra solo da `Evento::t_ms`.
 - **Passaggio di palla:** a ogni risposta, all'istante t, l'orologio di chi aveva la palla si ferma e parte quello dell'altro. Una sbagliata lascia la stessa parola; una giusta o un rivela danno una parola nuova, con orologio e lettere che partono dopo `duelli.cambioParolaMs`.
-- **Lettere:** un terzo timer del duello scade ogni `duelli.lettereOgniSec` di gioco sulla parola (non si azzera al passaggio di palla); ogni scadenza scopre la lettera successiva nell'ordine dato dal seme. Si ferma alla penultima.
+- **Lettere:** l'iniziale è scoperta appena la parola va in onda. Un terzo timer del duello scade dopo `duelli.secondaLetteraSec` e poi ogni `duelli.lettereOgniSec` di gioco sulla parola (non si azzera al passaggio di palla); ogni scadenza scopre la lettera successiva nell'ordine dato dal seme. Si ferma alla penultima.
 - **Corse:** se un clic e una scadenza arrivano insieme vince il primo entrato nel mutex; se scadono insieme orologio e lettera, vince l'orologio (duello finito).
 - **Annulla:** toglie l'ultimo comando del conduttore e gli eventi automatici venuti dopo (scadenze, pause automatiche); con un orologio che corre il duello resta in pausa al momento del comando annullato. Dopo un crash si riprende allo stesso modo, in pausa. La regola vale anche per la serata (15/12).
 
@@ -213,7 +213,7 @@ Esempio di `config.json` (valori indicativi):
   "triello": { "attesaEsitoMs": 2000, "comparsaAlternativaMs": 400 },
   "centos": { "durataSec": 100, "tentativoSec": 5, "avviiPerDomanda": 2 },
   "ghigliottina": { "timerSec": 120, "attesaEsitoMs": 2000 },
-  "duelli": { "timerSec": 60, "lettereOgniSec": 5, "cambioParolaMs": 1500 },
+  "duelli": { "timerSec": 60, "secondaLetteraSec": 3, "lettereOgniSec": 2, "cambioParolaMs": 1500 },
   "selezione": { "escluse": ["esa", "centos", "duelli"] }
 }
 ```

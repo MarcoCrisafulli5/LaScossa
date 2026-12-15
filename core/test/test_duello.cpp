@@ -10,12 +10,14 @@ using S = Duello::Stato;
 
 namespace {
 constexpr std::int64_t kOrologio = 60000;
-constexpr std::int64_t kLettera = 5000;
+constexpr std::int64_t kSeconda = 3000;  // la seconda lettera (l'iniziale si vede subito)
+constexpr std::int64_t kLettera = 2000;  // poi una ogni 2 s
 constexpr std::int64_t kCambio = 1500;
 
 Configurazione config() {
     Configurazione cfg;
-    cfg.duelli = {static_cast<int>(kOrologio), static_cast<int>(kLettera), static_cast<int>(kCambio)};
+    cfg.duelli = {static_cast<int>(kOrologio), static_cast<int>(kSeconda), static_cast<int>(kLettera),
+                  static_cast<int>(kCambio)};
     return cfg;
 }
 
@@ -96,42 +98,59 @@ TEST_CASE("Duelli: il Via vuole una parola del CSV mai andata in onda") {
     CHECK(d.orologio(0).corre());
     CHECK_FALSE(d.orologio(1).corre());
     CHECK(d.lettere() == 4);
-    CHECK(d.scoperte() == 0);
-    CHECK(visibili(d) == 0);
-    CHECK(*d.prossima_scadenza() == 1000 + kLettera);
+    CHECK(d.scoperte() == 1);  // l'iniziale si vede da subito
+    CHECK(visibili(d) == 1);
+    CHECK(d.visibile(0));
+    CHECK(*d.prossima_scadenza() == 1000 + kSeconda);
     CHECK(d.giocate() == std::vector<std::string>{"CANE"});
 }
 
-TEST_CASE("Duelli: una lettera ogni 5 s, mai l'ultima da sola") {
+TEST_CASE("Duelli: l'iniziale subito, la seconda dopo 3 s, poi una ogni 2 s, mai l'ultima da sola") {
     Duello d = in_gioco();
-    CHECK_FALSE(d.gestisci(ev(TipoEvento::TimerScaduto, 1000 + kLettera - 1), nullptr));
-    const int prima = d.prossima_lettera();
-    REQUIRE(d.gestisci(ev(TipoEvento::TimerScaduto, 1000 + kLettera), nullptr));
     CHECK(d.scoperte() == 1);
-    CHECK(d.visibile(static_cast<std::size_t>(prima)));
-    REQUIRE(d.gestisci(ev(TipoEvento::TimerScaduto, 1000 + 2 * kLettera), nullptr));
-    REQUIRE(d.gestisci(ev(TipoEvento::TimerScaduto, 1000 + 3 * kLettera), nullptr));
+    CHECK_FALSE(d.gestisci(ev(TipoEvento::TimerScaduto, 1000 + kSeconda - 1), nullptr));
+    const int seconda = d.prossima_lettera();
+    CHECK(seconda > 0);  // mai di nuovo l'iniziale
+    REQUIRE(d.gestisci(ev(TipoEvento::TimerScaduto, 1000 + kSeconda), nullptr));
+    CHECK(d.scoperte() == 2);
+    CHECK(d.visibile(static_cast<std::size_t>(seconda)));
+    CHECK(*d.prossima_scadenza() == 1000 + kSeconda + kLettera);
+    REQUIRE(d.gestisci(ev(TipoEvento::TimerScaduto, 1000 + kSeconda + kLettera), nullptr));
     CHECK(d.scoperte() == 3);  // CANE: 3 lettere su 4, l'ultima solo con Rivela
     CHECK_FALSE(d.timer_lettera().corre());
     CHECK(*d.prossima_scadenza() == 1000 + kOrologio);  // resta solo l'orologio
-    CHECK_FALSE(d.gestisci(ev(TipoEvento::TimerScaduto, 1000 + 4 * kLettera), nullptr));
+    CHECK_FALSE(d.gestisci(ev(TipoEvento::TimerScaduto, 1000 + kSeconda + 2 * kLettera), nullptr));
+}
+
+TEST_CASE("Duelli: con due lettere si vede solo l'iniziale, con una nessuna") {
+    Contenuti c = contenuti();
+    c.duelli = {{"RE", "Sovrano"}, {"A", "Prima vocale"}};
+    Duello d(config(), c);
+    REQUIRE(d.gestisci(ev(TipoEvento::ScegliCategoria, 0, 0), nullptr));
+    REQUIRE(d.gestisci(ev(TipoEvento::ScegliCategoria, 0, 1), nullptr));
+    REQUIRE(d.gestisci(ev(TipoEvento::MostraDomanda, 0, 1, "RE"), nullptr));
+    CHECK(d.scoperte() == 1);
+    CHECK_FALSE(d.timer_lettera().corre());
+    REQUIRE(d.gestisci(ev(TipoEvento::ConfermaGiusta, 1000, 1, "A"), nullptr));
+    CHECK(d.scoperte() == 0);
+    CHECK(visibili(d) == 0);
 }
 
 TEST_CASE("Duelli: risposta sbagliata, la palla passa sulla stessa parola") {
     Duello d = in_gioco();
-    REQUIRE(d.gestisci(ev(TipoEvento::TimerScaduto, 1000 + kLettera), nullptr));
+    REQUIRE(d.gestisci(ev(TipoEvento::TimerScaduto, 1000 + kSeconda), nullptr));
     Traccia t;
-    REQUIRE(d.gestisci(ev(TipoEvento::ConfermaSbagliata, 9000), &t));
+    REQUIRE(d.gestisci(ev(TipoEvento::ConfermaSbagliata, 5000), &t));
     CHECK(d.stato() == S::ParolaInGioco);
     CHECK(d.palla() == 1);
     CHECK(d.parola()->parola == "CANE");
-    CHECK(d.scoperte() == 1);
+    CHECK(d.scoperte() == 2);
     CHECK_FALSE(d.orologio(0).corre());
-    CHECK(d.orologio(0).residuo_ms() == kOrologio - 8000);
+    CHECK(d.orologio(0).residuo_ms() == kOrologio - 4000);
     CHECK(d.orologio(1).corre());
-    CHECK(d.orologio(1).partenza_ms() == 9000);
+    CHECK(d.orologio(1).partenza_ms() == 5000);
     CHECK(d.timer_lettera().corre());  // il conto delle lettere continua
-    CHECK(*d.prossima_scadenza() == 1000 + 2 * kLettera);
+    CHECK(*d.prossima_scadenza() == 1000 + kSeconda + kLettera);
     REQUIRE(d.ultimo_esito());
     CHECK(d.ultimo_esito()->tipo == EsitoParola::Sbagliata);
     CHECK(d.ultimo_esito()->lato == 0);
@@ -140,18 +159,18 @@ TEST_CASE("Duelli: risposta sbagliata, la palla passa sulla stessa parola") {
 
 TEST_CASE("Duelli: risposta giusta, parola nuova all'altro dopo il cambio parola") {
     Duello d = in_gioco();
-    REQUIRE(d.gestisci(ev(TipoEvento::TimerScaduto, 1000 + kLettera), nullptr));
+    REQUIRE(d.gestisci(ev(TipoEvento::TimerScaduto, 1000 + kSeconda), nullptr));
     CHECK_FALSE(d.gestisci(ev(TipoEvento::ConfermaGiusta, 7000, 5, "CANE"), nullptr));  // già in onda
     REQUIRE(d.gestisci(ev(TipoEvento::ConfermaGiusta, 7000, 5, "ACQUA"), nullptr));
     CHECK(d.stato() == S::ParolaInGioco);
     CHECK(d.palla() == 1);
     CHECK(d.parola()->parola == "ACQUA");
-    CHECK(d.scoperte() == 0);
+    CHECK(d.scoperte() == 1);  // l'iniziale della parola nuova
     CHECK(d.orologio(0).residuo_ms() == kOrologio - 6000);
     CHECK(d.orologio(1).corre());
     CHECK(d.orologio(1).partenza_ms() == 7000 + kCambio);  // fermo finché la parola indovinata è a schermo
     CHECK(d.orologio(1).residuo_ms() == kOrologio);
-    CHECK(*d.prossima_scadenza() == 7000 + kCambio + kLettera);
+    CHECK(*d.prossima_scadenza() == 7000 + kCambio + kSeconda);
     REQUIRE(d.ultimo_esito());
     CHECK(d.ultimo_esito()->tipo == EsitoParola::Giusta);
     CHECK(d.ultimo_esito()->lato == 0);
@@ -175,7 +194,8 @@ TEST_CASE("Duelli: rivela la parola; senza parole nuove il duello si chiude") {
 
 TEST_CASE("Duelli: chi arriva a zero perde") {
     Duello d = in_gioco();
-    for (int i = 1; i <= 3; ++i) REQUIRE(d.gestisci(ev(TipoEvento::TimerScaduto, 1000 + i * kLettera), nullptr));
+    REQUIRE(d.gestisci(ev(TipoEvento::TimerScaduto, 1000 + kSeconda), nullptr));
+    REQUIRE(d.gestisci(ev(TipoEvento::TimerScaduto, 1000 + kSeconda + kLettera), nullptr));
     REQUIRE(d.gestisci(ev(TipoEvento::ConfermaSbagliata, 31000), nullptr));  // Anna: 30 s usati
     REQUIRE(d.gestisci(ev(TipoEvento::ConfermaSbagliata, 61000), nullptr));  // Bruno: 30 s usati
     CHECK(*d.prossima_scadenza() == 91000);  // ad Anna restano 30 s
@@ -199,15 +219,15 @@ TEST_CASE("Duelli: chi arriva a zero perde") {
 
 TEST_CASE("Duelli: la pausa generale congela orologio e lettere") {
     Duello d = in_gioco();
-    REQUIRE(d.gestisci(ev(TipoEvento::PausaGenerale, 4000), nullptr));
+    REQUIRE(d.gestisci(ev(TipoEvento::PausaGenerale, 3000), nullptr));
     CHECK(d.in_pausa());
     CHECK_FALSE(d.prossima_scadenza().has_value());
     CHECK_FALSE(d.gestisci(ev(TipoEvento::ConfermaGiusta, 5000, 1, "ACQUA"), nullptr));
     CHECK_FALSE(d.gestisci(ev(TipoEvento::PausaGenerale, 5000), nullptr));
     REQUIRE(d.gestisci(ev(TipoEvento::RiprendiGenerale, 20000), nullptr));
-    CHECK(d.orologio(0).residuo_ms() == kOrologio - 3000);
+    CHECK(d.orologio(0).residuo_ms() == kOrologio - 2000);
     CHECK(d.orologio(0).partenza_ms() == 20000);
-    CHECK(*d.prossima_scadenza() == 20000 + (kLettera - 3000));
+    CHECK(*d.prossima_scadenza() == 20000 + (kSeconda - 2000));
     CHECK_FALSE(d.orologio(1).corre());  // l'orologio di chi non ha la palla resta fermo
 }
 
@@ -217,15 +237,17 @@ TEST_CASE("Duelli: lo stesso seme dà lo stesso ordine delle lettere") {
         REQUIRE(d.gestisci(ev(TipoEvento::ScegliCategoria, 0, 0), nullptr));
         REQUIRE(d.gestisci(ev(TipoEvento::ScegliCategoria, 0, 1), nullptr));
         REQUIRE(d.gestisci(ev(TipoEvento::MostraDomanda, 0, seme, "PERCHÉ"), nullptr));
+        REQUIRE(d.visibile(0));  // l'iniziale, sempre la stessa
         std::vector<int> r;
-        for (std::int64_t ora = kLettera; d.timer_lettera().corre(); ora += kLettera) {
+        while (d.timer_lettera().corre()) {
             r.push_back(d.prossima_lettera());
-            REQUIRE(d.gestisci(ev(TipoEvento::TimerScaduto, ora), nullptr));
+            REQUIRE(d.gestisci(ev(TipoEvento::TimerScaduto, *d.prossima_scadenza()), nullptr));
         }
         return r;
     };
     const auto a = ordine(7);
-    CHECK(a.size() == 5);  // 6 lettere, l'ultima no
+    CHECK(a.size() == 4);  // 6 lettere: l'iniziale subito, 4 dal timer, l'ultima no
+    CHECK(std::find(a.begin(), a.end(), 0) == a.end());
     CHECK(ordine(7) == a);
     bool diverso = false;
     for (int seme = 0; seme < 10 && !diverso; ++seme) diverso = ordine(seme) != a;
@@ -237,17 +259,17 @@ TEST_CASE("Duelli: Annulla toglie l'ultimo comando e le lettere venute dopo, e m
     REQUIRE(p.applica(ev(TipoEvento::ScegliCategoria, 0, 0)));
     REQUIRE(p.applica(ev(TipoEvento::ScegliCategoria, 0, 1)));
     REQUIRE(p.applica(ev(TipoEvento::MostraDomanda, 1000, 3, "CANE")));
-    REQUIRE(p.applica(ev(TipoEvento::ConfermaSbagliata, 4000)));  // clic sbagliato
-    REQUIRE(p.applica(ev(TipoEvento::TimerScaduto, 1000 + kLettera)));
-    REQUIRE(p.applica(ev(TipoEvento::TimerScaduto, 1000 + 2 * kLettera)));
-    CHECK(p.duello().scoperte() == 2);
+    REQUIRE(p.applica(ev(TipoEvento::ConfermaSbagliata, 3500)));  // clic sbagliato
+    REQUIRE(p.applica(ev(TipoEvento::TimerScaduto, 1000 + kSeconda)));
+    REQUIRE(p.applica(ev(TipoEvento::TimerScaduto, 1000 + kSeconda + kLettera)));
+    CHECK(p.duello().scoperte() == 3);
 
     REQUIRE(p.applica(ev(TipoEvento::Annulla, 12000)));
     const Duello& d = p.duello();
     CHECK(d.palla() == 0);
-    CHECK(d.scoperte() == 0);
+    CHECK(d.scoperte() == 1);  // resta solo l'iniziale
     CHECK(d.in_pausa());
-    CHECK(d.orologio(0).residuo_ms() == kOrologio - 3000);  // fermo al momento del clic annullato
+    CHECK(d.orologio(0).residuo_ms() == kOrologio - 2500);  // fermo al momento del clic annullato
     CHECK(p.registro().back().tipo == TipoEvento::PausaGenerale);
     CHECK(p.registro().back().arg == kPausaAutomatica);
 
@@ -270,13 +292,14 @@ TEST_CASE("Duelli: vista pubblico senza la parola, vista plancia con la parola")
 
     REQUIRE(p.applica(ev(TipoEvento::ScegliCategoria, 0, 1)));
     REQUIRE(p.applica(ev(TipoEvento::MostraDomanda, 1000, 3, "ACQUA")));
-    REQUIRE(p.applica(ev(TipoEvento::TimerScaduto, 1000 + kLettera)));
+    REQUIRE(p.applica(ev(TipoEvento::TimerScaduto, 1000 + kSeconda)));
     pub = vista_pubblico(p);
     CHECK(pub.definizione == "Bolle a cento gradi al livello del mare");
     REQUIRE(pub.caselle.size() == 5);
     std::string visto;
     for (const CasellaPubblico& c : pub.caselle) visto += c.testo;
-    CHECK(visto.size() == 1);  // una lettera sola
+    CHECK(visto.size() == 2);  // l'iniziale e una lettera
+    CHECK(visto[0] == 'A');
     CHECK(pub.palla == 0);
     CHECK(pub.sinistra->orologio.corre);
     CHECK(pub.destra->orologio.residuo_ms == kOrologio);
@@ -284,8 +307,9 @@ TEST_CASE("Duelli: vista pubblico senza la parola, vista plancia con la parola")
     VistaPlanciaDuello pl = vista_plancia(p);
     CHECK(pl.parola == "ACQUA");
     CHECK(pl.lettere == 5);
-    CHECK(pl.scoperte == 1);
-    CHECK(std::count_if(pl.caselle.begin(), pl.caselle.end(), [](const CasellaPlancia& c) { return c.scoperta; }) == 1);
+    CHECK(pl.scoperte == 2);
+    CHECK(pl.seconda_lettera_ms == kSeconda);
+    CHECK(std::count_if(pl.caselle.begin(), pl.caselle.end(), [](const CasellaPlancia& c) { return c.scoperta; }) == 2);
     CHECK(std::count_if(pl.caselle.begin(), pl.caselle.end(), [](const CasellaPlancia& c) { return c.prossima; }) == 1);
     const auto ammesso = [&](TipoEvento t) {
         return std::any_of(pl.ammessi.begin(), pl.ammessi.end(), [&](const EventoAmmesso& a) { return a.tipo == t; });
@@ -306,7 +330,7 @@ TEST_CASE("Duelli: vista pubblico senza la parola, vista plancia con la parola")
     CHECK(pub.ultimo_esito->parola == "ACQUA");
     visto.clear();
     for (const CasellaPubblico& c : pub.caselle) visto += c.testo;
-    CHECK(visto.empty());  // la parola nuova è tutta coperta
+    CHECK(visto == "C");  // della parola nuova solo l'iniziale
 }
 
 TEST_CASE("Duelli: nella scelta si offrono i concorrenti; senza parole il Via non è ammesso") {

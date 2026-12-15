@@ -112,7 +112,8 @@ sulla parola finale (`CONFERMA_GIUSTA`/`CONFERMA_SBAGLIATA` rifiutati) né turni
 (`SCEGLI_CATEGORIA` due volte: sinistra, poi destra) `Pronti` → (`MOSTRA_DOMANDA` "Via") `ParolaInGioco`, palla alla
 sinistra. `CONFERMA_SBAGLIATA` passa la palla sulla stessa parola; `CONFERMA_GIUSTA` e `RIVELA` la passano con una
 parola nuova, i cui orologio e lettere partono dopo `cambio_parola_ms`; senza parole nuove → `ParoleFinite`.
-`TIMER_SCADUTO` scopre una lettera (ogni `lettera_ms` di gioco sulla parola, mai l'ultima) o, se è a zero l'orologio
+L'iniziale è scoperta appena la parola va in onda; `TIMER_SCADUTO` scopre la lettera successiva (la seconda dopo
+`seconda_lettera_ms`, poi ogni `lettera_ms` di gioco sulla parola, mai l'ultima) o, se è a zero l'orologio
 di chi ha la palla, porta a `Finito` (vince l'altro). `FINE_MODALITA` torna a `SceltaDuellanti` (le parole restano
 bruciate). La parola arriva nell'evento (`testo`) e il seme dell'ordine delle lettere in `arg`: li sceglie la `Regia`.
 Due `OrologioDuello` a scalare (residuo + istante di partenza, anche nel futuro per il cambio parola) e uno per le

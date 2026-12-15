@@ -67,11 +67,13 @@ struct ConfigGhigliottina {
     int attesa_esito_ms = 2000;  // suspense dopo la scelta di una parola (RC-06); solo presentazione
 };
 
-// Parametri dei Duelli (config.json: duelli.timerSec, duelli.lettereOgniSec, duelli.cambioParolaMs).
+// Parametri dei Duelli (config.json: duelli.timerSec, duelli.secondaLetteraSec, duelli.lettereOgniSec,
+// duelli.cambioParolaMs).
 // Li usa la partita del duello (duello.hpp), non la serata.
 struct ConfigDuelli {
     int orologio_ms = 60000;      // tempo di ciascun orologio a scalare
-    int lettera_ms = 5000;        // una lettera ogni lettera_ms di gioco sulla parola
+    int seconda_lettera_ms = 3000;  // l'iniziale si vede subito, la seconda lettera dopo seconda_lettera_ms
+    int lettera_ms = 2000;          // poi una lettera ogni lettera_ms di gioco sulla parola
     int cambio_parola_ms = 1500;  // dopo una giusta o un rivela: parola ferma a schermo, orologi fermi
 };
 

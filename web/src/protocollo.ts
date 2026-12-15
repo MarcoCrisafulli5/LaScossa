@@ -433,7 +433,8 @@ export interface VistaPlanciaDuello {
   paroleTotali: number;
   paroleGiocate: number;
   orologioMs: number;
-  letteraMs: number;
+  secondaLetteraMs: number; // l'iniziale si vede subito, la seconda lettera dopo questo tempo
+  letteraMs: number; // poi una ogni letteraMs
   cambioParolaMs: number;
   ammessi: EventoAmmesso[];
   debug: {

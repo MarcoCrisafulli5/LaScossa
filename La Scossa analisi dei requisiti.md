@@ -150,7 +150,7 @@ Decisioni del 15/12 (proposte approvate con "tutto ok"):
 - Dopo una risposta giusta, o "Rivela la parola" (si può premere sempre), l'altro riceve una parola nuova. La parola chiusa resta a schermo 1,5 s (duelli.cambioParolaMs) con gli orologi fermi.
 - Chi arriva a zero perde. Se le parole finiscono, il duello si chiude senza vincitore e decidono i conduttori.
 - Il pubblico vede sempre la definizione e le caselle della parola (CSV parola;definizione); spazi e apostrofi visibili da subito.
-- Una lettera ogni 5 s di gioco sulla parola (duelli.lettereOgniSec), mai l'ultima; il conto non si azzera quando passa la palla. Orologi da 60 s (duelli.timerSec).
+- Quando compare la definizione l'iniziale è già scoperta; la seconda lettera dopo 3 s (duelli.secondaLetteraSec), poi una ogni 2 s di gioco sulla parola (duelli.lettereOgniSec), mai l'ultima; il conto non si azzera quando passa la palla. Orologi da 60 s (duelli.timerSec).
 - Concorrenti in contenuti/concorrenti.csv (nome;foto), foto in dati/foto/; senza foto le iniziali. Comincia sempre chi sta a sinistra.
 - Il duello ha una Pausa generale propria, che congela solo i suoi orologi. Nessuna suspense: una sbagliata è un lampo rosso sul lato di chi ha risposto.
 - Annulla, in entrambe le partite, toglie l'ultimo comando del conduttore e gli eventi automatici venuti dopo (scadenze, lettere).

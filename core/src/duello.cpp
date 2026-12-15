@@ -154,17 +154,19 @@ void Duello::metti_in_onda(int indice, int seme, std::int64_t ora, std::int64_t 
     for (std::size_t i = 0; i < caratteri_.size(); ++i) {
         if (da_indovinare(caratteri_[i])) ordine_.push_back(i);
     }
-    // Fisher-Yates con il seme scritto nell'evento.
+    // L'iniziale resta prima (si vede da subito); le altre in ordine casuale (Fisher-Yates) con il seme
+    // scritto nell'evento.
     std::uint64_t stato = static_cast<std::uint32_t>(seme);
-    for (std::size_t i = ordine_.size(); i > 1; --i) {
-        const auto j = static_cast<std::size_t>(splitmix(stato) % i);
+    for (std::size_t i = ordine_.size(); i > 2; --i) {
+        const auto j = 1 + static_cast<std::size_t>(splitmix(stato) % (i - 1));
         std::swap(ordine_[i - 1], ordine_[j]);
     }
-    scoperte_ = 0;
+    // Mai l'ultima lettera da sola: con una parola di una lettera nemmeno l'iniziale.
+    scoperte_ = ordine_.size() > 1 ? 1 : 0;
     rivelata_ = false;
     giocate_.push_back(parole_[static_cast<std::size_t>(indice)].parola);
-    lettera_.ricarica(cfg_.lettera_ms);
-    if (ordine_.size() > 1) lettera_.avvia(ora, ritardo_ms);  // l'ultima lettera solo con "Rivela"
+    lettera_.ricarica(cfg_.seconda_lettera_ms);
+    if (scoperte_ + 1 < ordine_.size()) lettera_.avvia(ora, ritardo_ms);
 }
 
 Esito Duello::chiudi_parola(const Evento& e, EsitoParola esito, Traccia* t) {

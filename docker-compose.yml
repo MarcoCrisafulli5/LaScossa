@@ -4,7 +4,7 @@ services:
   lascossa:
     build: .
     # Il tag segue il file VERSION: aggiornali insieme a ogni rilascio (vedi CHANGELOG.md).
-    image: lascossa:0.8.0
+    image: lascossa:0.8.1
     ports:
       # Aperta alla rete locale (provato il 15/12): lo schermo pubblico può girare su un altro
       # dispositivo, http://<IP del portatile>:8080/pubblico. Basta la porta TCP 8080 (pagine e

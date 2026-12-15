@@ -339,16 +339,17 @@ verifica(r.tipo === "ack" && pubblicoD.vista.stato === "Pronti" && pubblicoD.vis
 r = await invia(planciaD, "MOSTRA_DOMANDA", -1, "Ombrello");
 const parolaD = planciaD.vista.parola;
 const senzaParola = (p) => !JSON.stringify(pubblicoD.ricevuti).toLowerCase().includes(`"${p.toLowerCase()}"`);
+const lettereVisibili = () => pubblicoD.vista.caselle.filter((c) => c.testo !== "" && c.lettera).length;
 verifica(r.tipo === "ack" && pubblicoD.vista.stato === "ParolaInGioco" && pubblicoD.vista.palla === 0 &&
-  pubblicoD.vista.caselle.every((c) => !c.lettera || c.testo === ""),
-  `Duelli: Via, "${parolaD}" scelta dal server, caselle tutte coperte sul pubblico`);
+  lettereVisibili() === 1 && pubblicoD.vista.caselle[0].testo.toLowerCase() === parolaD[0].toLowerCase(),
+  `Duelli: Via, "${parolaD}" scelta dal server, sul pubblico solo l'iniziale`);
 verifica(senzaParola(parolaD) && !JSON.stringify(pubblico.ricevuti).toLowerCase().includes(parolaD.toLowerCase()),
   "Duelli: la parola non arriva a nessun pubblico");
-const letteraMs = planciaD.vista.letteraMs;
+const secondaMs = planciaD.vista.secondaLetteraMs;
 const t0D = performance.now();
-while (pubblicoD.vista.caselle.filter((c) => c.testo !== "" && c.lettera).length === 0 && performance.now() - t0D < letteraMs + 2000) await attendi(50);
-verifica(pubblicoD.vista.caselle.filter((c) => c.testo !== "" && c.lettera).length === 1,
-  `Duelli: una lettera scoperta dal server dopo ${(performance.now() - t0D).toFixed(0)} ms`);
+while (lettereVisibili() === 1 && performance.now() - t0D < secondaMs + 2000) await attendi(50);
+verifica(lettereVisibili() === 2,
+  `Duelli: la seconda lettera scoperta dal server dopo ${(performance.now() - t0D).toFixed(0)} ms (attesa ${secondaMs} ms)`);
 r = await invia(planciaD, "CONFERMA_SBAGLIATA");
 verifica(r.tipo === "ack" && pubblicoD.vista.palla === 1 && pubblicoD.vista.ultimoEsito?.tipo === "sbagliata" &&
   pubblicoD.vista.sinistra.orologio.corre === false && pubblicoD.vista.destra.orologio.corre === true,

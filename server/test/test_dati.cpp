@@ -416,9 +416,11 @@ TEST_CASE("config: tempi dei Duelli") {
     Configurazione cfg;
     Impostazioni imp;
     CHECK(cfg.duelli.orologio_ms == 60000);
-    CHECK(cfg.duelli.lettera_ms == 5000);
+    CHECK(cfg.duelli.seconda_lettera_ms == 3000);
+    CHECK(cfg.duelli.lettera_ms == 2000);
     CHECK(cfg.duelli.cambio_parola_ms == 1500);
-    leggi_config(R"({"duelli":{"timerSec":45,"lettereOgniSec":4,"cambioParolaMs":1000}})", cfg, imp);
+    leggi_config(R"({"duelli":{"timerSec":45,"secondaLetteraSec":5,"lettereOgniSec":4,"cambioParolaMs":1000}})", cfg, imp);
+    CHECK(cfg.duelli.seconda_lettera_ms == 5000);
     CHECK(cfg.duelli.orologio_ms == 45000);
     CHECK(cfg.duelli.lettera_ms == 4000);
     CHECK(cfg.duelli.cambio_parola_ms == 1000);

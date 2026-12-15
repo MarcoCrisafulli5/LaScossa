@@ -454,6 +454,7 @@ json a_json(const VistaPlanciaDuello& v) {
         {"paroleTotali", v.parole_totali},
         {"paroleGiocate", v.parole_giocate},
         {"orologioMs", v.orologio_ms},
+        {"secondaLetteraMs", v.seconda_lettera_ms},
         {"letteraMs", v.lettera_ms},
         {"cambioParolaMs", v.cambio_parola_ms},
         {"ammessi", ammessi},

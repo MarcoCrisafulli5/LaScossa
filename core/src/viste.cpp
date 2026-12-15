@@ -726,6 +726,7 @@ VistaPlanciaDuello vista_plancia(const PartitaDuello& p, std::size_t quanti_debu
     v.parole_totali = d.parole().size();
     v.parole_giocate = d.giocate().size();
     v.orologio_ms = d.configurazione().orologio_ms;
+    v.seconda_lettera_ms = d.configurazione().seconda_lettera_ms;
     v.lettera_ms = d.configurazione().lettera_ms;
     v.cambio_parola_ms = d.configurazione().cambio_parola_ms;
     v.ammessi = eventi_ammessi(p);

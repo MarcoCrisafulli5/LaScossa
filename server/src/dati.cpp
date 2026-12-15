@@ -119,6 +119,7 @@ void leggi_config(std::string_view testo, Configurazione& cfg, Impostazioni& imp
     secondi(j, "ghigliottina", "timerSec", cfg.ghigliottina.timer_ms);
     millisecondi(j, "ghigliottina", "attesaEsitoMs", kMassimaAttesaEsitoMs, cfg.ghigliottina.attesa_esito_ms);
     secondi(j, "duelli", "timerSec", cfg.duelli.orologio_ms);
+    secondi(j, "duelli", "secondaLetteraSec", cfg.duelli.seconda_lettera_ms);
     secondi(j, "duelli", "lettereOgniSec", cfg.duelli.lettera_ms);
     millisecondi(j, "duelli", "cambioParolaMs", kMassimaAttesaEsitoMs, cfg.duelli.cambio_parola_ms);
     secondi(j, "centos", "durataSec", cfg.centos.manche_ms);

@@ -236,8 +236,9 @@ function Duello({ v, invia }: { v: VistaPlanciaDuello; invia: Invia }) {
         )}
       </div>
       <p className="tenue">
-        Orologi da {Math.round(v.orologioMs / 1000)} s, una lettera ogni {Math.round(v.letteraMs / 1000)} s
-        (dati/config.json, sezione duelli).
+        Orologi da {Math.round(v.orologioMs / 1000)} s; l'iniziale si vede subito, la seconda lettera dopo{" "}
+        {Math.round(v.secondaLetteraMs / 1000)} s, poi una ogni {Math.round(v.letteraMs / 1000)} s (dati/config.json, sezione
+        duelli).
       </p>
     </section>
   );

@@ -4,8 +4,9 @@
 //
 // Due concorrenti, sinistra e destra, con nome e foto. Una parola alla volta: il pubblico vede la
 // definizione e le caselle della parola. Corre solo l'orologio di chi ha la palla (orologi a scalare
-// come negli scacchi). Ogni lettera_ms di gioco sulla parola si scopre una lettera in posizione casuale,
-// fino alla penultima: l'ultima la scopre solo il conduttore con "Rivela la parola".
+// come negli scacchi). L'iniziale della parola si vede da subito (deciso il 15/12); dopo seconda_lettera_ms
+// di gioco si scopre una seconda lettera e poi una ogni lettera_ms, in posizione casuale, fino alla penultima:
+// l'ultima la scopre solo il conduttore con "Rivela la parola".
 //
 //   SceltaDuellanti -(SCEGLI_CATEGORIA i: prima la sinistra, poi la destra)-> Pronti
 //   Pronti -(MOSTRA_DOMANDA "Via")-> ParolaInGioco, palla alla sinistra

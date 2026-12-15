@@ -526,7 +526,7 @@ constexpr IdClient kPlanciaDuello = 3;
 constexpr IdClient kPubblicoDuello = 4;
 
 void prepara_duelli(const test::CartellaTemporanea& d) {
-    prepara(d, R"({"duelli":{"timerSec":60,"lettereOgniSec":5,"cambioParolaMs":1500}})");
+    prepara(d, R"({"duelli":{"timerSec":60,"secondaLetteraSec":3,"lettereOgniSec":2,"cambioParolaMs":1500}})");
     d.scrivi("contenuti/mod2_esa.csv", "indizio1;indizio2;indizio3;soluzione\nDado;Rubicone;Cesare;Il dado è tratto\n");
     d.scrivi("contenuti/mod8_duelli.csv",
              "parola;definizione\nCane;Il migliore amico dell'uomo\nAcqua;Bolle a cento gradi al livello del mare\n");
@@ -574,12 +574,14 @@ TEST_CASE("Duelli: la parola la sceglie il server, entra nello storico e non arr
     CHECK((prima == "Cane" || prima == "Acqua"));
     CHECK(s.regia.partita_duello().registro().back().testo == prima);
 
-    // a tutti gli schermi, ognuno con la sua vista; il pubblico del duello vede caselle vuote
+    // a tutti gli schermi, ognuno con la sua vista; il pubblico del duello vede solo l'iniziale
     REQUIRE(per(out, kPubblicoDuello).size() == 1);
     const json pub = per(out, kPubblicoDuello)[0]["vista"];
     CHECK(pub["stato"] == "ParolaInGioco");
     CHECK(pub["sinistra"]["nome"] == "Anna");
     CHECK(pub["caselle"].size() == prima.size());
+    CHECK(pub["caselle"][0]["testo"] == prima.substr(0, 1));
+    CHECK(pub["caselle"][1]["testo"] == "");
     CHECK(pub.dump().find(prima) == std::string::npos);
     CHECK(per(out, kPubblico)[0].dump().find(prima) == std::string::npos);
     CHECK(per(out, kPlanciaDuello).back()["vista"]["parola"] == prima);
@@ -591,12 +593,12 @@ TEST_CASE("Duelli: la parola la sceglie il server, entra nello storico e non arr
     CHECK(leggi_parole_usate(s.regia.file_parole_usate()) == std::vector<std::string>{prima});
 
     // una lettera dal server, poi Rivela: parola nuova all'altro; la vecchia ora può andare al pubblico
-    REQUIRE(*s.regia.prossima_scadenza() == 6000);
-    out = s.regia.scadenza(6000);
+    REQUIRE(*s.regia.prossima_scadenza() == 4000);  // la seconda lettera, 3 s dopo il Via
+    out = s.regia.scadenza(4000);
     std::string viste;
     const json caselle = per(out, kPubblicoDuello)[0]["vista"]["caselle"];  // copia: per() restituisce un temporaneo
     for (const auto& c : caselle) viste += c["testo"].get<std::string>();
-    CHECK(viste.size() == 1);
+    CHECK(viste.size() == 2);  // l'iniziale e la seconda lettera
     out = s.duello("RIVELA", -1, 8000);
     const std::string seconda = s.d().parola()->parola;
     CHECK(seconda != prima);
@@ -644,7 +646,7 @@ TEST_CASE("Duelli: il Via aspetta la pausa della serata; la plancia del duello n
     CHECK(s.regia.partita().serata().in_pausa());  // la serata resta dov'era
 
     // il prossimo timer è quello del duello (la serata è in pausa)
-    CHECK(*s.regia.prossima_scadenza() == 3000 + 5000);
+    CHECK(*s.regia.prossima_scadenza() == 3000 + 3000);
 
     out = s.duello("NUOVA_PARTITA");
     REQUIRE(rifiutato(out, kPlanciaDuello));

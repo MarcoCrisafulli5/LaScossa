@@ -8,6 +8,6 @@
   "triello": { "attesaEsitoMs": 2000, "comparsaAlternativaMs": 400 },
   "centos": { "durataSec": 100, "tentativoSec": 5, "avviiPerDomanda": 2 },
   "ghigliottina": { "timerSec": 120, "attesaEsitoMs": 2000 },
-  "duelli": { "timerSec": 60, "lettereOgniSec": 5, "cambioParolaMs": 1500 },
+  "duelli": { "timerSec": 60, "secondaLetteraSec": 3, "lettereOgniSec": 2, "cambioParolaMs": 1500 },
   "selezione": { "escluse": ["esa", "centos", "duelli"] }
 }
