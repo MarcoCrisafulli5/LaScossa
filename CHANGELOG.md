@@ -8,6 +8,12 @@ Ogni modifica aggiunge una riga in **Non rilasciato**. Al rilascio quella sezion
 
 ## [Non rilasciato]
 
+### Corretto
+
+- Alla conferma di una risposta (Estas, ¿Cuándo fue?, La Scossa, Triellos, Ghigliottinas) il pubblico non lampeggia
+  più: per un istante mostrava già il verde o il rosso (con ⚡, tremolio o lama) prima di tornare giallo per la
+  suspense. Ora la risposta resta gialla fino all'esito.
+
 ## [0.8.2] - 2026-12-15
 
 Estas o non Estas più veloce: la schermata con la sola categoria resta solo al cambio di categoria.
