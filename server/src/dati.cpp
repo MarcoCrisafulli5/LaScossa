@@ -28,6 +28,9 @@ constexpr int kMassimiAvviiPerDomanda = 10;    // Centos: avvii dei 5 s sulla st
 // Centos: una manche di 100 s a 5 s per concorrente ne consuma circa 20; sotto questa soglia si avvisa.
 constexpr std::size_t kDomandeCentosConsigliate = 20;
 constexpr std::size_t kCoppieGhigliottina = 5;  // regole: "5 volte"; con un numero diverso si avvisa
+constexpr int kVolumeMassimo = 100;            // volumi dei suoni in percentuale
+constexpr int kMassimaSfumaturaMs = 10000;     // un sottofondo sfuma al massimo in 10 s
+constexpr int kMassimoRitardoMs = 5000;        // Centos e Duelli: timer che partono dopo la domanda o la definizione
 
 // Legge sezione.chiave in secondi interi (1..kMassimoSecondi) e lo restituisce in ms; se manca, `ms`.
 void secondi(const nlohmann::json& j, const char* sezione, const char* chiave, int& ms) {
@@ -62,6 +65,17 @@ std::optional<int> anno(const std::string& s) {
         n = n * 10 + (s[i] - '0');
     }
     return inizio == 1 ? -n : n;
+}
+
+// Un intero non negativo di al massimo 3 cifre (i volumi in percentuale).
+std::optional<int> intero(const std::string& s) {
+    if (s.empty() || s.size() > 3) return std::nullopt;
+    int n = 0;
+    for (const char c : s) {
+        if (c < '0' || c > '9') return std::nullopt;
+        n = n * 10 + (c - '0');
+    }
+    return n;
 }
 
 std::string minuscolo(std::string s) {
@@ -122,6 +136,8 @@ void leggi_config(std::string_view testo, Configurazione& cfg, Impostazioni& imp
     secondi(j, "duelli", "secondaLetteraSec", cfg.duelli.seconda_lettera_ms);
     secondi(j, "duelli", "lettereOgniSec", cfg.duelli.lettera_ms);
     millisecondi(j, "duelli", "cambioParolaMs", kMassimaAttesaEsitoMs, cfg.duelli.cambio_parola_ms);
+    millisecondi(j, "duelli", "ritardoTimerMs", kMassimoRitardoMs, cfg.duelli.ritardo_ms);
+    millisecondi(j, "centos", "ritardoAvvioMs", kMassimoRitardoMs, cfg.centos.ritardo_ms);
     secondi(j, "centos", "durataSec", cfg.centos.manche_ms);
     secondi(j, "centos", "tentativoSec", cfg.centos.tentativo_ms);
     if (j.contains("centos") && j["centos"].is_object() && j["centos"].contains("avviiPerDomanda")) {
@@ -132,6 +148,14 @@ void leggi_config(std::string_view testo, Configurazione& cfg, Impostazioni& imp
         }
         cfg.centos.avvii_per_domanda = a.get<int>();
     }
+    if (j.contains("suoni") && j["suoni"].is_object() && j["suoni"].contains("volume")) {
+        const auto& v = j["suoni"]["volume"];
+        if (!v.is_number_integer() || v.get<int>() < 0 || v.get<int>() > kVolumeMassimo) {
+            throw ErroreDati("config.json: suoni.volume deve essere un intero tra 0 e " + std::to_string(kVolumeMassimo));
+        }
+        imp.volume_suoni = v.get<int>();
+    }
+    millisecondi(j, "suoni", "sfumaturaMs", kMassimaSfumaturaMs, imp.sfumatura_suoni_ms);
     if (j.contains("plancia") && j["plancia"].contains("pin")) {
         const auto& pin = j["plancia"]["pin"];
         if (pin.is_null()) {
@@ -493,6 +517,72 @@ std::vector<Concorrente> leggi_concorrenti(const TabellaCsv& t, std::string_view
     return concorrenti;
 }
 
+std::vector<Suono> leggi_suoni(const TabellaCsv& t, std::string_view nome_file, std::vector<std::string>& avvisi) {
+    const std::size_t c_nome = t.colonna("nome", nome_file);
+    const std::size_t c_file = t.colonna("file", nome_file);
+    const auto facoltativa = [&](std::string_view nome) -> std::optional<std::size_t> {
+        const auto it = std::find(t.intestazione.begin(), t.intestazione.end(), nome);
+        if (it == t.intestazione.end()) return std::nullopt;
+        return static_cast<std::size_t>(it - t.intestazione.begin());
+    };
+    const auto c_tipo = facoltativa("tipo");
+    const auto c_gruppo = facoltativa("gruppo");
+    const auto c_volume = facoltativa("volume");
+    const auto c_tasto = facoltativa("tasto");
+
+    std::vector<Suono> suoni;
+    for (const RigaCsv& r : t.righe) {
+        const auto campo = [&](std::optional<std::size_t> c) {
+            return c && *c < r.campi.size() ? r.campi[*c] : std::string();
+        };
+        Suono s;
+        s.nome = campo(c_nome);
+        s.file = campo(c_file);
+        if (s.nome.empty()) throw ErroreDati(posizione(nome_file, r.numero) + "nome vuoto");
+        if (s.file.empty()) throw ErroreDati(posizione(nome_file, r.numero) + "file vuoto per \"" + s.nome + "\"");
+
+        const std::string tipo = minuscolo(campo(c_tipo));
+        if (tipo == "sottofondo") {
+            s.sottofondo = true;
+        } else if (!tipo.empty() && tipo != "effetto") {
+            throw ErroreDati(posizione(nome_file, r.numero) + "tipo \"" + campo(c_tipo) +
+                             "\" non valido: usa effetto o sottofondo");
+        }
+
+        s.gruppo = campo(c_gruppo);
+        if (s.gruppo.empty()) s.gruppo = "Suoni";
+
+        if (const std::string v = campo(c_volume); !v.empty()) {
+            const auto n = intero(v);
+            if (!n || *n < 0 || *n > kVolumeMassimo) {
+                throw ErroreDati(posizione(nome_file, r.numero) + "volume \"" + v + "\" non valido: un intero tra 0 e " +
+                                 std::to_string(kVolumeMassimo));
+            }
+            s.volume = *n;
+        }
+
+        if (const std::string k = minuscolo(campo(c_tasto)); !k.empty()) {
+            const bool valido = k.size() == 1 && std::isalnum(static_cast<unsigned char>(k[0])) != 0;
+            if (!valido) {
+                throw ErroreDati(posizione(nome_file, r.numero) + "tasto \"" + k + "\" non valido: una lettera o una cifra");
+            }
+            if (std::any_of(suoni.begin(), suoni.end(), [&](const Suono& x) { return x.tasto == k; })) {
+                avvisi.push_back(posizione(nome_file, r.numero) + "tasto \"" + k + "\" già usato: \"" + s.nome +
+                                 "\" resta senza scorciatoia");
+            } else {
+                s.tasto = k;
+            }
+        }
+
+        if (std::any_of(suoni.begin(), suoni.end(), [&](const Suono& x) { return x.nome == s.nome; })) {
+            avvisi.push_back(posizione(nome_file, r.numero) + "suono \"" + s.nome + "\" ripetuto: scartato");
+            continue;
+        }
+        suoni.push_back(std::move(s));
+    }
+    return suoni;
+}
+
 std::vector<std::string> leggi_parole_usate(const std::filesystem::path& file) {
     std::vector<std::string> parole;
     if (!std::filesystem::exists(file)) return parole;
@@ -520,6 +610,68 @@ void aggiungi_parola_usata(const std::filesystem::path& file, const std::string&
     out << parola << ';' << data << '\n';
     out.flush();
     if (!out) throw ErroreDati("scrittura fallita: " + file.generic_string());
+}
+
+std::string_view chiave_modalita(IdModalita m) {
+    switch (m) {
+        case IdModalita::Estas: return "estas";
+        case IdModalita::Esa: return "esa";
+        case IdModalita::Date: return "date";
+        case IdModalita::LaScossa: return "lascossa";
+        case IdModalita::Triello: return "triello";
+        case IdModalita::Centos: return "centos";
+        case IdModalita::Ghigliottina: return "ghigliottina";
+        case IdModalita::Duelli: return "duelli";
+    }
+    return "?";
+}
+
+std::vector<std::string> leggi_regole(std::string_view testo, std::vector<std::string>& avvisi) {
+    std::vector<std::string> regole(kTutteLeModalita.size());
+    std::string* corrente = nullptr;  // nullptr: prima della prima sezione o in una sezione sconosciuta
+    const auto chiudi = [](std::string* s) {
+        if (s == nullptr) return;
+        const auto inizio = s->find_first_not_of(" \t\r\n");
+        if (inizio == std::string::npos) {
+            s->clear();
+            return;
+        }
+        const auto fine = s->find_last_not_of(" \t\r\n");
+        *s = s->substr(inizio, fine - inizio + 1);
+    };
+    std::size_t pos = 0;
+    while (pos <= testo.size()) {
+        auto a_capo = testo.find('\n', pos);
+        if (a_capo == std::string_view::npos) a_capo = testo.size();
+        std::string_view riga = testo.substr(pos, a_capo - pos);
+        if (!riga.empty() && riga.back() == '\r') riga.remove_suffix(1);
+        pos = a_capo + 1;
+        if (riga.rfind("## ", 0) == 0) {
+            chiudi(corrente);
+            corrente = nullptr;
+            std::string chiave(riga.substr(3));
+            while (!chiave.empty() && (chiave.back() == ' ' || chiave.back() == '\t')) chiave.pop_back();
+            for (char& c : chiave) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+            for (IdModalita m : kTutteLeModalita) {
+                if (chiave_modalita(m) == chiave) corrente = &regole[static_cast<std::size_t>(m)];
+            }
+            if (corrente == nullptr) {
+                avvisi.push_back("regole.md: sezione \"" + chiave +
+                                 "\" sconosciuta (valide: estas, esa, date, lascossa, triello, centos, "
+                                 "ghigliottina, duelli)");
+            } else if (!corrente->empty()) {
+                avvisi.push_back("regole.md: sezione \"" + chiave + "\" ripetuta, conta l'ultima");
+                corrente->clear();
+            }
+            continue;
+        }
+        if (corrente != nullptr) {
+            corrente->append(riga);
+            corrente->push_back('\n');
+        }
+    }
+    chiudi(corrente);
+    return regole;
 }
 
 DatiSerata carica_dati(const std::filesystem::path& cartella) {
@@ -608,6 +760,24 @@ DatiSerata carica_dati(const std::filesystem::path& cartella) {
             c.foto.clear();
         }
     }
+
+    // Soundboard: i suoni senza file restano fuori, con un avviso (la soundboard non ne mostra il pulsante).
+    const auto suoni = cartella / "contenuti" / "suoni.csv";
+    if (std::filesystem::exists(suoni)) {
+        std::vector<Suono> letti = leggi_suoni(leggi_csv(leggi_file(suoni), "suoni.csv"), "suoni.csv", d.avvisi);
+        for (Suono& s : letti) {
+            const std::filesystem::path f = std::filesystem::path(s.file);
+            const bool sicuro = !f.is_absolute() && f.filename() == f;
+            if (!sicuro || !std::filesystem::is_regular_file(cartella / "suoni" / f)) {
+                d.avvisi.push_back("suoni.csv: file \"" + s.file + "\" di \"" + s.nome + "\" non trovato in suoni/");
+                continue;
+            }
+            d.suoni.push_back(std::move(s));
+        }
+    }
+
+    const auto regole = cartella / "contenuti" / "regole.md";
+    if (std::filesystem::exists(regole)) d.regole = leggi_regole(leggi_file(regole), d.avvisi);
     return d;
 }
 

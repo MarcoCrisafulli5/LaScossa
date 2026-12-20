@@ -9,8 +9,12 @@
 //                                    -> (PROSSIMA_DOMANDA sull'ultima) Finita
 // TempoScaduto -> (MOSTRA_DOMANDA) InCorso: nuova manche con le domande non giocate.
 //
-// I due timer sono indipendenti: i 100 s non si fermano mai (solo la Pausa generale li congela),
-// i 5 s ripartono da capo con AVVIA_TIMER e tornano pieni e fermi con ogni domanda nuova.
+// I due timer sono indipendenti: i 100 s non si fermano da soli (li congelano la Pausa generale e la
+// pausa dei timer), i 5 s ripartono da capo con AVVIA_TIMER e tornano pieni e fermi con ogni domanda nuova.
+// I 100 s partono ritardo_ms dopo che la domanda è in onda (20/12): la sala la legge prima che il tempo corra.
+// Pausa dei timer (20/12): PAUSA_TIMER congela i due timer ma lascia cambiare domanda (PROSSIMA_DOMANDA);
+// RIPRENDI_TIMER li fa ripartire. È indipendente dalla Pausa generale: i timer corrono solo se nessuna
+// delle due è attiva.
 #pragma once
 
 #include <cstdint>
@@ -32,7 +36,7 @@ public:
     enum class Stato { Pronta, InCorso, TempoScaduto, Finita };
 
     Centos(std::vector<DomandaCentos> domande, std::int64_t manche_ms, std::int64_t tentativo_ms,
-           int avvii_per_domanda);
+           int avvii_per_domanda, std::int64_t ritardo_ms = 0);
 
     IdModalita id() const override { return IdModalita::Centos; }
     Esito gestisci(const Evento& e, Traccia* t) override;
@@ -54,6 +58,7 @@ public:
     int manche() const { return manche_; }  // numero della manche in corso o appena finita, da 1 (0 in Pronta)
     int avvii() const { return avvii_; }    // avvii dei 5 s per la domanda in onda
     int avvii_per_domanda() const { return avvii_per_domanda_; }
+    bool timer_in_pausa() const { return pausa_propria_; }  // pausa dei timer di Centos (non la generale)
     std::int64_t tentativo_ms() const { return tentativo_ms_; }
     const TimerGioco& timer_manche() const { return timer_manche_; }
     const TimerGioco& timer_tentativo() const { return timer_tentativo_; }
@@ -73,7 +78,10 @@ private:
     std::int64_t manche_ms_;
     std::int64_t tentativo_ms_;
     int avvii_per_domanda_;
+    std::int64_t ritardo_ms_;
     Stato stato_ = Stato::Pronta;
+    bool pausa_propria_ = false;   // PAUSA_TIMER
+    bool pausa_generale_ = false;  // la serata è in pausa generale
     std::size_t prossima_ = 0;  // indice della prossima domanda da mandare in onda
     std::size_t corrente_ = 0;  // valido in InCorso
     int manche_ = 0;

@@ -6,6 +6,9 @@ import { useEffect, useState, type ReactNode } from "react";
 import { useConnessione, type StatoConnessione } from "../connessione";
 import { mancaOrologio, testoOrologio, useOraServer } from "../orologio";
 import { RichiestaPin } from "./Plancia";
+import { Regole } from "./Regole";
+
+const ID_DUELLI = 7; // posizione dei Duelli tra le modalità (IdModalita) e nelle regole
 import { ammesso, type DuellanteVista, type NomeEvento, type VistaPlanciaDuello } from "../protocollo";
 
 const DURATA_MESSAGGIO_RIFIUTO_MS = 6000;
@@ -70,6 +73,9 @@ export function PlanciaDuello() {
       </div>
       <div className="contenuto contenuto-duello">
         <main className="pannello">
+          <div className="azioni regole-riga">
+            <Regole regole={v.server.regole} id={ID_DUELLI} nome="Duelli" />
+          </div>
           {v.stato === "SceltaDuellanti" && <SceltaDuellanti v={v} invia={invia} />}
           {v.stato !== "SceltaDuellanti" && <Duello v={v} invia={invia} />}
         </main>
@@ -86,6 +92,9 @@ export function PlanciaDuello() {
           Apri pubblico del duello
         </a>
         <a href="/plancia">Plancia della serata</a>
+        <a href="/plancia-suoni" target="_blank" rel="noreferrer">
+          Suoni
+        </a>
       </footer>
     </div>
   );
@@ -216,9 +225,6 @@ function Duello({ v, invia }: { v: VistaPlanciaDuello; invia: Invia }) {
             <Pulsante v={v} invia={invia} evento="CONFERMA_GIUSTA" className="grande giusta" disabilitato={cambio}>
               ✓ Giusta
             </Pulsante>
-            <Pulsante v={v} invia={invia} evento="CONFERMA_SBAGLIATA" className="grande sbagliata" disabilitato={cambio}>
-              ✗ Sbagliata (palla all'altro)
-            </Pulsante>
             <Pulsante v={v} invia={invia} evento="RIVELA" className="grande" disabilitato={cambio}>
               Rivela la parola
             </Pulsante>
@@ -235,6 +241,11 @@ function Duello({ v, invia }: { v: VistaPlanciaDuello; invia: Invia }) {
           </Pulsante>
         )}
       </div>
+      {v.stato === "ParolaInGioco" && (
+        <p className="tenue" style={{ fontSize: "0.85em" }}>
+          Risposta sbagliata: non si segna, chi ha la palla continua a provare con il suo orologio.
+        </p>
+      )}
       <p className="tenue">
         Orologi da {Math.round(v.orologioMs / 1000)} s; l'iniziale si vede subito, la seconda lettera dopo{" "}
         {Math.round(v.secondaLetteraMs / 1000)} s, poi una ogni {Math.round(v.letteraMs / 1000)} s (dati/config.json, sezione

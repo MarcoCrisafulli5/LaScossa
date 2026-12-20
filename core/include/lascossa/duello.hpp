@@ -4,17 +4,19 @@
 //
 // Due concorrenti, sinistra e destra, con nome e foto. Una parola alla volta: il pubblico vede la
 // definizione e le caselle della parola. Corre solo l'orologio di chi ha la palla (orologi a scalare
-// come negli scacchi). L'iniziale della parola si vede da subito (deciso il 15/12); dopo seconda_lettera_ms
-// di gioco si scopre una seconda lettera e poi una ogni lettera_ms, in posizione casuale, fino alla penultima:
-// l'ultima la scopre solo il conduttore con "Rivela la parola".
+// come negli scacchi), a partire da ritardo_ms dopo che la definizione è comparsa (20/12). L'iniziale
+// della parola si vede da subito (deciso il 15/12); dopo seconda_lettera_ms di gioco si scopre una seconda
+// lettera e poi una ogni lettera_ms, in posizione casuale, fino alla penultima: l'ultima la scopre solo il
+// conduttore con "Rivela la parola". Una risposta sbagliata non si segna (20/12): chi ha la palla continua
+// a provare finché indovina, rivela o finisce il tempo.
 //
 //   SceltaDuellanti -(SCEGLI_CATEGORIA i: prima la sinistra, poi la destra)-> Pronti
 //   Pronti -(MOSTRA_DOMANDA "Via")-> ParolaInGioco, palla alla sinistra
 //   ParolaInGioco:
-//     CONFERMA_SBAGLIATA -> la palla passa all'altro, stessa parola (le lettere continuano)
 //     CONFERMA_GIUSTA / RIVELA -> la palla passa all'altro con una parola nuova; la parola appena chiusa
-//                                 resta a schermo cambio_parola_ms con gli orologi fermi
-//                                 (senza parole nuove -> ParoleFinite)
+//                                 resta a schermo cambio_parola_ms con gli orologi fermi, poi la definizione
+//                                 nuova ritardo_ms prima che l'orologio parta (senza parole nuove -> ParoleFinite)
+//     (CONFERMA_SBAGLIATA rifiutato dal 20/12)
 //     TIMER_SCADUTO -> una lettera, oppure (orologio a zero) Finito: vince l'altro
 //   Finito / ParoleFinite / Pronti / ParolaInGioco -(FINE_MODALITA)-> SceltaDuellanti
 //

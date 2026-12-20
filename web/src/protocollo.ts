@@ -28,6 +28,9 @@ export type NomeEvento =
   | "PASSA_TURNO"
   | "AVVIA_TIMER" // fa partire da capo il timer comandato dalla plancia (Centos: i 5 s)
   | "TIMER_SCADUTO" // solo dal server: la plancia non lo invia mai
+  | "PAUSA_TIMER" // Centos (20/12): congela i timer della modalità lasciando cambiare domanda
+  | "RIPRENDI_TIMER"
+  | "MOSTRA_ELENCO" // Triello (20/12): il pubblico torna all'elenco delle materie
   | "ANNULLA"
   // gestito dal server, fuori dalle macchine a stati
   | "NUOVA_PARTITA";
@@ -371,6 +374,7 @@ export interface VistaPlancia {
     nuovaPartitaAmmessa: boolean;
     pinAttivo: boolean;
     statoDuello: StatoDuello; // la partita dei duelli, a parte (15/12)
+    regole: string[]; // contenuti/regole.md, nell'ordine degli id delle modalità ("" = non scritte); solo plancia
   };
 }
 
@@ -450,30 +454,78 @@ export interface VistaPlanciaDuello {
     paroleDisponibili: number; // né nello storico né già giocate
     paroleUsate: number; // righe di duelli/usate.csv
     serataTimerCorre: boolean; // il "Via" aspetta la pausa della serata
+    regole: string[]; // come nella plancia della serata: i Duelli sono l'ultima
   };
 }
 
+// ------------------------------------------------------------------ soundboard (15/12)
+// I suoni stanno fuori dalle partite: il server li inoltra soltanto agli schermi del pubblico.
+
+export type UscitaAudio = "serata" | "duello";
+
+export interface SuonoCatalogo {
+  nome: string;
+  file: string; // in dati/suoni/, servito su /suoni/<file>
+  sottofondo: boolean; // in loop finché non lo si ferma
+  gruppo: string;
+  volume: number; // 0..100, rispetto al volume generale
+  tasto: string; // scorciatoia, una lettera o cifra minuscola; "" = nessuna
+}
+
+// Vista della plancia dei suoni (/plancia-suoni).
+export interface VistaSuoni {
+  catalogo: SuonoCatalogo[];
+  uscita: UscitaAudio; // dove suona il prossimo suono
+  volume: number; // volume generale, 0..100
+  sfumaturaMs: number;
+  uscite: { id: UscitaAudio; collegati: number; sbloccati: number }[]; // schermi del pubblico per uscita
+  inCorso: { nome: string; uscita: UscitaAudio; dalMs: number }[]; // sottofondi che stanno suonando
+  server: { avvisi: string[]; pinAttivo: boolean };
+}
+
+export type AzioneSuono = "suona" | "ferma" | "fermaTutto" | "volume" | "uscita";
+
+// Dal server ai pubblici: "stato" dopo ogni hello (catalogo da precaricare, sottofondi della propria uscita).
+export type MessaggioAudio =
+  | {
+      tipo: "audio";
+      azione: "stato";
+      oraServer: number;
+      catalogo: Omit<SuonoCatalogo, "gruppo" | "tasto">[];
+      volume: number;
+      sfumaturaMs: number;
+      sottofondi: string[];
+    }
+  | { tipo: "audio"; azione: "suona" | "ferma"; oraServer: number; nome: string }
+  | { tipo: "audio"; azione: "fermaTutto"; oraServer: number }
+  | { tipo: "audio"; azione: "volume"; oraServer: number; valore: number };
+
 // ------------------------------------------------------------------ messaggi
 
-export type Ruolo = "plancia" | "pubblico" | "plancia-duello" | "pubblico-duello";
+export type Ruolo = "plancia" | "pubblico" | "plancia-duello" | "pubblico-duello" | "plancia-suoni";
 export type VistaDi<R extends Ruolo> = R extends "plancia"
   ? VistaPlancia
   : R extends "pubblico"
     ? VistaPubblico
     : R extends "plancia-duello"
       ? VistaPlanciaDuello
-      : DuelloPubblico;
+      : R extends "plancia-suoni"
+        ? VistaSuoni
+        : DuelloPubblico;
 
 export type DalClient =
   | { tipo: "hello"; ruolo: Ruolo; pin?: string }
   | { tipo: "event"; id: string; evento: NomeEvento; arg: number; testo: string }
+  | { tipo: "suono"; id: string; azione: AzioneSuono; nome?: string; valore?: number; uscita?: UscitaAudio }
+  | { tipo: "statoAudio"; sbloccato: boolean } // solo i pubblici: mai eventi di gioco
   | { tipo: "ping" };
 
 export type DalServer<V> =
   | { tipo: "snapshot" | "update"; seq: number; oraServer: number; vista: V }
   | { tipo: "ack"; id: string }
   | { tipo: "reject"; id: string | null; motivo: string }
-  | { tipo: "pong"; oraServer: number };
+  | { tipo: "pong"; oraServer: number }
+  | MessaggioAudio;
 
 // Vero se il server accetterebbe adesso quell'evento con quell'argomento (plancia della serata o del duello).
 export function ammesso(v: VistaPlancia | VistaPlanciaDuello, evento: NomeEvento, arg = -1): boolean {

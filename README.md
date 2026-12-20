@@ -37,6 +37,7 @@ Tutta la logica sta in un server C++20 (in un container Docker) che possiede lo 
 | Modalità 7, Ghigliottina (coppie di parole, colonna delle parole, timer di 2 minuti, parola finale) | Fatto, con test ed e2e |
 | Duelli: partita a parte con plancia e pubblico propri, orologi a scacchi, lettere automatiche, storico delle parole | Fatto, con test ed e2e |
 | Timer di gioco (RC-05): servizio nel server, pausa generale, annulla e ripresa in pausa | Fatto, usato da ESA, Centos, Ghigliottina e Duelli |
+| Soundboard (RC-11): plancia dei suoni, effetti e sottofondi sull'uscita scelta (serata o duello) | Fatto, con test ed e2e |
 | Timer liberi creati dalla plancia (RC-05) | Da fare |
 | Schema JSON con generatore dei tipi C++/TypeScript | Da fare |
 
@@ -49,7 +50,9 @@ docker compose up -d --build
 ```
 
 Poi apri **<http://localhost:8080/plancia>** e, in un'altra finestra, **<http://localhost:8080/pubblico>**
-(sul proiettore: schermo intero con F11). Dopo aver cambiato il codice, rilancia lo stesso comando;
+(sul proiettore: schermo intero con F11). I suoni si comandano da **<http://localhost:8080/plancia-suoni>**: i file vanno
+in `dati/suoni/` e l'elenco in `dati/contenuti/suoni.csv`. Perché il proiettore suoni senza doverci cliccare, avvia Chrome
+con `--autoplay-policy=no-user-gesture-required` (o in Safari consenti la riproduzione automatica per il sito). Dopo aver cambiato il codice, rilancia lo stesso comando;
 se cambi solo i CSV o `config.json` basta `docker compose restart`. Per fermare: `docker compose down`.
 
 ### Senza Docker

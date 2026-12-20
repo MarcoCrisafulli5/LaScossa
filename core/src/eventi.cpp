@@ -27,6 +27,9 @@ std::string_view nome(TipoEvento t) {
         case TipoEvento::PassaTurno: return "PASSA_TURNO";
         case TipoEvento::AvviaTimer: return "AVVIA_TIMER";
         case TipoEvento::TimerScaduto: return "TIMER_SCADUTO";
+        case TipoEvento::PausaTimer: return "PAUSA_TIMER";
+        case TipoEvento::RiprendiTimer: return "RIPRENDI_TIMER";
+        case TipoEvento::MostraElenco: return "MOSTRA_ELENCO";
         case TipoEvento::Annulla: return "ANNULLA";
     }
     return "?";

@@ -10,7 +10,7 @@ import type { Invia } from "./Plancia";
 const ESITI: Partial<Record<Esa["stato"], string>> = {
   Indovinata: "Indovinata",
   Rivelata: "Rivelata dal conduttore",
-  Scaduta: "Tempo scaduto: frase rivelata",
+  Scaduta: "Tempo scaduto: il pubblico non vede la frase finché non la riveli",
 };
 
 export function EsaPlancia({ v, e, invia }: { v: VistaPlancia; e: Esa; invia: Invia }) {

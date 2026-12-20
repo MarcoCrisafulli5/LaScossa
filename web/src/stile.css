@@ -44,6 +44,11 @@
   --duello-casella-testo: #0d1021;
   --duello-foto-sfondo: #343a66;
 
+  /* Soundboard (15/12): sottofondo che suona, lampo di un effetto appena premuto */
+  --suono-in-corso: #4cc9f0;
+  --suono-in-corso-luce: rgba(76, 201, 240, 0.35);
+  --suono-lampo: #ffd23f;
+
   --raggio: 12px;
   --font: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
 }
@@ -104,7 +109,8 @@ input, textarea {
 }
 .barra .marchio { font-weight: 800; color: var(--accento); letter-spacing: 0.04em; }
 .barra .stato { color: var(--testo-tenue); }
-.barra .spazio { flex: 1; }
+.barra .spazio,
+.azioni .spazio { flex: 1; }
 
 .connessione { display: inline-flex; align-items: center; gap: 0.4em; font-size: 0.9em; }
 .connessione::before { content: ""; width: 0.7em; height: 0.7em; border-radius: 50%; background: var(--sbagliata); }
@@ -435,6 +441,8 @@ input, textarea {
 .indizio.visibile { opacity: 1; background: var(--superficie-2); }
 .frase-pubblico { font-size: 5.2cqw; font-weight: 900; line-height: 1.1; color: var(--accento); text-wrap: balance; }
 .frase-pubblico.indovinata { color: var(--giusta); }
+/* Rivelata dal conduttore (anche a tempo scaduto): colore neutro, né giusta né sbagliata (20/12). */
+.frase-pubblico.rivelata { color: var(--testo); }
 .barra-pubblico.barra-timer { width: 80cqw; height: 5cqw; margin: 0; border-width: 0.4cqw; border-radius: 2cqw; }
 .barra-pubblico .barra-timer-secondi { font-size: 3.4cqw; line-height: 5cqw; }
 
@@ -686,3 +694,70 @@ button.rivela-finale { font-size: 1.25em; padding: 0.9em 1.6em; background: var(
 .caselle-duello.rivelata .casella-duello { background: var(--duello-casella); color: var(--duello-casella-testo); }
 .duello-esito { font-size: 4.5cqw; font-weight: 900; text-transform: uppercase; color: var(--accento); }
 .duello-esito.giusta { color: var(--giusta); }
+
+/* ------------------------------------------------------------------ soundboard (/plancia-suoni, 15/12) */
+.plancia-suoni .barra { flex-wrap: wrap; }
+.contenuto-suoni { grid-template-columns: 1fr 300px; }
+.griglia-suoni { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 0.6rem; }
+.suono {
+  position: relative;
+  min-height: 92px;
+  display: grid;
+  align-content: center;
+  gap: 0.3rem;
+  text-align: left;
+  padding: 0.8rem 1rem;
+  transition: background-color 0.15s ease, box-shadow 0.15s ease;
+}
+.suono .nome-suono { font-size: 1.1em; font-weight: 800; }
+.suono .dettagli-suono { font-size: 0.8em; color: var(--testo-tenue); }
+.suono kbd {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  font: inherit;
+  font-size: 0.75em;
+  font-weight: 700;
+  padding: 0.05em 0.45em;
+  border: 1px solid var(--bordo);
+  border-radius: 6px;
+  color: var(--testo-tenue);
+}
+.suono.sottofondo { border-style: dashed; }
+.suono.in-corso {
+  border: 2px solid var(--suono-in-corso);
+  box-shadow: 0 0 0 3px var(--suono-in-corso-luce);
+}
+.suono.in-corso .dettagli-suono { color: var(--suono-in-corso); font-weight: 700; }
+.suono.lampo { border-color: var(--suono-lampo); box-shadow: inset 0 0 0 2px var(--suono-lampo); }
+.volume-suoni { display: inline-flex; align-items: center; gap: 0.5em; color: var(--testo-tenue); }
+.volume-suoni input { width: 130px; accent-color: var(--accento); }
+.volume-suoni span { min-width: 2.2em; text-align: right; color: var(--testo); font-variant-numeric: tabular-nums; }
+.uscita-audio { margin: 0.4rem 0; padding: 0.5rem 0.7rem; border-radius: var(--raggio); border: 2px solid var(--bordo); }
+.uscita-audio.scelta { border-color: var(--accento); }
+.messaggi a { color: var(--accento); }
+@media (prefers-reduced-motion: reduce) {
+  .suono { transition: none; }
+}
+
+/* ================================================================ Regole in plancia (20/12) */
+/* Solo per i conduttori: il pulsante è piccolo, il banner va a capo sotto la riga del titolo. */
+.regole-pulsante { font-size: 0.85em; padding: 0.3em 0.9em; }
+.banner-regole {
+  order: 1;
+  flex-basis: 100%;
+  background: var(--superficie-2);
+  border: 2px solid var(--accento);
+  border-radius: var(--raggio);
+  padding: 0.8rem 1rem;
+}
+.banner-regole-titolo {
+  margin-bottom: 0.4rem;
+  font-size: 0.85em;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--accento);
+}
+.banner-regole-testo { white-space: pre-line; line-height: 1.45; max-width: 75ch; }
+.regole-riga { margin-bottom: 0.8rem; }

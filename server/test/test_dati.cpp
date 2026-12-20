@@ -208,7 +208,7 @@ TEST_CASE("config: tempi di La Scossa in millisecondi") {
     Configurazione cfg;
     Impostazioni imp;
     CHECK(cfg.lascossa.attesa_esito_ms == 2500);
-    CHECK(cfg.lascossa.comparsa_alternativa_ms == 300);
+    CHECK(cfg.lascossa.comparsa_alternativa_ms == 800);  // 20/12: più lente (prima 300)
     leggi_config(R"({"lascossa":{"attesaEsitoMs":3000,"comparsaAlternativaMs":0}})", cfg, imp);
     CHECK(cfg.lascossa.attesa_esito_ms == 3000);
     CHECK(cfg.lascossa.comparsa_alternativa_ms == 0);  // 0 = tutte insieme
@@ -412,6 +412,67 @@ TEST_CASE("concorrenti: nome obbligatorio, foto facoltativa; foto mancanti tolte
                       [](const std::string& a) { return a.find("mod8_duelli.csv: nessuna parola") != std::string::npos; }));
 }
 
+TEST_CASE("suoni: catalogo con colonne facoltative, ripetuti scartati, errori con file e riga") {
+    std::vector<std::string> avvisi;
+    const auto s = leggi_suoni(leggi_csv("nome;file;tipo;gruppo;volume;tasto\n"
+                                         "Applauso;applauso.mp3;effetto;Sala;90;A\n"
+                                         "Suspense;suspense.ogg;Sottofondo;;;s\n"
+                                         "Giusto;giusto.wav;;Esiti;;a\n"
+                                         "Applauso;altro.mp3;;;;\n",
+                                         "suoni.csv"),
+                               "suoni.csv", avvisi);
+    REQUIRE(s.size() == 3);
+    CHECK(s[0].nome == "Applauso");
+    CHECK_FALSE(s[0].sottofondo);
+    CHECK(s[0].gruppo == "Sala");
+    CHECK(s[0].volume == 90);
+    CHECK(s[0].tasto == "a");  // le scorciatoie in minuscolo
+    CHECK(s[1].sottofondo);
+    CHECK(s[1].gruppo == "Suoni");  // gruppo vuoto: quello di default
+    CHECK(s[1].volume == 100);
+    CHECK(s[2].tasto.empty());  // tasto già usato: niente scorciatoia, con un avviso
+    REQUIRE(avvisi.size() == 2);
+    CHECK(avvisi[0].find("suoni.csv riga 4: tasto \"a\" già usato") != std::string::npos);
+    CHECK(avvisi[1].find("suoni.csv riga 5: suono \"Applauso\" ripetuto") != std::string::npos);
+
+    // Solo le colonne obbligatorie.
+    CHECK(leggi_suoni(leggi_csv("nome;file\nGong;gong.mp3\n", "s.csv"), "s.csv", avvisi).size() == 1);
+
+    CHECK_THROWS_WITH_AS(leggi_suoni(leggi_csv("nome;file\nGong;\n", "s.csv"), "s.csv", avvisi),
+                         doctest::Contains("s.csv riga 2: file vuoto"), ErroreDati);
+    CHECK_THROWS_WITH_AS(leggi_suoni(leggi_csv("nome;file;tipo\nGong;g.mp3;musica\n", "s.csv"), "s.csv", avvisi),
+                         doctest::Contains("s.csv riga 2: tipo \"musica\" non valido"), ErroreDati);
+    CHECK_THROWS_WITH_AS(leggi_suoni(leggi_csv("nome;file;volume\nGong;g.mp3;101\n", "s.csv"), "s.csv", avvisi),
+                         doctest::Contains("s.csv riga 2: volume \"101\" non valido"), ErroreDati);
+    CHECK_THROWS_WITH_AS(leggi_suoni(leggi_csv("nome;file;tasto\nGong;g.mp3;F1\n", "s.csv"), "s.csv", avvisi),
+                         doctest::Contains("s.csv riga 2: tasto \"f1\" non valido"), ErroreDati);
+}
+
+TEST_CASE("suoni: i file mancanti restano fuori con un avviso; config del volume e della sfumatura") {
+    test::CartellaTemporanea d;
+    d.scrivi("config.json", R"({"suoni":{"volume":60,"sfumaturaMs":800}})");
+    d.scrivi("contenuti/mod1_estas.csv", "categoria;oggetto;appartiene\nFiumi;Po;si\n");
+    d.scrivi("contenuti/suoni.csv", "nome;file\nGong;gong.mp3\nManca;manca.mp3\nFuori;../config.json\n");
+    d.scrivi("suoni/gong.mp3", "mp3");
+    const DatiSerata dati = carica_dati(d.percorso());
+    REQUIRE(dati.suoni.size() == 1);
+    CHECK(dati.suoni[0].nome == "Gong");
+    CHECK(std::count_if(dati.avvisi.begin(), dati.avvisi.end(),
+                        [](const std::string& a) { return a.find("non trovato in suoni/") != std::string::npos; }) == 2);
+    CHECK(dati.impostazioni.volume_suoni == 60);
+    CHECK(dati.impostazioni.sfumatura_suoni_ms == 800);
+
+    Configurazione cfg;
+    Impostazioni imp;
+    leggi_config("{}", cfg, imp);
+    CHECK(imp.volume_suoni == 80);
+    CHECK(imp.sfumatura_suoni_ms == 1500);
+    CHECK_THROWS_WITH_AS(leggi_config(R"({"suoni":{"volume":120}})", cfg, imp), doctest::Contains("suoni.volume"),
+                         ErroreDati);
+    CHECK_THROWS_WITH_AS(leggi_config(R"({"suoni":{"sfumaturaMs":20000}})", cfg, imp),
+                         doctest::Contains("suoni.sfumaturaMs"), ErroreDati);
+}
+
 TEST_CASE("config: tempi dei Duelli") {
     Configurazione cfg;
     Impostazioni imp;
@@ -419,13 +480,34 @@ TEST_CASE("config: tempi dei Duelli") {
     CHECK(cfg.duelli.seconda_lettera_ms == 3000);
     CHECK(cfg.duelli.lettera_ms == 2000);
     CHECK(cfg.duelli.cambio_parola_ms == 1500);
-    leggi_config(R"({"duelli":{"timerSec":45,"secondaLetteraSec":5,"lettereOgniSec":4,"cambioParolaMs":1000}})", cfg, imp);
+    CHECK(cfg.duelli.ritardo_ms == 1000);
+    CHECK(cfg.centos.ritardo_ms == 1500);
+    leggi_config(R"({"duelli":{"timerSec":45,"secondaLetteraSec":5,"lettereOgniSec":4,"cambioParolaMs":1000,
+                     "ritardoTimerMs":1500},"centos":{"ritardoAvvioMs":2000}})", cfg, imp);
+    CHECK(cfg.duelli.ritardo_ms == 1500);
+    CHECK(cfg.centos.ritardo_ms == 2000);
+    CHECK_THROWS_WITH_AS(leggi_config(R"({"centos":{"ritardoAvvioMs":9000}})", cfg, imp),
+                         doctest::Contains("centos.ritardoAvvioMs"), ErroreDati);
     CHECK(cfg.duelli.seconda_lettera_ms == 5000);
     CHECK(cfg.duelli.orologio_ms == 45000);
     CHECK(cfg.duelli.lettera_ms == 4000);
     CHECK(cfg.duelli.cambio_parola_ms == 1000);
     CHECK_THROWS_WITH_AS(leggi_config(R"({"duelli":{"lettereOgniSec":0}})", cfg, imp),
                          doctest::Contains("duelli.lettereOgniSec"), ErroreDati);
+}
+
+TEST_CASE("regole.md: una sezione per modalità, solo per le plance") {
+    std::vector<std::string> avvisi;
+    const auto r = leggi_regole("# Regole del gioco\r\nnota ignorata\r\n\r\n## Estas\r\n\r\nRiga uno\r\n- punto\r\n\r\n"
+                                "## centos\nCento secondi.\n## boh\ntesto perso\n",
+                                avvisi);
+    REQUIRE(r.size() == kTutteLeModalita.size());
+    CHECK(r[static_cast<std::size_t>(IdModalita::Estas)] == "Riga uno\n- punto");
+    CHECK(r[static_cast<std::size_t>(IdModalita::Centos)] == "Cento secondi.");
+    CHECK(r[static_cast<std::size_t>(IdModalita::Esa)].empty());
+    REQUIRE(avvisi.size() == 1);
+    CHECK(avvisi[0].find("\"boh\" sconosciuta") != std::string::npos);
+    CHECK(chiave_modalita(IdModalita::LaScossa) == "lascossa");
 }
 
 TEST_CASE("storico delle parole dei duelli: file modificabile a mano, aggiunte in fondo") {

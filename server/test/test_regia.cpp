@@ -59,8 +59,10 @@ TEST_CASE("hello: snapshot per ruolo; il pubblico non può inviare eventi") {
     Regia r(d.percorso(), false);
     r.connesso(kPubblico);
     auto m = per(r.messaggio(kPubblico, R"({"tipo":"hello","ruolo":"pubblico"})", 5), kPubblico);
-    REQUIRE(m.size() == 1);
+    REQUIRE(m.size() == 2);
     CHECK(m[0]["tipo"] == "snapshot");
+    CHECK(m[1]["tipo"] == "audio");  // catalogo dei suoni da precaricare (vuoto senza suoni.csv)
+    CHECK(m[1]["catalogo"].empty());
     CHECK(m[0]["vista"]["modalita"].is_null());
     CHECK_FALSE(m[0]["vista"].contains("ammessi"));
 
@@ -205,7 +207,7 @@ void prepara_esa(const test::CartellaTemporanea& d) {
 }
 }  // namespace
 
-TEST_CASE("ESA: TIMER_SCADUTO lo genera il server; la frase arriva al pubblico solo dopo") {
+TEST_CASE("ESA: TIMER_SCADUTO lo genera il server; la frase arriva al pubblico solo con RIVELA") {
     test::CartellaTemporanea d;
     prepara_esa(d);
     Sala s(d, true);
@@ -231,10 +233,16 @@ TEST_CASE("ESA: TIMER_SCADUTO lo genera il server; la frase arriva al pubblico s
     out = s.regia.scadenza(6000);
     REQUIRE(per(out, kPubblico).size() == 1);
     CHECK(per(out, kPubblico)[0]["vista"]["esa"]["stato"] == "Scaduta");
-    CHECK(per(out, kPubblico)[0]["vista"]["esa"]["frase"] == "Il dado è tratto");
+    // allo scadere la frase non compare da sola (20/12)
+    CHECK(per(out, kPubblico)[0].dump().find("dado") == std::string::npos);
     CHECK(s.regia.partita().registro().back().tipo == TipoEvento::TimerScaduto);
     CHECK_FALSE(s.regia.prossima_scadenza().has_value());
     CHECK(s.regia.scadenza(9000).empty());  // una volta sola
+
+    out = s.invia("RIVELA");
+    REQUIRE(per(out, kPubblico).size() == 1);
+    CHECK(per(out, kPubblico)[0]["vista"]["esa"]["stato"] == "Rivelata");
+    CHECK(per(out, kPubblico)[0]["vista"]["esa"]["frase"] == "Il dado è tratto");
 }
 
 TEST_CASE("ESA: ripresa dopo un crash con un timer che correva -> pausa generale") {
@@ -404,7 +412,7 @@ TEST_CASE("Triello: materia a scatola chiusa, valore solo con la domanda, mai la
 
 TEST_CASE("Centos: due timer dal server, il pubblico non vede mai risposta né domanda successiva") {
     test::CartellaTemporanea d;
-    prepara(d, R"({"concorrenti":{"numero":3},"centos":{"durataSec":20,"tentativoSec":5}})");
+    prepara(d, R"({"concorrenti":{"numero":3},"centos":{"durataSec":20,"tentativoSec":5,"ritardoAvvioMs":0}})");
     d.scrivi("contenuti/mod6_centos.csv",
              "domanda;risposta\n"
              "Qual è la capitale del Portogallo?;Lisbona\n"
@@ -526,7 +534,7 @@ constexpr IdClient kPlanciaDuello = 3;
 constexpr IdClient kPubblicoDuello = 4;
 
 void prepara_duelli(const test::CartellaTemporanea& d) {
-    prepara(d, R"({"duelli":{"timerSec":60,"secondaLetteraSec":3,"lettereOgniSec":2,"cambioParolaMs":1500}})");
+    prepara(d, R"({"duelli":{"timerSec":60,"secondaLetteraSec":3,"lettereOgniSec":2,"cambioParolaMs":1500,"ritardoTimerMs":0}})");
     d.scrivi("contenuti/mod2_esa.csv", "indizio1;indizio2;indizio3;soluzione\nDado;Rubicone;Cesare;Il dado è tratto\n");
     d.scrivi("contenuti/mod8_duelli.csv",
              "parola;definizione\nCane;Il migliore amico dell'uomo\nAcqua;Bolle a cento gradi al livello del mare\n");
@@ -659,14 +667,17 @@ TEST_CASE("Duelli: ripresa dopo un crash con l'orologio che corre, storico ricos
     test::CartellaTemporanea d;
     prepara_duelli(d);
     std::string parola;
+    std::vector<std::string> giocate;
     std::filesystem::path registro_duelli;
     {
         SalaDuelli s(d);
         s.duello("SCEGLI_CATEGORIA", 0);
         s.duello("SCEGLI_CATEGORIA", 1);
         s.duello("MOSTRA_DOMANDA", -1, 1000);
-        s.duello("CONFERMA_SBAGLIATA", -1, 4000);
+        CHECK(rifiutato(s.duello("CONFERMA_SBAGLIATA", -1, 3000), kPlanciaDuello));  // 20/12: non si segna
+        s.duello("CONFERMA_GIUSTA", -1, 4000);  // parola nuova a Bruno
         parola = s.d().parola()->parola;
+        giocate = s.d().giocate();
         registro_duelli = s.regia.file_registro_duelli();
     }
     fs::remove(d.percorso() / "duelli" / "usate.csv");  // crash tra il registro e lo storico
@@ -678,7 +689,163 @@ TEST_CASE("Duelli: ripresa dopo un crash con l'orologio che corre, storico ricos
     CHECK(s.d().palla() == 1);
     CHECK(s.d().in_pausa());  // l'orologio di Bruno correva
     CHECK(s.d().orologio(1).residuo_ms() == 60000);  // fermo all'ultimo evento registrato
-    CHECK(leggi_parole_usate(s.regia.file_parole_usate()) == std::vector<std::string>{parola});
+    CHECK(leggi_parole_usate(s.regia.file_parole_usate()) == giocate);
+    CHECK(giocate.size() == 2);
     CHECK(std::any_of(s.regia.avvisi().begin(), s.regia.avvisi().end(),
                       [](const std::string& a) { return a.find("orologio del duello") != std::string::npos; }));
+}
+
+namespace {
+
+constexpr IdClient kSuoni = 10;
+
+
+std::string suono(const std::string& id, const std::string& azione, const json& extra = json::object()) {
+    json m = {{"tipo", "suono"}, {"id", id}, {"azione", azione}};
+    m.update(extra);
+    return m.dump();
+}
+
+void prepara_suoni(const test::CartellaTemporanea& d) {
+    prepara(d);
+    d.scrivi("contenuti/suoni.csv", "nome;file;tipo;gruppo;volume;tasto\n"
+                                    "Applauso;applauso.mp3;effetto;Sala;90;a\n"
+                                    "Suspense;suspense.ogg;sottofondo;Sottofondi;;s\n");
+    d.scrivi("suoni/applauso.mp3", "mp3");
+    d.scrivi("suoni/suspense.ogg", "ogg");
+}
+
+}  // namespace
+
+TEST_CASE("Suoni: la soundboard suona sull'uscita scelta, ferma e regola il volume su entrambi i pubblici") {
+    test::CartellaTemporanea d;
+    prepara_suoni(d);
+    Sala s(d);
+    s.regia.connesso(kSuoni);
+    s.regia.connesso(kPubblicoDuello);
+    auto out = s.regia.messaggio(kSuoni, R"({"tipo":"hello","ruolo":"plancia-suoni"})", 10);
+    json v = per(out, kSuoni).back()["vista"];
+    REQUIRE(v["catalogo"].size() == 2);
+    CHECK(v["catalogo"][1]["sottofondo"] == true);
+    CHECK(v["catalogo"][0]["tasto"] == "a");
+    CHECK(v["uscita"] == "serata");
+    CHECK(v["volume"] == 80);
+    CHECK(v["uscite"][0]["collegati"] == 1);  // il pubblico della Sala
+    CHECK(v["uscite"][0]["sbloccati"] == 0);
+
+    // Il pubblico del duello si collega: riceve vista e stato audio; la soundboard lo conta.
+    out = s.regia.messaggio(kPubblicoDuello, R"({"tipo":"hello","ruolo":"pubblico-duello"})", 20);
+    auto pd = per(out, kPubblicoDuello);
+    REQUIRE(pd.size() == 2);
+    CHECK(pd[1]["tipo"] == "audio");
+    CHECK(pd[1]["azione"] == "stato");
+    CHECK(pd[1]["catalogo"].size() == 2);
+    CHECK(pd[1]["catalogo"][0]["file"] == "applauso.mp3");
+    CHECK_FALSE(pd[1]["catalogo"][0].contains("tasto"));  // i tasti servono solo alla soundboard
+    CHECK(per(out, kSuoni).back()["vista"]["uscite"][1]["collegati"] == 1);
+
+    // Il browser del pubblico sblocca l'audio: la soundboard lo vede. Un secondo messaggio uguale non cambia nulla.
+    out = s.regia.messaggio(kPubblico, R"({"tipo":"statoAudio","sbloccato":true})", 30);
+    CHECK(per(out, kSuoni).back()["vista"]["uscite"][0]["sbloccati"] == 1);
+    CHECK(s.regia.messaggio(kPubblico, R"({"tipo":"statoAudio","sbloccato":true})", 31).empty());
+
+    // Effetto sull'uscita della serata: solo il pubblico della serata lo riceve.
+    out = s.regia.messaggio(kSuoni, suono("s1", "suona", {{"nome", "Applauso"}}), 40);
+    CHECK(per(out, kSuoni).front()["tipo"] == "ack");
+    REQUIRE(per(out, kPubblico).size() == 1);
+    CHECK(per(out, kPubblico)[0]["tipo"] == "audio");
+    CHECK(per(out, kPubblico)[0]["azione"] == "suona");
+    CHECK(per(out, kPubblico)[0]["nome"] == "Applauso");
+    CHECK(per(out, kPubblicoDuello).empty());
+    CHECK(per(out, kPlancia).empty());  // le plance di gioco non c'entrano
+
+    // Doppio invio: solo ack, il suono non riparte.
+    out = s.regia.messaggio(kSuoni, suono("s1", "suona", {{"nome", "Applauso"}}), 41);
+    CHECK(per(out, kPubblico).empty());
+
+    // Si passa all'uscita del duello: il sottofondo va lì e la soundboard lo vede in corso.
+    s.regia.messaggio(kSuoni, suono("s2", "uscita", {{"uscita", "duello"}}), 50);
+    out = s.regia.messaggio(kSuoni, suono("s3", "suona", {{"nome", "Suspense"}}), 60);
+    CHECK(per(out, kPubblico).empty());
+    REQUIRE(per(out, kPubblicoDuello).size() == 1);
+    v = per(out, kSuoni).back()["vista"];
+    REQUIRE(v["inCorso"].size() == 1);
+    CHECK(v["inCorso"][0]["nome"] == "Suspense");
+    CHECK(v["inCorso"][0]["uscita"] == "duello");
+    CHECK(v["inCorso"][0]["dalMs"] == 60);
+
+    // Lo stesso sottofondo due volte: rifiutato.
+    out = s.regia.messaggio(kSuoni, suono("s4", "suona", {{"nome", "Suspense"}}), 61);
+    CHECK(per(out, kSuoni).front()["tipo"] == "reject");
+
+    // Un pubblico del duello che si ricollega riprende il sottofondo in corso.
+    s.regia.connesso(12);
+    out = s.regia.messaggio(12, R"({"tipo":"hello","ruolo":"pubblico-duello"})", 70);
+    CHECK(per(out, 12)[1]["sottofondi"] == json::array({"Suspense"}));
+    out = s.regia.disconnesso(12, 71);
+    CHECK(per(out, kSuoni).back()["vista"]["uscite"][1]["collegati"] == 1);
+
+    // Volume e "ferma" arrivano a tutti i pubblici, qualunque sia l'uscita scelta.
+    out = s.regia.messaggio(kSuoni, suono("s5", "volume", {{"valore", 35}}), 80);
+    CHECK(per(out, kPubblico)[0]["valore"] == 35);
+    CHECK(per(out, kPubblicoDuello)[0]["valore"] == 35);
+    CHECK(per(out, kSuoni).back()["vista"]["volume"] == 35);
+    out = s.regia.messaggio(kSuoni, suono("s6", "ferma", {{"nome", "Suspense"}}), 90);
+    CHECK(per(out, kPubblico)[0]["azione"] == "ferma");
+    CHECK(per(out, kPubblicoDuello)[0]["azione"] == "ferma");
+    CHECK(per(out, kSuoni).back()["vista"]["inCorso"].empty());
+    out = s.regia.messaggio(kSuoni, suono("s7", "fermaTutto"), 95);
+    CHECK(per(out, kPubblico)[0]["azione"] == "fermaTutto");
+    CHECK(per(out, kPubblicoDuello)[0]["azione"] == "fermaTutto");
+
+    // Niente di tutto questo tocca le partite.
+    CHECK(s.regia.partita().registro().empty());
+}
+
+TEST_CASE("Suoni: comandi rifiutati e ruoli separati") {
+    test::CartellaTemporanea d;
+    prepara_suoni(d);
+    Sala s(d);
+    s.regia.connesso(kSuoni);
+    s.regia.messaggio(kSuoni, R"({"tipo":"hello","ruolo":"plancia-suoni"})", 0);
+
+    const auto rifiuto = [&](IdClient c, const std::string& m) {
+        const auto r = per(s.regia.messaggio(c, m, 1), c);
+        return !r.empty() && r.front()["tipo"] == "reject";
+    };
+    CHECK(rifiuto(kSuoni, suono("a", "suona", {{"nome", "Fischio"}})));      // non nel catalogo
+    CHECK(rifiuto(kSuoni, suono("b", "volume", {{"valore", 101}})));
+    CHECK(rifiuto(kSuoni, suono("c", "uscita", {{"uscita", "plancia"}})));
+    CHECK(rifiuto(kSuoni, suono("d", "balla")));
+    CHECK(rifiuto(kSuoni, R"({"tipo":"suono","azione":"fermaTutto"})"));    // senza id
+    CHECK(rifiuto(kPlancia, suono("e", "suona", {{"nome", "Applauso"}})));  // la plancia di gioco non suona
+    CHECK(rifiuto(kPubblico, suono("f", "suona", {{"nome", "Applauso"}})));
+    CHECK(rifiuto(kSuoni, evento("g", "AVVIA_SERATA")));                    // la soundboard non gioca
+    CHECK(rifiuto(kSuoni, R"({"tipo":"statoAudio","sbloccato":true})"));    // lo stato audio è dei pubblici
+    CHECK(s.regia.partita().registro().empty());
+}
+
+TEST_CASE("Suoni: il PIN della plancia vale anche per la soundboard") {
+    test::CartellaTemporanea d;
+    prepara(d, R"({"concorrenti":{"numero":3},"plancia":{"pin":"4321"}})");
+    Regia r(d.percorso(), false);
+    r.connesso(kSuoni);
+    auto m = per(r.messaggio(kSuoni, R"({"tipo":"hello","ruolo":"plancia-suoni"})", 0), kSuoni);
+    CHECK(m[0]["tipo"] == "reject");
+    m = per(r.messaggio(kSuoni, R"({"tipo":"hello","ruolo":"plancia-suoni","pin":"4321"})", 0), kSuoni);
+    CHECK(m[0]["tipo"] == "snapshot");
+    CHECK(m[0]["vista"]["catalogo"].empty());  // senza suoni.csv: catalogo vuoto
+}
+
+TEST_CASE("regole: le ricevono le plance, mai il pubblico (20/12)") {
+    test::CartellaTemporanea d;
+    prepara(d);
+    d.scrivi("contenuti/regole.md", "# Regole\n\n## estas\nSi dice Estas o non Estas.\n\n## duelli\nUno contro uno.\n");
+    Sala s(d, true);
+    auto out = s.invia("AVVIA_SERATA");
+    const json regole = per(out, kPlancia).back()["vista"]["server"]["regole"];
+    REQUIRE(regole.size() == kTutteLeModalita.size());
+    CHECK(regole[static_cast<std::size_t>(IdModalita::Estas)] == "Si dice Estas o non Estas.");
+    CHECK(regole[static_cast<std::size_t>(IdModalita::Duelli)] == "Uno contro uno.");
+    CHECK(per(out, kPubblico).back().dump().find("Estas o non Estas.") == std::string::npos);
 }

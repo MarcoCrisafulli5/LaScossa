@@ -24,7 +24,7 @@ Centos nuova() { return Centos(domande(), kManche, kTentativo, 2); }
 
 Partita in_gioco_centos() {
     Configurazione cfg;
-    cfg.centos = {static_cast<int>(kManche), static_cast<int>(kTentativo), 2};
+    cfg.centos = {static_cast<int>(kManche), static_cast<int>(kTentativo), 2, 0};  // ritardo: test a parte
     Contenuti c;
     c.estas = {{"Fiumi italiani", {{"Po", true}}}};
     c.centos = domande();
@@ -178,6 +178,46 @@ TEST_CASE("Centos: la pausa generale congela i due timer e blocca i 5 s") {
     REQUIRE(p.applica(ev(TipoEvento::RiprendiGenerale, 50000)));
     CHECK(*p.serata().prossima_scadenza() == 53000);
     CHECK(centos(p).timer_manche().scadenza_ms() == 138000);
+}
+
+TEST_CASE("Centos: la manche parte ritardo_ms dopo la prima domanda (20/12)") {
+    Centos m(domande(), kManche, kTentativo, 2, 1500);
+    REQUIRE(m.gestisci(ev(TipoEvento::MostraDomanda, 1000), nullptr));
+    REQUIRE(m.domanda_in_onda() != nullptr);  // la domanda è subito in onda
+    CHECK(m.timer_manche().totale_ms() == 1500 + kManche);
+    CHECK(m.timer_manche().durata_ms() == kManche);
+    CHECK(*m.prossima_scadenza() == 1000 + 1500 + kManche);
+}
+
+TEST_CASE("Centos: la pausa dei timer congela 100 s e 5 s ma lascia cambiare domanda (20/12)") {
+    Partita p = in_gioco_centos();
+    REQUIRE(p.applica(ev(TipoEvento::MostraDomanda, 0)));
+    CHECK_FALSE(p.applica(ev(TipoEvento::RiprendiTimer, 5000)));  // non in pausa
+    REQUIRE(p.applica(ev(TipoEvento::AvviaTimer, 10000)));     // 5 s fino a 15000
+    REQUIRE(p.applica(ev(TipoEvento::PausaTimer, 12000)));
+    CHECK(centos(p).timer_in_pausa());
+    CHECK_FALSE(p.serata().in_pausa());
+    CHECK_FALSE(p.serata().prossima_scadenza().has_value());
+    CHECK(centos(p).timer_manche().residuo_ms() == 88000);
+    CHECK(centos(p).timer_tentativo().residuo_ms() == 3000);
+    CHECK_FALSE(p.applica(ev(TipoEvento::PausaTimer, 12500)));  // già in pausa
+    CHECK_FALSE(p.applica(ev(TipoEvento::AvviaTimer, 13000)));
+
+    // in pausa si cambia domanda: va in onda con i 5 s pieni e fermi
+    REQUIRE(p.applica(ev(TipoEvento::ProssimaDomanda, 14000)));
+    CHECK(centos(p).domanda_in_onda()->testo == "Quante zampe ha un ragno?");
+    CHECK(centos(p).timer_tentativo().stato() == T::Spento);
+    CHECK(centos(p).timer_manche().stato() == T::InPausa);
+
+    // la pausa generale sopra la pausa dei timer: alla sua ripresa i timer restano fermi
+    REQUIRE(p.applica(ev(TipoEvento::PausaGenerale, 20000)));
+    REQUIRE(p.applica(ev(TipoEvento::RiprendiGenerale, 30000)));
+    CHECK(centos(p).timer_manche().stato() == T::InPausa);
+    CHECK_FALSE(p.serata().prossima_scadenza().has_value());
+
+    REQUIRE(p.applica(ev(TipoEvento::RiprendiTimer, 40000)));
+    CHECK_FALSE(centos(p).timer_in_pausa());
+    CHECK(centos(p).timer_manche().scadenza_ms() == 40000 + 88000);
 }
 
 TEST_CASE("Centos: annulla di un avvio dei 5 s; la manche torna in pausa al tempo del clic annullato") {

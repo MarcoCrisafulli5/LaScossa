@@ -232,6 +232,9 @@ await invia(plancia, "CONFERMA");
 verifica(pubblico.vista.triello.domanda.alternative[giustaTriello].stato === "giusta" &&
          pubblico.vista.triello.stato === "MateriaChiusa" && plancia.vista.triello.materie[0].vinta,
   "Triello: la giusta in verde chiude la materia");
+r = await invia(plancia, "MOSTRA_ELENCO");
+verifica(r.tipo === "ack" && pubblico.vista.triello.stato === "SceltaMateria" && pubblico.vista.triello.materie[0].chiusa,
+  "Triello: tra una materia e l'altra il pubblico rivede l'elenco, con la materia giocata chiusa");
 r = await invia(plancia, "PROSSIMA_DOMANDA");
 verifica(r.tipo === "ack" && plancia.vista.triello.materiaCorrente === 1 && pubblico.vista.triello.domanda === null,
   "Triello: prossima materia, di nuovo a scatola chiusa");
@@ -250,6 +253,9 @@ const dopo = plancia.vista.centos.anteprima;
 verifica(r.tipo === "ack" && pubblico.vista.centos.domanda === inOnda.testo &&
          pubblico.vista.centos.timerManche.stato === "corre" && pubblico.vista.centos.timerTentativo.stato === "spento",
   "Centos: domanda in onda, manche che corre, 5 s pieni e fermi");
+const manche = pubblico.vista.centos.timerManche;
+verifica(manche.totaleMs - manche.durataMs === 1500,
+  `Centos: i ${manche.durataMs / 1000} s partono 1,5 s dopo la domanda (centos.ritardoAvvioMs)`);
 verifica(!JSON.stringify(pubblico.vista).match(/risposta|anteprima/) &&
          (inOnda.risposta === "" || !JSON.stringify(pubblico.vista).includes(inOnda.risposta)) &&
          (!dopo || !JSON.stringify(pubblico.vista).includes(dopo.testo)),
@@ -279,6 +285,18 @@ verifica(r.tipo === "ack" && pubblico.vista.centos.domanda === dopo?.testo &&
          pubblico.vista.centos.timerTentativo.stato === "spento" && pubblico.vista.centos.avvii === 0 &&
          pubblico.vista.centos.timerManche.stato === "corre",
   "Centos: prossima domanda con i 5 s di nuovo pieni, la manche continua");
+await invia(plancia, "AVVIA_TIMER");
+r = await invia(plancia, "PAUSA_TIMER");
+verifica(r.tipo === "ack" && !pubblico.vista.pausa && pubblico.vista.centos.timerManche.stato === "pausa" &&
+         pubblico.vista.centos.timerTentativo.stato === "pausa",
+  "Centos: la pausa dei timer congela manche e 5 s senza pausa generale");
+const primaDellaPausa = pubblico.vista.centos.domanda;
+r = await invia(plancia, "PROSSIMA_DOMANDA");
+verifica(r.tipo === "ack" && pubblico.vista.centos.domanda !== primaDellaPausa && pubblico.vista.centos.timerManche.stato === "pausa",
+  "Centos: in pausa dei timer si cambia domanda e il pubblico la vede subito");
+verifica((await invia(plancia, "AVVIA_TIMER")).tipo === "reject", "Centos: in pausa dei timer i 5 s non partono");
+r = await invia(plancia, "RIPRENDI_TIMER");
+verifica(r.tipo === "ack" && pubblico.vista.centos.timerManche.stato === "corre", "Centos: Riprendi timer fa ripartire la manche");
 
 // --- Ghigliottina: coppie, colonna delle parole, timer dal server e parola finale solo con Rivela.
 // Per vedere la scadenza nella prova, ghigliottina.timerSec corto nella copia di dati/ (con 120 s si rivela prima).
@@ -355,13 +373,15 @@ while (lettereVisibili() === 1 && performance.now() - t0D < secondaMs + 2000) aw
 verifica(lettereVisibili() === 2,
   `Duelli: la seconda lettera scoperta dal server dopo ${(performance.now() - t0D).toFixed(0)} ms (attesa ${secondaMs} ms)`);
 r = await invia(planciaD, "CONFERMA_SBAGLIATA");
-verifica(r.tipo === "ack" && pubblicoD.vista.palla === 1 && pubblicoD.vista.ultimoEsito?.tipo === "sbagliata" &&
-  pubblicoD.vista.sinistra.orologio.corre === false && pubblicoD.vista.destra.orologio.corre === true,
-  "Duelli: sbagliata, la palla e l'orologio passano a destra sulla stessa parola");
+verifica(r.tipo === "reject" && pubblicoD.vista.palla === 0 && pubblicoD.vista.sinistra.orologio.corre === true,
+  `Duelli: la sbagliata non si segna, la palla resta a sinistra: "${r.motivo}"`);
 r = await invia(planciaD, "CONFERMA_GIUSTA");
-verifica(r.tipo === "ack" && pubblicoD.vista.palla === 0 && pubblicoD.vista.ultimoEsito?.parola === parolaD &&
+verifica(r.tipo === "ack" && pubblicoD.vista.palla === 1 && pubblicoD.vista.ultimoEsito?.parola === parolaD &&
   planciaD.vista.parola !== parolaD && senzaParola(planciaD.vista.parola),
-  "Duelli: giusta, parola chiusa al pubblico e parola nuova (coperta) alla sinistra");
+  "Duelli: giusta, parola chiusa al pubblico e parola nuova (coperta) alla destra");
+const partenzaD = pubblicoD.vista.destra.orologio.partenzaMs - pubblicoD.vista.ultimoEsito.t;
+verifica(partenzaD === planciaD.vista.cambioParolaMs + 1000,
+  `Duelli: l'orologio della destra parte dopo il cambio parola più 1 s di definizione (${partenzaD} ms)`);
 r = await invia(planciaD, "ANNULLA");
 verifica(r.tipo === "ack" && planciaD.vista.parola === parolaD && planciaD.vista.pausa,
   "Duelli: Annulla torna alla parola di prima, in pausa");
@@ -369,6 +389,56 @@ verifica(plancia.vista.debug.lunghezzaRegistro === registroSerata, "Duelli: il r
 verifica((await invia(planciaD, "NUOVA_PARTITA")).tipo === "reject", "Duelli: la nuova partita si apre solo dalla serata");
 verifica((await fetch(`${HTTP}/pubblico-duello`)).ok, "HTTP /pubblico-duello serve l'interfaccia");
 verifica((await fetch(`${HTTP}/foto/..%2Fconfig.json`)).status === 404, "HTTP: /foto non esce da dati/foto");
+
+// --- Suoni (15/12): la soundboard suona sull'uscita scelta, fuori dalle partite
+async function comando(c, azione, dati = {}) {
+  const id = "e2e-s" + ++n;
+  const prima = c.ricevuti.length;
+  c.ws.send(JSON.stringify({ tipo: "suono", id, azione, ...dati }));
+  while (!c.ricevuti.slice(prima).some((m) => m.id === id)) await attendi(5);
+  await attendi(30);
+  return c.ricevuti.slice(prima).find((m) => m.id === id);
+}
+const audioDa = (c, prima) => c.ricevuti.slice(prima).filter((m) => m.tipo === "audio");
+const suoni = await client("plancia-suoni");
+await attendi(100);
+const catalogo = suoni.vista?.catalogo ?? [];
+const effetto = catalogo.find((s) => !s.sottofondo);
+const sottofondo = catalogo.find((s) => s.sottofondo);
+verifica(effetto !== undefined && sottofondo !== undefined, `Suoni: catalogo da suoni.csv (${catalogo.length} suoni)`);
+const statoAudio = pubblico.ricevuti.find((m) => m.tipo === "audio" && m.azione === "stato");
+verifica(statoAudio?.catalogo.length === catalogo.length, "Suoni: il pubblico riceve il catalogo da precaricare");
+const file = await fetch(`${HTTP}/suoni/${encodeURIComponent(effetto.file)}`);
+verifica(file.ok && (file.headers.get("content-type") ?? "").startsWith("audio/"),
+  `Suoni: /suoni/${effetto.file} servito come ${file.headers.get("content-type")}`);
+verifica((await fetch(`${HTTP}/suoni/..%2Fconfig.json`)).status === 404, "HTTP: /suoni non esce da dati/suoni");
+
+pubblico.ws.send(JSON.stringify({ tipo: "statoAudio", sbloccato: true }));
+await attendi(100);
+verifica(suoni.vista.uscite.find((u) => u.id === "serata").sbloccati === 1, "Suoni: la soundboard vede l'audio sbloccato");
+
+let primaP = pubblico.ricevuti.length;
+let primaD = pubblicoD.ricevuti.length;
+r = await comando(suoni, "suona", { nome: effetto.nome });
+verifica(r.tipo === "ack" && audioDa(pubblico, primaP).some((m) => m.azione === "suona" && m.nome === effetto.nome) &&
+  audioDa(pubblicoD, primaD).length === 0, `Suoni: "${effetto.nome}" solo sul pubblico della serata`);
+await comando(suoni, "uscita", { uscita: "duello" });
+primaP = pubblico.ricevuti.length;
+primaD = pubblicoD.ricevuti.length;
+r = await comando(suoni, "suona", { nome: sottofondo.nome });
+verifica(r.tipo === "ack" && audioDa(pubblicoD, primaD).some((m) => m.nome === sottofondo.nome) &&
+  audioDa(pubblico, primaP).length === 0 && suoni.vista.inCorso[0]?.uscita === "duello",
+  `Suoni: sottofondo "${sottofondo.nome}" sull'uscita del duello, in corso in soundboard`);
+r = await comando(suoni, "fermaTutto");
+verifica(r.tipo === "ack" && audioDa(pubblico, primaP).some((m) => m.azione === "fermaTutto") &&
+  audioDa(pubblicoD, primaD).some((m) => m.azione === "fermaTutto") && suoni.vista.inCorso.length === 0,
+  "Suoni: Ferma tutto arriva a entrambi i pubblici");
+await comando(suoni, "uscita", { uscita: "serata" });
+verifica((await comando(suoni, "suona", { nome: "Non esiste" })).tipo === "reject", "Suoni: suono sconosciuto rifiutato");
+verifica((await invia(suoni, "AVVIA_SERATA")).tipo === "reject", "Suoni: la soundboard non manda eventi di gioco");
+verifica((await fetch(`${HTTP}/plancia-suoni`)).ok, "HTTP /plancia-suoni serve l'interfaccia");
+suoni.ws.close();
+
 planciaD.ws.close();
 pubblicoD.ws.close();
 

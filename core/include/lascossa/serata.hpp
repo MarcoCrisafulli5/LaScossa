@@ -44,7 +44,7 @@ struct ConfigDate {
 // Solo presentazione: la macchina a stati non li usa, viaggiano nelle viste.
 struct ConfigLaScossa {
     int attesa_esito_ms = 2500;          // suspense più lunga: è la modalità che dà il nome al gioco
-    int comparsa_alternativa_ms = 300;   // con "Mostra alternative" compaiono una ogni comparsa_alternativa_ms
+    int comparsa_alternativa_ms = 800;   // con "Mostra alternative" compaiono una ogni comparsa_alternativa_ms (20/12: 300 -> 800)
 };
 
 // Parametri della modalità 5 (config.json: triello.attesaEsitoMs, triello.comparsaAlternativaMs).
@@ -54,11 +54,13 @@ struct ConfigTriello {
     int comparsa_alternativa_ms = 400;  // con "Mostra domanda" le 4 alternative compaiono una alla volta
 };
 
-// Parametri della modalità 6 (config.json: centos.durataSec, centos.tentativoSec, centos.avviiPerDomanda).
+// Parametri della modalità 6 (config.json: centos.durataSec, centos.tentativoSec, centos.avviiPerDomanda,
+// centos.ritardoAvvioMs).
 struct ConfigCentos {
-    int manche_ms = 100000;     // durata di una manche: non si ferma mai, solo la pausa generale la congela
+    int manche_ms = 100000;     // durata di una manche: la congelano solo la pausa generale e la pausa dei timer
     int tentativo_ms = 5000;    // tempo del concorrente, avviato dalla plancia
     int avvii_per_domanda = 2;  // quante volte si possono avviare i 5 s sulla stessa domanda
+    int ritardo_ms = 1500;      // la manche parte questo tempo dopo che la prima domanda è in onda (20/12)
 };
 
 // Parametri della modalità 7 (config.json: ghigliottina.timerSec, ghigliottina.attesaEsitoMs).
@@ -68,13 +70,14 @@ struct ConfigGhigliottina {
 };
 
 // Parametri dei Duelli (config.json: duelli.timerSec, duelli.secondaLetteraSec, duelli.lettereOgniSec,
-// duelli.cambioParolaMs).
+// duelli.cambioParolaMs, duelli.ritardoTimerMs).
 // Li usa la partita del duello (duello.hpp), non la serata.
 struct ConfigDuelli {
     int orologio_ms = 60000;      // tempo di ciascun orologio a scalare
     int seconda_lettera_ms = 3000;  // l'iniziale si vede subito, la seconda lettera dopo seconda_lettera_ms
     int lettera_ms = 2000;          // poi una lettera ogni lettera_ms di gioco sulla parola
     int cambio_parola_ms = 1500;  // dopo una giusta o un rivela: parola ferma a schermo, orologi fermi
+    int ritardo_ms = 1000;        // quando compare una definizione, orologio e lettere partono dopo (20/12)
 };
 
 // Contenuti dei Duelli (contenuti/mod8_duelli.csv e contenuti/concorrenti.csv).

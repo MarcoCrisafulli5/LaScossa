@@ -1,6 +1,8 @@
 build/
 .vscode/
 
+notes.md
+
 # web
 web/node_modules/
 web/dist/
@@ -12,6 +14,9 @@ dati/duelli/
 # foto dei concorrenti dei duelli: persone vere, restano solo in locale (la cartella resta con .gitkeep)
 dati/foto/*
 !dati/foto/.gitkeep
+# suoni della soundboard: sigle e musiche possono avere diritti, restano solo in locale
+dati/suoni/*
+!dati/suoni/.gitkeep
 
 # configurazione di Claude Code (resta solo in locale)
 .claude/

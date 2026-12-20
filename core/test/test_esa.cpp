@@ -89,7 +89,7 @@ TEST_CASE("ESA: attesa, indizi e timer, scadenza, giusta allo scadere, rivela, f
     Traccia t;
     CHECK(m.gestisci(ev(TipoEvento::TimerScaduto, 1000 + kTotale), &t));
     CHECK(m.stato() == S::Scaduta);
-    CHECK(m.frase_rivelata());
+    CHECK_FALSE(m.frase_rivelata());  // allo scadere la frase non va al pubblico da sola (20/12)
     REQUIRE(t.size() == 1);
     CHECK(t[0].da == "InGioco");
     CHECK(t[0].a == "Scaduta");
@@ -114,6 +114,23 @@ TEST_CASE("ESA: attesa, indizi e timer, scadenza, giusta allo scadere, rivela, f
     CHECK(m.stato() == S::Finita);
     CHECK(m.giocate() == 2);
     CHECK_FALSE(m.gestisci(ev(TipoEvento::MostraDomanda, 90000), nullptr));
+}
+
+TEST_CASE("ESA: a tempo scaduto la frase la rivela il conduttore") {
+    Esa m(frasi(), kLettura, kRisposta);
+    REQUIRE(m.gestisci(ev(TipoEvento::MostraDomanda, 0), nullptr));
+    REQUIRE(m.gestisci(ev(TipoEvento::TimerScaduto, kTotale), nullptr));
+    CHECK_FALSE(m.frase_rivelata());
+
+    Traccia t;
+    CHECK(m.gestisci(ev(TipoEvento::Rivela, kTotale + 2000), &t));
+    CHECK(m.stato() == S::Rivelata);
+    CHECK(m.frase_rivelata());
+    REQUIRE(t.size() == 1);
+    CHECK(t[0].da == "Scaduta");
+    CHECK(t[0].a == "Rivelata");
+    CHECK_FALSE(m.gestisci(ev(TipoEvento::Rivela, kTotale + 3000), nullptr));  // una volta sola
+    CHECK_FALSE(m.gestisci(ev(TipoEvento::ConfermaGiusta, kTotale + 3000), nullptr));
 }
 
 TEST_CASE("ESA: risposta giusta ferma il timer") {

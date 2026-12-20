@@ -82,6 +82,9 @@ Esito CicloDomanda::su_mostrata(const Evento& e, Traccia* t) {
         case TipoEvento::ConfermaGiusta:
         case TipoEvento::ConfermaSbagliata:
         case TipoEvento::TimerScaduto:
+        case TipoEvento::PausaTimer:
+        case TipoEvento::RiprendiTimer:
+        case TipoEvento::MostraElenco:
         case TipoEvento::Annulla: break;
     }
     return non_ammesso(e.tipo, stato_);
@@ -120,6 +123,9 @@ Esito CicloDomanda::su_selezionata(const Evento& e, Traccia* t) {
         case TipoEvento::ConfermaGiusta:
         case TipoEvento::ConfermaSbagliata:
         case TipoEvento::TimerScaduto:
+        case TipoEvento::PausaTimer:
+        case TipoEvento::RiprendiTimer:
+        case TipoEvento::MostraElenco:
         case TipoEvento::Annulla: break;
     }
     return non_ammesso(e.tipo, stato_);
@@ -168,6 +174,9 @@ Esito CicloDomanda::su_sbagliata(const Evento& e, Traccia* t) {
         case TipoEvento::ConfermaGiusta:
         case TipoEvento::ConfermaSbagliata:
         case TipoEvento::TimerScaduto:
+        case TipoEvento::PausaTimer:
+        case TipoEvento::RiprendiTimer:
+        case TipoEvento::MostraElenco:
         case TipoEvento::Annulla: break;
     }
     return non_ammesso(e.tipo, stato_);

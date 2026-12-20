@@ -11,6 +11,7 @@ import { EsaPlancia } from "./EsaPlancia";
 import { CentosPlancia } from "./CentosPlancia";
 import { GhigliottinaPlancia } from "./GhigliottinaPlancia";
 import { EstasPlancia } from "./EstasPlancia";
+import { Regole } from "./Regole";
 
 const DURATA_MESSAGGIO_RIFIUTO_MS = 6000;
 const ID_DUELLI = 7; // IdModalita::Duelli: partita a parte, non si sceglie qui
@@ -208,8 +209,12 @@ function SceltaModalita({ v, invia }: { v: VistaPlancia; invia: Invia }) {
 function InGioco({ v, invia }: { v: VistaPlancia; invia: Invia }) {
   return (
     <section className="pannello">
-      <div className="azioni" style={{ justifyContent: "space-between", alignItems: "center", marginBottom: "1rem" }}>
+      <div className="azioni" style={{ alignItems: "center", marginBottom: "1rem" }}>
         <h2 style={{ margin: 0 }}>{v.modalitaAttiva?.nome}</h2>
+        {v.modalitaAttiva && (
+          <Regole regole={v.server.regole} id={v.modalitaAttiva.id} nome={v.modalitaAttiva.nome} />
+        )}
+        <span className="spazio" />
         <Pulsante v={v} invia={invia} evento="FINE_MODALITA">
           Fine modalità
         </Pulsante>
@@ -307,6 +312,9 @@ function Piede({ v }: { v: VistaPlancia }) {
       </a>
       <a href="/pubblico-duello" target="_blank" rel="noreferrer">
         Pubblico del duello
+      </a>
+      <a href="/plancia-suoni" target="_blank" rel="noreferrer">
+        Suoni
       </a>
       {v.server.statoDuello !== "SceltaDuellanti" && <span>Duello: {v.server.statoDuello}</span>}
       <a href="/debug" target="_blank" rel="noreferrer">

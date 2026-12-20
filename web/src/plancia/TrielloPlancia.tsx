@@ -86,6 +86,9 @@ export function TrielloPlancia({ v, t, invia }: { v: VistaPlancia; t: VistaTriel
               <button className="primario" disabled={!ammesso(v, "MOSTRA_DOMANDA")} onClick={() => invia("MOSTRA_DOMANDA")}>
                 Mostra domanda
               </button>
+              <button disabled={!ammesso(v, "MOSTRA_ELENCO")} onClick={() => invia("MOSTRA_ELENCO")}>
+                Torna all'elenco delle materie
+              </button>
             </div>
           </>
         )}
@@ -140,7 +143,13 @@ export function TrielloPlancia({ v, t, invia }: { v: VistaPlancia; t: VistaTriel
                   >
                     {t.stato === "MateriaChiusa" ? "Prossima materia" : "Prossima domanda"}
                   </button>
+                  <button disabled={inAttesa || !ammesso(v, "MOSTRA_ELENCO")} onClick={() => invia("MOSTRA_ELENCO")}>
+                    Mostra l'elenco delle materie
+                  </button>
                 </div>
+                <p className="tenue" style={{ fontSize: "0.85em" }}>
+                  L'elenco torna sul pubblico per far scegliere la prossima materia al concorrente.
+                </p>
                 {inAttesa && <p className="tenue">Il pubblico sta per vedere l'esito…</p>}
               </div>
             </div>

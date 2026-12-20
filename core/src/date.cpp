@@ -120,6 +120,9 @@ Esito Date::su_scelta_round(const Evento& e, Traccia* t) {
         case TipoEvento::PassaTurno:
         case TipoEvento::AvviaTimer:
         case TipoEvento::TimerScaduto:
+        case TipoEvento::PausaTimer:
+        case TipoEvento::RiprendiTimer:
+        case TipoEvento::MostraElenco:
         case TipoEvento::Annulla: break;
     }
     return non_ammesso(e.tipo, stato_);
@@ -155,6 +158,9 @@ Esito Date::su_attesa_domanda(const Evento& e, Traccia* t) {
         case TipoEvento::PassaTurno:
         case TipoEvento::AvviaTimer:
         case TipoEvento::TimerScaduto:
+        case TipoEvento::PausaTimer:
+        case TipoEvento::RiprendiTimer:
+        case TipoEvento::MostraElenco:
         case TipoEvento::Annulla: break;
     }
     return non_ammesso(e.tipo, stato_);
@@ -197,6 +203,9 @@ Esito Date::su_domanda_in_gioco(const Evento& e, Traccia* t) {
         case TipoEvento::PassaTurno:
         case TipoEvento::AvviaTimer:
         case TipoEvento::TimerScaduto:
+        case TipoEvento::PausaTimer:
+        case TipoEvento::RiprendiTimer:
+        case TipoEvento::MostraElenco:
         case TipoEvento::Annulla: break;
     }
     return non_ammesso(e.tipo, stato_);
@@ -227,6 +236,9 @@ Esito Date::su_round_finito(const Evento& e, Traccia* t) {
         case TipoEvento::PassaTurno:
         case TipoEvento::AvviaTimer:
         case TipoEvento::TimerScaduto:
+        case TipoEvento::PausaTimer:
+        case TipoEvento::RiprendiTimer:
+        case TipoEvento::MostraElenco:
         case TipoEvento::Annulla: break;
     }
     return non_ammesso(e.tipo, stato_);

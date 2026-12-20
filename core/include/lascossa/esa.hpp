@@ -1,10 +1,12 @@
 // Modalità 2 - ESA.
 // Tre indizi compaiono uno alla volta (uno ogni `lettura_indizio_ms`), poi parte il timer di
-// risposta; il concorrente deve indovinare la frase. La frase si rivela alla risposta giusta,
-// a comando del conduttore o allo scadere del tempo. Niente turni: se il tempo scade si passa
-// alla frase successiva e a un altro concorrente, scelto dai conduttori.
+// risposta; il concorrente deve indovinare la frase. La frase si rivela alla risposta giusta o
+// a comando del conduttore, anche a tempo scaduto: allo scadere non compare da sola (20/12).
+// Niente turni: se il tempo scade si passa alla frase successiva e a un altro concorrente,
+// scelto dai conduttori.
 //
 // AttesaFrase -> (MOSTRA_DOMANDA) InGioco -> Indovinata | Rivelata | Scaduta
+// Scaduta -> (CONFERMA_GIUSTA) Indovinata | (RIVELA) Rivelata
 //             -> (PROSSIMA_DOMANDA) AttesaFrase ... -> Finita
 //
 // Il timer parte con MOSTRA_DOMANDA ma il conto alla rovescia comincia dopo i 3 indizi: indizi e
@@ -48,7 +50,7 @@ public:
     const FraseEsa* frase_corrente() const;
     // In AttesaFrase: la frase che MOSTRA_DOMANDA porterà in gioco (anteprima per la plancia).
     const FraseEsa* prossima_frase() const;
-    // Vero quando la soluzione può andare sul pubblico (frase indovinata, rivelata o scaduta).
+    // Vero quando la soluzione può andare sul pubblico (frase indovinata o rivelata; scaduta no).
     bool frase_rivelata() const;
     std::size_t giocate() const { return prossima_; }  // frasi già portate in gioco
     std::size_t totale() const { return frasi_.size(); }

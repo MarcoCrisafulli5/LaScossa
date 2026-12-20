@@ -98,6 +98,9 @@ Esito CicloScossa::su_aperto(const Evento& e, Traccia* t) {
         case TipoEvento::PassaTurno:
         case TipoEvento::AvviaTimer:
         case TipoEvento::TimerScaduto:
+        case TipoEvento::PausaTimer:
+        case TipoEvento::RiprendiTimer:
+        case TipoEvento::MostraElenco:
         case TipoEvento::Annulla: break;
     }
     return Esito::rifiuto(non_ammesso(e.tipo, nome(stato_)));
@@ -129,6 +132,9 @@ Esito CicloScossa::su_selezionata(const Evento& e, Traccia* t) {
         case TipoEvento::PassaTurno:
         case TipoEvento::AvviaTimer:
         case TipoEvento::TimerScaduto:
+        case TipoEvento::PausaTimer:
+        case TipoEvento::RiprendiTimer:
+        case TipoEvento::MostraElenco:
         case TipoEvento::Annulla: break;
     }
     return Esito::rifiuto(non_ammesso(e.tipo, nome(stato_)));
@@ -242,6 +248,9 @@ Esito LaScossa::su_scelta_round(const Evento& e, Traccia* t) {
         case TipoEvento::PassaTurno:
         case TipoEvento::AvviaTimer:
         case TipoEvento::TimerScaduto:
+        case TipoEvento::PausaTimer:
+        case TipoEvento::RiprendiTimer:
+        case TipoEvento::MostraElenco:
         case TipoEvento::Annulla: break;
     }
     return Esito::rifiuto(non_ammesso(e.tipo, nome(stato_)));
@@ -277,6 +286,9 @@ Esito LaScossa::su_attesa_round(const Evento& e, Traccia* t) {
         case TipoEvento::PassaTurno:
         case TipoEvento::AvviaTimer:
         case TipoEvento::TimerScaduto:
+        case TipoEvento::PausaTimer:
+        case TipoEvento::RiprendiTimer:
+        case TipoEvento::MostraElenco:
         case TipoEvento::Annulla: break;
     }
     return Esito::rifiuto(non_ammesso(e.tipo, nome(stato_)));
@@ -317,6 +329,9 @@ Esito LaScossa::su_round_in_gioco(const Evento& e, Traccia* t) {
         case TipoEvento::PassaTurno:
         case TipoEvento::AvviaTimer:
         case TipoEvento::TimerScaduto:
+        case TipoEvento::PausaTimer:
+        case TipoEvento::RiprendiTimer:
+        case TipoEvento::MostraElenco:
         case TipoEvento::Annulla: break;
     }
     return Esito::rifiuto(non_ammesso(e.tipo, nome(stato_)));

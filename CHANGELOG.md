@@ -8,6 +8,44 @@ Ogni modifica aggiunge una riga in **Non rilasciato**. Al rilascio quella sezion
 
 ## [Non rilasciato]
 
+## [0.9.0] - 2026-12-20
+
+Soundboard su una plancia a parte, regole delle modalità in plancia e le note dei conduttori su ESA, Triellos, Centos,
+La Scossa, Duelli e Annulla.
+
+### Aggiunto
+
+- **Soundboard**: una plancia per i suoni, `/plancia-suoni`, apribile anche da un tablet o un telefono in rete. Un
+  pulsante per suono, a gruppi; i suoni si mettono in `dati/suoni/` e si elencano in `dati/contenuti/suoni.csv`
+  (nome, file, effetto o sottofondo, gruppo, volume, tasto).
+- In alto si sceglie dove suona: sullo schermo pubblico della **serata** o su quello del **duello**.
+- Gli effetti suonano una volta (ripremuti ripartono da capo); i sottofondi vanno in loop e ripremuti si fermano
+  sfumando. Volume generale, "Ferma tutto" (anche con Esc) e un tasto per suono.
+- La soundboard dice se lo schermo pubblico può suonare: il browser blocca l'audio finché qualcuno non clicca sulla
+  pagina. Per non doverlo fare, avvia Chrome sul proiettore con `--autoplay-policy=no-user-gesture-required`.
+- Sul portatile ci sono suoni segnaposto (in `dati/suoni/`, che resta fuori da git come le foto) finché non arrivano
+  quelli veri. I suoni non toccano la partita: Annulla, Pausa e blackout li lasciano stare.
+- **Regole in plancia**: accanto al nome della modalità (e nella plancia del duello) il pulsante "Regole" apre un
+  riquadro con le regole, solo per i conduttori: il pubblico non le vede. Si scrivono in `dati/contenuti/regole.md`,
+  una sezione per modalità; c'è una bozza da rivedere.
+- Triellos: "Mostra l'elenco delle materie" riporta l'elenco sul pubblico tra una materia e l'altra, così il
+  concorrente sceglie la prossima.
+- Centos: "Pausa timer" ferma i 100 secondi e i 5 secondi ma lascia cambiare domanda (il pubblico la vede subito);
+  "Riprendi timer" li fa ripartire. La Pausa generale resta in alto e blocca tutto.
+
+### Cambiato
+
+- "Annulla ultima azione" non toglie più il blackout né il riquadro punteggio: annulla l'ultima mossa di gioco e
+  lascia lo schermo com'è.
+- La Scossa: le alternative compaiono più lente, una ogni 0,8 secondi (prima 0,3).
+- Centos: i 100 secondi partono un secondo e mezzo dopo che la domanda è sullo schermo (`centos.ritardoAvvioMs`).
+- Duelli: la risposta sbagliata non si segna più (tolto il pulsante): chi ha la palla continua a provare con il suo
+  orologio che corre. Quando compare una definizione, l'orologio parte dopo un secondo (`duelli.ritardoTimerMs`).
+
+- ESA: allo scadere del tempo la frase **non compare più da sola** sul pubblico, che vede solo "Tempo scaduto". La
+  mostra il conduttore con "Rivela frase", ora premibile anche a tempo scaduto; si può anche passare alla prossima
+  senza mostrarla. La frase rivelata è bianca (neutra); quella indovinata resta verde.
+
 ## [0.8.3] - 2026-12-20
 
 Il pubblico non lampeggia più quando si conferma una risposta.
@@ -219,7 +257,8 @@ Prima versione giocabile: la serata con la modalità 1.
 - Duelli analizzati come seconda partita accanto alla serata (RC-15 … RC-20); regole di gioco rimandate.
 - Due tipi di timer (RC-05): timer di gioco nel server, timer liberi creati dalla plancia.
 
-[Non rilasciato]: https://github.com/MarcoCrisafulli5/LaScossa/compare/v0.8.3...HEAD
+[Non rilasciato]: https://github.com/MarcoCrisafulli5/LaScossa/compare/v0.9.0...HEAD
+[0.9.0]: https://github.com/MarcoCrisafulli5/LaScossa/compare/v0.8.3...v0.9.0
 [0.8.3]: https://github.com/MarcoCrisafulli5/LaScossa/compare/v0.8.2...v0.8.3
 [0.8.2]: https://github.com/MarcoCrisafulli5/LaScossa/compare/v0.8.1...v0.8.2
 [0.8.1]: https://github.com/MarcoCrisafulli5/LaScossa/compare/v0.8.0...v0.8.1

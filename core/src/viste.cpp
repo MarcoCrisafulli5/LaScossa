@@ -483,6 +483,9 @@ std::vector<int> argomenti(TipoEvento t, const Serata& s) {
         case TipoEvento::PassaTurno:
         case TipoEvento::AvviaTimer:
         case TipoEvento::TimerScaduto:
+        case TipoEvento::PausaTimer:
+        case TipoEvento::RiprendiTimer:
+        case TipoEvento::MostraElenco:
         case TipoEvento::Annulla: args.push_back(-1); break;
     }
     return args;

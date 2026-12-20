@@ -95,6 +95,15 @@ Esito Triello::prossima_materia(TipoEvento ev, Traccia* t) {
     return Esito::ok();
 }
 
+// Il pubblico torna all'elenco delle materie (20/12), per far scegliere la prossima al concorrente.
+// La materia lasciata non è bruciata: se non è chiusa riprende dalla domanda successiva.
+Esito Triello::torna_elenco(TipoEvento ev, Traccia* t) {
+    domanda_.reset();
+    corrente_ = -1;
+    vai(Stato::SceltaMateria, ev, t);
+    return Esito::ok();
+}
+
 // La domanda va in onda con le sue alternative e il suo valore: da qui è bruciata (RC-13).
 Esito Triello::mostra_domanda(const Evento& e, Traccia* t) {
     const auto m = static_cast<std::size_t>(corrente_);
@@ -162,6 +171,9 @@ Esito Triello::su_scelta_materia(const Evento& e, Traccia* t) {
         case TipoEvento::PassaTurno:
         case TipoEvento::AvviaTimer:
         case TipoEvento::TimerScaduto:
+        case TipoEvento::PausaTimer:
+        case TipoEvento::RiprendiTimer:
+        case TipoEvento::MostraElenco:
         case TipoEvento::Annulla: break;
     }
     return non_ammesso(e.tipo, stato_);
@@ -170,6 +182,7 @@ Esito Triello::su_scelta_materia(const Evento& e, Traccia* t) {
 // AttesaDomanda: il pubblico vede solo la materia; i conduttori possono presentarla o cambiarla.
 Esito Triello::su_attesa_domanda(const Evento& e, Traccia* t) {
     switch (e.tipo) {
+        case TipoEvento::MostraElenco: return torna_elenco(e.tipo, t);
         case TipoEvento::MostraDomanda: return mostra_domanda(e, t);
         case TipoEvento::ScegliCategoria:
             if (e.arg == corrente_) {
@@ -197,6 +210,8 @@ Esito Triello::su_attesa_domanda(const Evento& e, Traccia* t) {
         case TipoEvento::PassaTurno:
         case TipoEvento::AvviaTimer:
         case TipoEvento::TimerScaduto:
+        case TipoEvento::PausaTimer:
+        case TipoEvento::RiprendiTimer:
         case TipoEvento::Annulla: break;
     }
     return non_ammesso(e.tipo, stato_);
@@ -206,6 +221,11 @@ Esito Triello::su_attesa_domanda(const Evento& e, Traccia* t) {
 // nella materia) si va alla domanda successiva o si cambia materia.
 Esito Triello::su_domanda_in_gioco(const Evento& e, Traccia* t) {
     switch (e.tipo) {
+        case TipoEvento::MostraElenco:
+            if (!domanda_->conclusa()) {
+                return Esito::rifiuto("la domanda non ha ancora la risposta giusta: prima \"Rivela\"");
+            }
+            return torna_elenco(e.tipo, t);
         case TipoEvento::Seleziona:
         case TipoEvento::Conferma:
         case TipoEvento::Rivela: return gioca(e, t);
@@ -239,6 +259,8 @@ Esito Triello::su_domanda_in_gioco(const Evento& e, Traccia* t) {
         case TipoEvento::PassaTurno:
         case TipoEvento::AvviaTimer:
         case TipoEvento::TimerScaduto:
+        case TipoEvento::PausaTimer:
+        case TipoEvento::RiprendiTimer:
         case TipoEvento::Annulla: break;
     }
     return non_ammesso(e.tipo, stato_);
@@ -247,6 +269,7 @@ Esito Triello::su_domanda_in_gioco(const Evento& e, Traccia* t) {
 // MateriaChiusa: il pubblico vede ancora la domanda con l'esito; si passa a un'altra materia.
 Esito Triello::su_materia_chiusa(const Evento& e, Traccia* t) {
     switch (e.tipo) {
+        case TipoEvento::MostraElenco: return torna_elenco(e.tipo, t);
         case TipoEvento::ScegliCategoria: return apri_materia(e.arg, e.tipo, t);
         case TipoEvento::ProssimaDomanda: return prossima_materia(e.tipo, t);
         case TipoEvento::AvviaSerata:
@@ -270,6 +293,8 @@ Esito Triello::su_materia_chiusa(const Evento& e, Traccia* t) {
         case TipoEvento::PassaTurno:
         case TipoEvento::AvviaTimer:
         case TipoEvento::TimerScaduto:
+        case TipoEvento::PausaTimer:
+        case TipoEvento::RiprendiTimer:
         case TipoEvento::Annulla: break;
     }
     return non_ammesso(e.tipo, stato_);

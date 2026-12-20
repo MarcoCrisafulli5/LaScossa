@@ -186,9 +186,11 @@ Esito Duello::chiudi_parola(const Evento& e, EsitoParola esito, Traccia* t) {
         vai(Stato::ParoleFinite, e.tipo, t);
         return Esito::ok();
     }
-    // La parola chiusa resta a schermo per il cambio: l'orologio dell'altro e le lettere partono dopo.
-    metti_in_onda(indice, e.arg, e.t_ms, cfg_.cambio_parola_ms);
-    orologi_[static_cast<std::size_t>(palla_)].avvia(e.t_ms, cfg_.cambio_parola_ms);
+    // La parola chiusa resta a schermo per il cambio: l'orologio dell'altro e le lettere partono dopo,
+    // e dopo il cambio la definizione nuova resta ferma ancora ritardo_ms (20/12).
+    const std::int64_t ritardo = cfg_.cambio_parola_ms + cfg_.ritardo_ms;
+    metti_in_onda(indice, e.arg, e.t_ms, ritardo);
+    orologi_[static_cast<std::size_t>(palla_)].avvia(e.t_ms, ritardo);
     traccia(t, kMacchina, nome(stato_), e.tipo, nome(stato_));
     return Esito::ok();
 }
@@ -221,6 +223,9 @@ Esito Duello::gestisci(const Evento& e, Traccia* t) {
         case TipoEvento::Seleziona:
         case TipoEvento::Conferma:
         case TipoEvento::AvviaTimer:
+        case TipoEvento::PausaTimer:
+        case TipoEvento::RiprendiTimer:
+        case TipoEvento::MostraElenco:
         case TipoEvento::Annulla: return non_si_usa(e.tipo);
     }
     switch (stato_) {
@@ -298,6 +303,9 @@ Esito Duello::su_scelta_duellanti(const Evento& e, Traccia* t) {
         case TipoEvento::Conferma:
         case TipoEvento::PassaTurno:
         case TipoEvento::AvviaTimer:
+        case TipoEvento::PausaTimer:
+        case TipoEvento::RiprendiTimer:
+        case TipoEvento::MostraElenco:
         case TipoEvento::Annulla: break;
     }
     return non_ammesso(e.tipo, stato_);
@@ -312,8 +320,9 @@ Esito Duello::su_pronti(const Evento& e, Traccia* t) {
             const int indice = indice_parola(e, motivo);
             if (indice < 0) return Esito::rifiuto(motivo);
             palla_ = 0;
-            orologi_[0].avvia(e.t_ms);
-            metti_in_onda(indice, e.arg, e.t_ms, 0);
+            // La definizione compare subito; orologio e lettere partono ritardo_ms dopo (20/12).
+            orologi_[0].avvia(e.t_ms, cfg_.ritardo_ms);
+            metti_in_onda(indice, e.arg, e.t_ms, cfg_.ritardo_ms);
             vai(Stato::ParolaInGioco, e.tipo, t);
             return Esito::ok();
         }
@@ -342,6 +351,9 @@ Esito Duello::su_pronti(const Evento& e, Traccia* t) {
         case TipoEvento::Conferma:
         case TipoEvento::PassaTurno:
         case TipoEvento::AvviaTimer:
+        case TipoEvento::PausaTimer:
+        case TipoEvento::RiprendiTimer:
+        case TipoEvento::MostraElenco:
         case TipoEvento::Annulla: break;
     }
     return non_ammesso(e.tipo, stato_);
@@ -349,15 +361,10 @@ Esito Duello::su_pronti(const Evento& e, Traccia* t) {
 
 Esito Duello::su_parola_in_gioco(const Evento& e, Traccia* t) {
     switch (e.tipo) {
-        case TipoEvento::ConfermaSbagliata: {
-            // La palla passa all'altro sulla stessa parola; il conto delle lettere continua.
-            ultimo_esito_ = UltimoEsito{EsitoParola::Sbagliata, palla_, e.t_ms, {}};
-            orologi_[static_cast<std::size_t>(palla_)].ferma(e.t_ms);
-            palla_ = 1 - palla_;
-            orologi_[static_cast<std::size_t>(palla_)].avvia(e.t_ms);
-            traccia(t, kMacchina, nome(stato_), e.tipo, nome(stato_));
-            return Esito::ok();
-        }
+        case TipoEvento::ConfermaSbagliata:
+            // Deciso il 20/12: una risposta sbagliata non si segna. Chi ha la palla continua a provare con il
+            // suo orologio che corre; la palla passa solo con la risposta giusta o "Rivela la parola".
+            return Esito::rifiuto("nei Duelli una risposta sbagliata non si segna: chi ha la palla continua a provare");
         case TipoEvento::ConfermaGiusta: return chiudi_parola(e, EsitoParola::Giusta, t);
         case TipoEvento::Rivela: return chiudi_parola(e, EsitoParola::Rivelata, t);
         case TipoEvento::TimerScaduto:
@@ -400,6 +407,9 @@ Esito Duello::su_parola_in_gioco(const Evento& e, Traccia* t) {
         case TipoEvento::Conferma:
         case TipoEvento::PassaTurno:
         case TipoEvento::AvviaTimer:
+        case TipoEvento::PausaTimer:
+        case TipoEvento::RiprendiTimer:
+        case TipoEvento::MostraElenco:
         case TipoEvento::Annulla: break;
     }
     return non_ammesso(e.tipo, stato_);
@@ -434,6 +444,9 @@ Esito Duello::su_concluso(const Evento& e, Traccia* t) {
         case TipoEvento::Conferma:
         case TipoEvento::PassaTurno:
         case TipoEvento::AvviaTimer:
+        case TipoEvento::PausaTimer:
+        case TipoEvento::RiprendiTimer:
+        case TipoEvento::MostraElenco:
         case TipoEvento::Annulla: break;
     }
     return non_ammesso(e.tipo, stato_);

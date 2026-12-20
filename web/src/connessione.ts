@@ -1,8 +1,10 @@
 // Connessione WebSocket al server: hello, viste, ping/pong ogni 5 s, riconnessione automatica.
 // Il browser non ha logica di gioco: invia eventi con nome e mostra la vista che riceve.
+// Soundboard (15/12): la plancia dei suoni manda comandi "suono", i pubblici ricevono messaggi "audio"
+// (li passano a suAudio) e rispondono solo con lo stato del loro audio.
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { DalClient, DalServer, NomeEvento, Ruolo, VistaDi } from "./protocollo";
+import type { AzioneSuono, DalClient, DalServer, MessaggioAudio, NomeEvento, Ruolo, UscitaAudio, VistaDi } from "./protocollo";
 import { aggiornaOrologio } from "./orologio";
 
 const INTERVALLO_PING_MS = 5000;
@@ -22,7 +24,15 @@ export interface Connessione<V> {
   rifiuto: Rifiuto | null;
   pinRichiesto: boolean;
   invia: (evento: NomeEvento, arg?: number, testo?: string) => void;
+  // Plancia dei suoni: un comando con id (ack o reject come gli eventi).
+  inviaSuono: (azione: AzioneSuono, dati?: { nome?: string; valore?: number; uscita?: UscitaAudio }) => void;
+  // Pubblici: se il browser lascia suonare. Falso se non connesso (lo si rimanda allo stato audio successivo).
+  inviaStatoAudio: (sbloccato: boolean) => boolean;
   impostaPin: (pin: string) => void;
+}
+
+export interface OpzioniConnessione {
+  suAudio?: (m: MessaggioAudio) => void;
 }
 
 const CHIAVE_PIN = "lascossa.pin";
@@ -40,13 +50,16 @@ function indirizzo(): string {
   return `${protocollo}://${location.host}/ws`;
 }
 
-export function useConnessione<R extends Ruolo>(ruolo: R): Connessione<VistaDi<R>> {
+export function useConnessione<R extends Ruolo>(ruolo: R, opzioni: OpzioniConnessione = {}): Connessione<VistaDi<R>> {
   const [stato, setStato] = useState<StatoConnessione>("in connessione");
   const [vista, setVista] = useState<VistaDi<R> | null>(null);
   const [rifiuto, setRifiuto] = useState<Rifiuto | null>(null);
   const [pinRichiesto, setPinRichiesto] = useState(false);
   const [pin, setPin] = useState<string>(() => sessionStorage.getItem(CHIAVE_PIN) ?? "");
   const socket = useRef<WebSocket | null>(null);
+  // In un ref: cambiare la funzione non deve riaprire la connessione.
+  const suAudio = useRef(opzioni.suAudio);
+  suAudio.current = opzioni.suAudio;
 
   useEffect(() => {
     let chiuso = false;
@@ -63,7 +76,7 @@ export function useConnessione<R extends Ruolo>(ruolo: R): Connessione<VistaDi<R
 
       ws.onopen = () => {
         ultimoPong = Date.now();
-        const plancia = ruolo === "plancia" || ruolo === "plancia-duello";
+        const plancia = ruolo === "plancia" || ruolo === "plancia-duello" || ruolo === "plancia-suoni";
         manda(ws, plancia && pin ? { tipo: "hello", ruolo, pin } : { tipo: "hello", ruolo });
         ping = window.setInterval(() => {
           if (Date.now() - ultimoPong > TIMEOUT_PONG_MS) {
@@ -89,6 +102,9 @@ export function useConnessione<R extends Ruolo>(ruolo: R): Connessione<VistaDi<R
             ultimoPong = Date.now();
             break;
           case "ack":
+            break;
+          case "audio":
+            suAudio.current?.(m);
             break;
           case "reject":
             if (m.id === null && m.motivo.includes("PIN")) setPinRichiesto(true);
@@ -125,10 +141,28 @@ export function useConnessione<R extends Ruolo>(ruolo: R): Connessione<VistaDi<R
     ws.send(JSON.stringify(m));
   }, []);
 
+  const inviaSuono = useCallback<Connessione<unknown>["inviaSuono"]>((azione, dati = {}) => {
+    const ws = socket.current;
+    if (!ws || ws.readyState !== WebSocket.OPEN) {
+      setRifiuto({ motivo: "non connesso al server: comando non inviato", quando: Date.now() });
+      return;
+    }
+    const m: DalClient = { tipo: "suono", id: nuovoId(), azione, ...dati };
+    ws.send(JSON.stringify(m));
+  }, []);
+
+  const inviaStatoAudio = useCallback((sbloccato: boolean) => {
+    const ws = socket.current;
+    if (!ws || ws.readyState !== WebSocket.OPEN) return false;
+    const m: DalClient = { tipo: "statoAudio", sbloccato };
+    ws.send(JSON.stringify(m));
+    return true;
+  }, []);
+
   const impostaPin = useCallback((nuovo: string) => {
     sessionStorage.setItem(CHIAVE_PIN, nuovo);
     setPin(nuovo);
   }, []);
 
-  return { stato, vista, rifiuto, pinRichiesto, invia, impostaPin };
+  return { stato, vista, rifiuto, pinRichiesto, invia, inviaSuono, inviaStatoAudio, impostaPin };
 }

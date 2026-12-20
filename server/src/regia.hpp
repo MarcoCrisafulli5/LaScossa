@@ -7,9 +7,16 @@
 //
 // Messaggi (vedi documento di architettura, "Protocollo tra client e server"):
 //   client -> server  hello {ruolo, pin?}   event {id, evento, arg?, testo?}   ping
+//                     suono {id, azione, nome?, valore?, uscita?}   (solo plancia-suoni)
+//                     statoAudio {sbloccato}                        (solo i pubblici, mai eventi di gioco)
 //   server -> client  snapshot / update {seq, oraServer, vista}   ack {id} / reject {id, motivo}   pong
-// Ruoli: plancia e pubblico (serata), plancia-duello e pubblico-duello (duelli). Solo le plance
-// inviano eventi, ognuna alla sua partita. I pubblici ricevono solo la propria vista.
+//                     audio {azione: stato | suona | ferma | fermaTutto | volume, ...}   (solo ai pubblici)
+// Ruoli: plancia e pubblico (serata), plancia-duello e pubblico-duello (duelli), plancia-suoni
+// (soundboard, 15/12). Solo le plance di gioco inviano eventi, ognuna alla sua partita. I pubblici
+// ricevono la propria vista e i suoni dell'uscita scelta in soundboard.
+//
+// I suoni stanno fuori dalle partite: niente macchine a stati, niente registro, niente Annulla. La Regia
+// ricorda solo uscita scelta, volume, sottofondi in corso e quali pubblici hanno l'audio sbloccato.
 #pragma once
 
 #include <cstdint>
@@ -51,7 +58,8 @@ public:
     Regia(std::filesystem::path cartella_dati, bool nuova);
 
     void connesso(IdClient c);
-    void disconnesso(IdClient c);
+    // Restituisce gli aggiornamenti della soundboard se se ne va uno schermo del pubblico.
+    std::vector<Uscita> disconnesso(IdClient c, std::int64_t ora_ms);
     std::vector<Uscita> messaggio(IdClient c, std::string_view testo, std::int64_t ora_ms);
 
     // Timer di gioco di entrambe le partite. Il server richiama scadenza() quando arriva l'ora di
@@ -67,13 +75,28 @@ public:
     const std::filesystem::path& file_parole_usate() const { return file_usate_; }
 
 private:
-    enum class Ruolo { Nessuno, Plancia, Pubblico, PlanciaDuello, PubblicoDuello };
+    enum class Ruolo { Nessuno, Plancia, Pubblico, PlanciaDuello, PubblicoDuello, PlanciaSuoni };
+    // Dove suonano i suoni: lo schermo pubblico della serata o quello del duello (scelta in soundboard).
+    enum class UscitaAudio { Serata, Duello };
+    struct SottofondoInCorso {
+        std::string nome;
+        UscitaAudio uscita;
+        std::int64_t dal_ms;
+    };
 
     void apri_partita(DatiSerata dati, bool nuova);
     void apri_duelli(bool riprendi);
     std::vector<Uscita> su_hello(IdClient c, const nlohmann::json& m, std::int64_t ora);
     std::vector<Uscita> su_evento(IdClient c, const nlohmann::json& m, std::int64_t ora);
     std::vector<Uscita> su_nuova_partita(IdClient c, const std::string& id, std::int64_t ora);
+    std::vector<Uscita> su_suono(IdClient c, const nlohmann::json& m, std::int64_t ora);
+    std::vector<Uscita> su_stato_audio(IdClient c, const nlohmann::json& m, std::int64_t ora);
+    const Suono* suono(const std::string& nome) const;
+    // Messaggio audio "stato" per un pubblico appena collegato: catalogo, volume, sottofondi della sua uscita.
+    std::string stato_audio(Ruolo r, std::int64_t ora) const;
+    // Un messaggio audio ai pubblici: solo a quelli di un'uscita, o a tutti.
+    void ai_pubblici(std::vector<Uscita>& out, const nlohmann::json& m, std::optional<UscitaAudio> solo) const;
+    std::vector<Uscita> alle_soundboard(std::int64_t ora);
     // Scrive nell'evento del duello la parola nuova (a caso tra quelle mai usate) e il seme delle lettere.
     // Restituisce un motivo di rifiuto, o una stringa vuota.
     std::string prepara_evento_duello(Evento& e);
@@ -100,6 +123,12 @@ private:
     std::optional<RegistroSuFile> registro_duelli_;  // si crea al primo evento del duello
     std::filesystem::path file_usate_;
     std::vector<std::string> usate_;  // storico delle parole dei duelli (dati/duelli/usate.csv)
+    std::vector<Suono> suoni_;        // catalogo della soundboard (contenuti/suoni.csv)
+    std::vector<std::string> regole_; // regole per modalità (contenuti/regole.md), solo per le plance
+    UscitaAudio uscita_audio_ = UscitaAudio::Serata;
+    int volume_audio_ = 80;
+    std::vector<SottofondoInCorso> sottofondi_;
+    std::map<IdClient, bool> audio_sbloccato_;  // per schermo del pubblico
     std::mt19937 caso_{std::random_device{}()};
     std::vector<std::string> avvisi_;
     std::map<IdClient, Ruolo> client_;

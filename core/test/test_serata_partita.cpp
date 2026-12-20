@@ -85,6 +85,39 @@ TEST_CASE("annulla: torna allo stato precedente rigiocando il registro") {
     CHECK(estas->giocati(0) == 0);
 }
 
+TEST_CASE("annulla salta blackout e riquadro e li lascia dove sono (20/12)") {
+    Partita p(config(3), contenuti());
+    CHECK(p.applica(ev(TipoEvento::AvviaSerata)));
+    CHECK(p.applica(ev(TipoEvento::ScegliModalita, kEstas)));
+    CHECK(p.applica(ev(TipoEvento::ScegliCategoria, 0)));
+    CHECK(p.applica(ev(TipoEvento::MostraDomanda)));
+    CHECK(p.applica(ev(TipoEvento::Seleziona, Estas::kNonEstas)));  // clic sbagliato del conduttore
+    CHECK(p.applica(ev(TipoEvento::BlackoutOn)));
+    Evento punteggio{TipoEvento::AggiornaRiquadro};
+    punteggio.testo = "Anna 1000";
+    CHECK(p.applica(punteggio));
+    CHECK(p.applica(ev(TipoEvento::MostraRiquadro)));
+
+    CHECK(p.applica(ev(TipoEvento::Annulla)));  // toglie la selezione, non il riquadro né il blackout
+    const auto* estas = dynamic_cast<const Estas*>(p.serata().modalita());
+    REQUIRE(estas != nullptr);
+    CHECK(estas->domanda()->stato() == CicloDomanda::Stato::Mostrata);
+    CHECK(p.serata().blackout());
+    CHECK(p.serata().riquadro_visibile());
+    CHECK(p.serata().riquadro_testo() == "Anna 1000");
+    // il registro resta rigiocabile: blackout e riquadro dopo l'ultimo comando di gioco rimasto
+    REQUIRE(p.registro().size() == 7);
+    CHECK(p.registro()[3].tipo == TipoEvento::MostraDomanda);
+    CHECK(p.registro()[4].tipo == TipoEvento::BlackoutOn);
+    CHECK(p.registro()[6].tipo == TipoEvento::MostraRiquadro);
+
+    // senza mosse di gioco da togliere, nemmeno il blackout si annulla
+    Partita q(config(3), contenuti());
+    CHECK(q.applica(ev(TipoEvento::BlackoutOn)));
+    CHECK_FALSE(q.applica(ev(TipoEvento::Annulla)));
+    CHECK(q.serata().blackout());
+}
+
 TEST_CASE("annulla con registro vuoto è rifiutato") {
     Partita p(config(3), contenuti());
     CHECK_FALSE(p.applica(ev(TipoEvento::Annulla)));

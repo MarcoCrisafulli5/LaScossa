@@ -47,8 +47,9 @@ const FraseEsa* Esa::prossima_frase() const {
     return stato_ == Stato::AttesaFrase && prossima_ < frasi_.size() ? &frasi_[prossima_] : nullptr;
 }
 
+// Allo scadere del tempo la frase non va al pubblico da sola (20/12): la mostra il conduttore con RIVELA.
 bool Esa::frase_rivelata() const {
-    return stato_ == Stato::Indovinata || stato_ == Stato::Rivelata || stato_ == Stato::Scaduta;
+    return stato_ == Stato::Indovinata || stato_ == Stato::Rivelata;
 }
 
 void Esa::vai(Stato nuovo, TipoEvento ev, Traccia* t) {
@@ -99,6 +100,9 @@ Esito Esa::su_attesa_frase(const Evento& e, Traccia* t) {
         case TipoEvento::PassaTurno:
         case TipoEvento::AvviaTimer:
         case TipoEvento::TimerScaduto:
+        case TipoEvento::PausaTimer:
+        case TipoEvento::RiprendiTimer:
+        case TipoEvento::MostraElenco:
         case TipoEvento::Annulla: break;
     }
     return non_ammesso(e.tipo, stato_);
@@ -143,13 +147,17 @@ Esito Esa::su_in_gioco(const Evento& e, Traccia* t) {
         case TipoEvento::Conferma:
         case TipoEvento::PassaTurno:
         case TipoEvento::AvviaTimer:
+        case TipoEvento::PausaTimer:
+        case TipoEvento::RiprendiTimer:
+        case TipoEvento::MostraElenco:
         case TipoEvento::Annulla: break;
     }
     return non_ammesso(e.tipo, stato_);
 }
 
-// Indovinata, Rivelata, Scaduta: la frase è sul pubblico. Da Scaduta il conduttore può ancora dare
-// la risposta per giusta, se è arrivata allo scadere (meglio di un Annulla che farebbe ripartire il timer).
+// Indovinata, Rivelata, Scaduta: frase conclusa. Indovinata e Rivelata la mostrano al pubblico, Scaduta no
+// (20/12). Da Scaduta il conduttore può ancora dare la risposta per giusta, se è arrivata allo scadere
+// (meglio di un Annulla che farebbe ripartire il timer), o rivelare la frase.
 Esito Esa::su_conclusa(const Evento& e, Traccia* t) {
     switch (e.tipo) {
         case TipoEvento::ProssimaDomanda:
@@ -159,6 +167,10 @@ Esito Esa::su_conclusa(const Evento& e, Traccia* t) {
         case TipoEvento::ConfermaGiusta:
             if (stato_ != Stato::Scaduta) break;
             vai(Stato::Indovinata, e.tipo, t);
+            return Esito::ok();
+        case TipoEvento::Rivela:
+            if (stato_ != Stato::Scaduta) break;
+            vai(Stato::Rivelata, e.tipo, t);
             return Esito::ok();
         case TipoEvento::AvviaSerata:
         case TipoEvento::ScegliModalita:
@@ -177,10 +189,12 @@ Esito Esa::su_conclusa(const Evento& e, Traccia* t) {
         case TipoEvento::Seleziona:
         case TipoEvento::Conferma:
         case TipoEvento::ConfermaSbagliata:
-        case TipoEvento::Rivela:
         case TipoEvento::PassaTurno:
         case TipoEvento::AvviaTimer:
         case TipoEvento::TimerScaduto:
+        case TipoEvento::PausaTimer:
+        case TipoEvento::RiprendiTimer:
+        case TipoEvento::MostraElenco:
         case TipoEvento::Annulla: break;
     }
     return non_ammesso(e.tipo, stato_);

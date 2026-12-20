@@ -162,6 +162,28 @@ Le due partite restano preferite per l'Annulla separato, lo storico tra serate e
 - **Corse:** se un clic e una scadenza arrivano insieme vince il primo entrato nel mutex; se scadono insieme orologio e lettera, vince l'orologio (duello finito).
 - **Annulla:** toglie l'ultimo comando del conduttore e gli eventi automatici venuti dopo (scadenze, pause automatiche); con un orologio che corre il duello resta in pausa al momento del comando annullato. Dopo un crash si riprende allo stesso modo, in pausa. La regola vale anche per la serata (15/12).
 
+## Suoni (soundboard)
+
+La soundboard è una terza plancia, `/plancia-suoni`, che fa suonare uno schermo del pubblico: quello della serata o quello del duello, a scelta (deciso il 15/12). I suoni stanno fuori dalle partite: nessuna macchina a stati, niente registro, Annulla non li tocca. Il server li inoltra soltanto, come i timer liberi.
+
+### Approcci valutati
+
+| Punto | Scelta | Alternative scartate |
+| --- | --- | --- |
+| Dove suona | Sullo schermo pubblico dell'uscita scelta in soundboard (Serata o Duello); "Ferma" e volume arrivano a tutti e due | Tutti i pubblici: le due schede del proiettore suonerebbero insieme. Solo la scheda visibile: proposto, scartato dall'utente per la scelta esplicita. Sulla soundboard stessa: non funziona con il pubblico su un altro dispositivo |
+| Autoplay | Browser del proiettore preparato (Chrome con `--autoplay-policy=no-user-gesture-required`, Safari con la riproduzione automatica consentita per il sito), clic sullo schermo come riserva, stato visibile in soundboard | Solo il clic: si scopre il silenzio quando si preme il pulsante |
+| Stato nel server | Uscita scelta, volume, sottofondi in corso, schermi con l'audio sbloccato. Un pubblico che si ricollega riprende i sottofondi della sua uscita | Comandi senza memoria: un pubblico ricaricato perderebbe il sottofondo e la soundboard non lo saprebbe |
+| Catalogo | `contenuti/suoni.csv` (`nome;file;tipo;gruppo;volume;tasto`), file in `dati/suoni/` serviti su `/suoni/<file>`, fuori da git | Tutti i file della cartella: niente nomi, gruppi, tasti o sottofondi |
+
+### Come funziona
+
+- **Comandi:** la soundboard manda `suono {id, azione}`: `suona` e `ferma` con il nome, `fermaTutto`, `volume` (0–100), `uscita` (`serata` o `duello`). Ack o reject come gli eventi; un doppio invio non riparte.
+- **Ai pubblici:** il server manda `audio`. Dopo ogni `hello` arriva `stato` (catalogo da precaricare, volume, sfumatura, sottofondi della sua uscita), poi `suona`, `ferma`, `fermaTutto`, `volume`.
+- **Il pubblico risponde soltanto con `statoAudio {sbloccato}`**, mai con eventi di gioco: è l'unico messaggio che manda.
+- **Nel browser:** Web Audio, senza librerie (`web/src/audio.ts`). I file si decodificano appena arriva il catalogo. Un effetto ripremuto riparte da capo; un sottofondo va in loop finché non lo si ferma, sfumando per `suoni.sfumaturaMs`. Un effetto chiesto con l'audio bloccato si perde; un sottofondo parte appena l'audio si sblocca.
+- **Indipendenti dal gioco:** Pausa generale e blackout non toccano i suoni. Dopo un crash del server lo stato audio riparte da zero (non è nel registro).
+- **Fase successiva:** suoni automatici sugli esiti (giusto, sbagliato, scossa, tempo scaduto), sincronizzati con la suspense.
+
 ## Flusso di un evento
 
 Un clic in plancia diventa un evento; il server lo controlla, lo scrive nel registro e solo dopo aggiorna gli schermi.
@@ -176,12 +198,15 @@ Un solo canale WebSocket per client, messaggi JSON. Il client dichiara il ruolo 
 
 | Messaggio | Direzione | Contenuto |
 | --- | --- | --- |
-| `hello` | client → server | ruolo (`plancia` o `pubblico`), PIN se plancia (opzionale) |
+| `hello` | client → server | ruolo (`plancia`, `pubblico`, `plancia-duello`, `pubblico-duello`, `plancia-suoni`), PIN per le plance (opzionale) |
 | `snapshot` | server → client | vista completa per quel ruolo, numero di sequenza, ora del server |
 | `event` | plancia → server | evento con nome e dati, id univoco per evitare doppi invii |
 | `ack` / `reject` | server → plancia | evento accettato, oppure rifiutato con motivo (es. "non ammesso in Selezionata") |
 | `update` | server → client | nuova vista dopo ogni evento accettato, con numero di sequenza |
 | `ping` / `pong` | entrambi | controllo della connessione ogni 5 s; la plancia mostra "disconnesso" se salta |
+| `suono` | soundboard → server | comando dei suoni (`suona`, `ferma`, `fermaTutto`, `volume`, `uscita`), id univoco come gli eventi |
+| `audio` | server → pubblico | catalogo e stato dopo l'`hello`, poi i comandi della soundboard per l'uscita scelta |
+| `statoAudio` | pubblico → server | se il browser lascia suonare; l'unico messaggio del pubblico, mai un evento di gioco |
 
 Per semplicità `update` invia la vista intera, non le differenze: è piccola (pochi KB) e un client che perde un messaggio si riallinea da solo al successivo. Alla riconnessione il client riceve di nuovo lo `snapshot`.
 
@@ -193,9 +218,10 @@ Tutti i dati della serata stanno in una cartella `dati/` montata nel container: 
 dati/
   config.json          parametri di gioco
   contenuti/
-    mod1_estas.csv  …  mod8_duelli.csv, concorrenti.csv
-  foto/                foto dei concorrenti per i Duelli
-  grafica/             logo, sfondi, suoni (segnaposto per ora)
+    mod1_estas.csv  …  mod8_duelli.csv, concorrenti.csv, suoni.csv
+  foto/                foto dei concorrenti per i Duelli (fuori da git)
+  suoni/               file audio della soundboard (fuori da git)
+  grafica/             logo, sfondi (segnaposto per ora)
   partite/             registri eventi (serata e <serata>-duelli), creati dal server
   duelli/usate.csv     storico delle parole dei duelli, modificabile a mano
 ```
@@ -214,6 +240,7 @@ Esempio di `config.json` (valori indicativi):
   "centos": { "durataSec": 100, "tentativoSec": 5, "avviiPerDomanda": 2 },
   "ghigliottina": { "timerSec": 120, "attesaEsitoMs": 2000 },
   "duelli": { "timerSec": 60, "secondaLetteraSec": 3, "lettereOgniSec": 2, "cambioParolaMs": 1500 },
+  "suoni": { "volume": 80, "sfumaturaMs": 1500 },
   "selezione": { "escluse": ["esa", "centos", "duelli"] }
 }
 ```
@@ -227,7 +254,7 @@ La fonte di verità è il registro degli eventi, non lo stato: lo stato è sempr
 - **Registro:** ogni evento accettato è aggiunto a `partite/<data>.jsonl`, una riga per evento con numero di sequenza, ora, evento e stato di partenza (quello di arrivo si ricava rigiocando). Scrittura immediata su disco.
 - **Istantanee:** non previste nella prima versione (il replay completo è abbastanza veloce); si aggiungono solo se le misure lo richiedono.
 - **Ripresa dopo un crash:** al riavvio il server rigioca il registro e torna esattamente dov'era. I browser si riconnettono da soli.
-- **Annulla:** il server rigioca il registro senza l'ultimo comando del conduttore e senza gli eventi automatici venuti dopo (scadenze dei timer, pause automatiche; deciso il 15/12). Funziona anche per più passi indietro. Gli eventi annullati restano nel registro marcati come tali.
+- **Annulla:** il server rigioca il registro senza l'ultimo comando del conduttore e senza gli eventi automatici venuti dopo (scadenze dei timer, pause automatiche; deciso il 15/12). Blackout e riquadro punteggio non si annullano: restano dove sono (20/12). Funziona anche per più passi indietro. Gli eventi annullati restano nel registro marcati come tali.
 - **Debug:** una pagina `/debug` (solo plancia) mostra stato corrente, ultimi eventi e transizioni rifiutate. Un registro si può rigiocare evento per evento in un test; la pagina /debug disegna anche il diagramma di ogni FSM a partire dalle tabelle dello schema.
 - **Test:** per ogni modalità, test automatici che inviano sequenze di eventi alla macchina e controllano lo stato risultante, senza browser.
 

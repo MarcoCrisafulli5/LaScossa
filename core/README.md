@@ -63,7 +63,8 @@ Niente turni (03/12): chi risponde lo decidono i conduttori, `PASSA_TURNO` è ri
 `MOSTRA_DOMANDA` avvia il timer: prima 3 indizi da `lettura_indizio_ms`, poi il conto alla rovescia di
 `timer_risposta_ms`. Indizi e conto alla rovescia usano lo stesso timer, così la pausa generale ferma entrambi.
 `CONFERMA_SBAGLIATA` è rifiutato (si riprova finché c'è tempo); da `Scaduta` il conduttore può ancora dare la
-risposta per giusta, se è arrivata allo scadere. Niente turni.
+risposta per giusta, se è arrivata allo scadere, o `RIVELA` (→ `Rivelata`). In `Scaduta` la frase non va al
+pubblico (20/12): ci va solo da `Indovinata` o `Rivelata`. Niente turni.
 
 **Date**: `SceltaRound` → (`SCEGLI_CATEGORIA`) `AttesaDomanda` → (`MOSTRA_DOMANDA`) `DomandaInGioco` →
 (`PROSSIMA_DOMANDA`, solo a domanda conclusa) `AttesaDomanda` … → `RoundFinito`.
@@ -88,12 +89,15 @@ la materia: la domanda e il valore entrano nella vista pubblico solo con `MOSTRA
 `apertura_ms()`. La domanda è un `CicloDomanda` con `riprova_dopo_errore` (come Date): la sbagliata resta rossa;
 la giusta chiude la materia (vinta). Dopo `RIVELA` con altre domande nella materia si resta in `DomandaInGioco` e
 `PROSSIMA_DOMANDA` porta alla successiva. Una materia chiusa non torna; una lasciata a metà riprende dalla domanda
-successiva. Niente turni.
+successiva. `MOSTRA_ELENCO` (20/12; da `AttesaDomanda`, `DomandaInGioco` conclusa o `MateriaChiusa`) torna a
+`SceltaMateria`: il pubblico rivede l'elenco per la scelta della prossima materia. Niente turni.
 
 **Centos**: `Pronta` → (`MOSTRA_DOMANDA`) `InCorso` → (`TIMER_SCADUTO` della manche) `TempoScaduto` →
 (`MOSTRA_DOMANDA`, nuova manche) `InCorso` …; in `InCorso` `PROSSIMA_DOMANDA` sull'ultima domanda porta a `Finita`.
-Due `TimerGioco` indipendenti: la manche (`manche_ms`, 100 s) parte con `MOSTRA_DOMANDA` e non si ferma mai
-(solo la pausa generale la congela); il tentativo (`tentativo_ms`, 5 s) parte da capo con `AVVIA_TIMER`, al
+Due `TimerGioco` indipendenti: la manche (`manche_ms`, 100 s) parte `ritardo_ms` dopo `MOSTRA_DOMANDA` (20/12) e non
+si ferma da sola; la congelano la pausa generale e `PAUSA_TIMER` (20/12, fino a `RIPRENDI_TIMER`), che a differenza
+della generale lascia `PROSSIMA_DOMANDA` e rifiuta `AVVIA_TIMER`. I timer corrono solo se nessuna delle due pause è
+attiva (`pausa_generale_` e `pausa_propria_`); il tentativo (`tentativo_ms`, 5 s) parte da capo con `AVVIA_TIMER`, al
 massimo `avvii_per_domanda` volte per domanda, e la sua scadenza non cambia la domanda. `PROSSIMA_DOMANDA`
 manda in onda (e brucia) la domanda successiva con il tentativo di nuovo `Spento`. `prossima_scadenza()` è la più
 vicina tra le due; se scadono insieme vince la manche. Niente giudizio né turni: `CONFERMA_GIUSTA`,
@@ -112,8 +116,9 @@ sulla parola finale (`CONFERMA_GIUSTA`/`CONFERMA_SBAGLIATA` rifiutati) né turni
 
 **Duello** (15/12, partita a parte: `PartitaDuello`, con registro e Annulla propri): `SceltaDuellanti` →
 (`SCEGLI_CATEGORIA` due volte: sinistra, poi destra) `Pronti` → (`MOSTRA_DOMANDA` "Via") `ParolaInGioco`, palla alla
-sinistra. `CONFERMA_SBAGLIATA` passa la palla sulla stessa parola; `CONFERMA_GIUSTA` e `RIVELA` la passano con una
-parola nuova, i cui orologio e lettere partono dopo `cambio_parola_ms`; senza parole nuove → `ParoleFinite`.
+sinistra, il cui orologio parte `ritardo_ms` dopo (20/12). `CONFERMA_SBAGLIATA` è rifiutato (20/12: la sbagliata non
+si segna, chi ha la palla continua). `CONFERMA_GIUSTA` e `RIVELA` passano la palla con una parola nuova, i cui orologio
+e lettere partono dopo `cambio_parola_ms + ritardo_ms`; senza parole nuove → `ParoleFinite`.
 L'iniziale è scoperta appena la parola va in onda; `TIMER_SCADUTO` scopre la lettera successiva (la seconda dopo
 `seconda_lettera_ms`, poi ogni `lettera_ms` di gioco sulla parola, mai l'ultima) o, se è a zero l'orologio
 di chi ha la palla, porta a `Finito` (vince l'altro). `FINE_MODALITA` torna a `SceltaDuellanti` (le parole restano
@@ -130,7 +135,9 @@ giusta: è un evento registrato come gli altri, quindi il replay è identico.
 **Partita** (`PartitaDi<Serata>`, e `PartitaDi<Duello>` per i duelli): applica gli eventi alla macchina principale,
 scrive nel registro solo quelli accettati, tiene i rifiutati per il debug. `Annulla` (15/12) toglie l'ultimo comando
 del conduttore con gli eventi automatici venuti dopo (`TIMER_SCADUTO`, pause automatiche) e ricostruisce lo stato
-rigiocando il registro (10.000 eventi: sotto 1 ms in Release).
+rigiocando il registro (10.000 eventi: sotto 1 ms in Release). Dal 20/12 salta gli eventi di presentazione
+(`evento_di_presentazione`: blackout e riquadro) e li rigioca dopo gli altri: annullare una mossa non toglie il
+blackout né il punteggio appena scritto.
 Se dopo il replay un timer di gioco corre, la serata va in pausa generale (`PAUSA_GENERALE` con `arg = kPausaAutomatica`)
 e il timer resta al valore del momento annullato; un Annulla successivo salta queste pause automatiche.
 La ripresa dopo un crash fa lo stesso (nella `Regia`), fermando il timer all'ultimo evento registrato.
@@ -165,7 +172,7 @@ elencano tutti i valori degli enum (un test verifica che siano completi).
   coppia; la parola finale si rivela solo dopo l'avvio del timer; il nome del round lo vede solo la plancia
   (proposte del 14/12, adottate con "ok procedi").
 
-- Duelli (proposte del 15/12 approvate con "tutto ok"): dopo una sbagliata stessa parola all'altro; niente "passo";
+- Duelli (proposte del 15/12 approvate con "tutto ok"; la sbagliata non si segna più dal 20/12); niente "passo";
   "Rivela la parola" si può premere sempre e passa la palla con una parola nuova; la prima lettera esce dopo
   `lettera_ms`; il conto delle lettere non si azzera quando passa la palla; parole finite = duello chiuso senza vincitore.
 

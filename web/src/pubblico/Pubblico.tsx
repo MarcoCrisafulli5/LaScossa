@@ -3,6 +3,7 @@
 
 import { useEffect, type CSSProperties } from "react";
 import { useAttesaEsito } from "../attesaEsito";
+import { suAudio, useAudioPubblico } from "../audio";
 import { BarraTimer, Tacche, timerPieno } from "../BarraTimer";
 import { useConnessione } from "../connessione";
 import { mancaAlConto, oraServer, trascorso, useOraServer } from "../orologio";
@@ -19,7 +20,8 @@ import {
 } from "../protocollo";
 
 export function Pubblico() {
-  const { vista } = useConnessione("pubblico");
+  const { vista, inviaStatoAudio } = useConnessione("pubblico", { suAudio });
+  useAudioPubblico(inviaStatoAudio);  // suoni della soundboard, se l'uscita scelta è la serata
 
   useEffect(() => {
     document.title = "La Scossa";

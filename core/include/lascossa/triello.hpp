@@ -10,6 +10,8 @@
 //   DomandaInGioco -> (CONFERMA giusta / RIVELA sull'ultima domanda) MateriaChiusa
 //   DomandaInGioco (rivelata) -> (PROSSIMA_DOMANDA) AttesaDomanda   (domanda dopo, stessa materia)
 //   MateriaChiusa -> (SCEGLI_CATEGORIA / PROSSIMA_DOMANDA) AttesaDomanda ... -> Finita
+//   AttesaDomanda / DomandaInGioco conclusa / MateriaChiusa -> (MOSTRA_ELENCO) SceltaMateria (20/12): il
+//   pubblico rivede l'elenco delle materie e il concorrente sceglie la prossima
 //
 // In AttesaDomanda il pubblico vede solo la materia; la plancia vede la domanda in arrivo con la
 // soluzione e il valore. Niente turni: chi risponde lo decidono i conduttori. Decisioni del 06/12.
@@ -88,6 +90,7 @@ private:
 
     Esito apri_materia(int m, TipoEvento ev, Traccia* t);
     Esito prossima_materia(TipoEvento ev, Traccia* t);
+    Esito torna_elenco(TipoEvento ev, Traccia* t);
     Esito mostra_domanda(const Evento& e, Traccia* t);
     Esito gioca(const Evento& e, Traccia* t);
     std::optional<int> prima_aperta() const;

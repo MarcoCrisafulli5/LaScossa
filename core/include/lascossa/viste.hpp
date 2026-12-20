@@ -62,7 +62,7 @@ struct EstasPubblico {
 };
 
 // ESA: gli indizi arrivano tutti, li svela il browser uno ogni lettura_indizio_ms seguendo il timer.
-// La frase c'è solo quando è stata indovinata, rivelata o è scaduto il tempo.
+// La frase c'è solo quando è stata indovinata o rivelata: allo scadere del tempo no (20/12).
 struct EsaPubblico {
     std::string stato;  // stato della macchina ESA
     std::vector<std::string> indizi;  // vuoto in AttesaFrase e Finita

@@ -151,6 +151,9 @@ Esito Ghigliottina::su_scelta_round(const Evento& e, Traccia* t) {
         case TipoEvento::Rivela:
         case TipoEvento::AvviaTimer:
         case TipoEvento::TimerScaduto:
+        case TipoEvento::PausaTimer:
+        case TipoEvento::RiprendiTimer:
+        case TipoEvento::MostraElenco:
         case TipoEvento::Annulla: break;
     }
     return Esito::rifiuto(non_ammesso(e.tipo, nome(stato_)));
@@ -190,6 +193,9 @@ Esito Ghigliottina::su_attesa_round(const Evento& e, Traccia* t) {
         case TipoEvento::Rivela:
         case TipoEvento::AvviaTimer:
         case TipoEvento::TimerScaduto:
+        case TipoEvento::PausaTimer:
+        case TipoEvento::RiprendiTimer:
+        case TipoEvento::MostraElenco:
         case TipoEvento::Annulla: break;
     }
     return Esito::rifiuto(non_ammesso(e.tipo, nome(stato_)));
@@ -224,6 +230,9 @@ Esito Ghigliottina::su_coppia_in_gioco(const Evento& e, Traccia* t) {
         case TipoEvento::MostraDomanda:
         case TipoEvento::AvviaTimer:
         case TipoEvento::TimerScaduto:
+        case TipoEvento::PausaTimer:
+        case TipoEvento::RiprendiTimer:
+        case TipoEvento::MostraElenco:
         case TipoEvento::Annulla: break;
     }
     return Esito::rifiuto(non_ammesso(e.tipo, nome(stato_)));
@@ -259,6 +268,9 @@ Esito Ghigliottina::su_parole_complete(const Evento& e, Traccia* t) {
         case TipoEvento::Seleziona:
         case TipoEvento::Conferma:
         case TipoEvento::TimerScaduto:
+        case TipoEvento::PausaTimer:
+        case TipoEvento::RiprendiTimer:
+        case TipoEvento::MostraElenco:
         case TipoEvento::Annulla: break;
     }
     return Esito::rifiuto(non_ammesso(e.tipo, nome(stato_)));
@@ -298,6 +310,9 @@ Esito Ghigliottina::su_riflessione(const Evento& e, Traccia* t) {
         case TipoEvento::ProssimaDomanda:
         case TipoEvento::Seleziona:
         case TipoEvento::Conferma:
+        case TipoEvento::PausaTimer:
+        case TipoEvento::RiprendiTimer:
+        case TipoEvento::MostraElenco:
         case TipoEvento::Annulla: break;
     }
     return Esito::rifiuto(non_ammesso(e.tipo, nome(stato_)));
@@ -329,6 +344,9 @@ Esito Ghigliottina::su_tempo_scaduto(const Evento& e, Traccia* t) {
         case TipoEvento::Seleziona:
         case TipoEvento::Conferma:
         case TipoEvento::TimerScaduto:
+        case TipoEvento::PausaTimer:
+        case TipoEvento::RiprendiTimer:
+        case TipoEvento::MostraElenco:
         case TipoEvento::Annulla: break;
     }
     return Esito::rifiuto(non_ammesso(e.tipo, nome(stato_)));
@@ -360,6 +378,9 @@ Esito Ghigliottina::su_rivelata(const Evento& e, Traccia* t) {
         case TipoEvento::Rivela:
         case TipoEvento::AvviaTimer:
         case TipoEvento::TimerScaduto:
+        case TipoEvento::PausaTimer:
+        case TipoEvento::RiprendiTimer:
+        case TipoEvento::MostraElenco:
         case TipoEvento::Annulla: break;
     }
     return Esito::rifiuto(non_ammesso(e.tipo, nome(stato_)));

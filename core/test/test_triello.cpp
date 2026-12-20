@@ -141,6 +141,42 @@ TEST_CASE("Triello: Rivela chiude la domanda; la materia continua se ha altre do
     CHECK_FALSE(m.gestisci(ev(TipoEvento::ScegliCategoria, 0), nullptr));
 }
 
+TEST_CASE("Triello: tra una materia e l'altra il pubblico rivede l'elenco (20/12)") {
+    Triello m(materie_di_prova());
+    CHECK_FALSE(m.gestisci(ev(TipoEvento::MostraElenco), nullptr));  // già sull'elenco
+
+    // materia scelta ma non ancora in onda: si torna all'elenco senza bruciarla
+    REQUIRE(m.gestisci(ev(TipoEvento::ScegliCategoria, 1), nullptr));
+    Traccia t;
+    REQUIRE(m.gestisci(ev(TipoEvento::MostraElenco), &t));
+    CHECK(m.stato() == S::SceltaMateria);
+    CHECK(m.materia_corrente() == -1);
+    REQUIRE(t.size() == 1);
+    CHECK(t[0].da == "AttesaDomanda");
+    CHECK(t[0].a == "SceltaMateria");
+
+    // domanda aperta: prima la risposta giusta o "Rivela"
+    REQUIRE(m.gestisci(ev(TipoEvento::ScegliCategoria, 2), nullptr));
+    REQUIRE(m.gestisci(ev(TipoEvento::MostraDomanda), nullptr));
+    CHECK_FALSE(m.gestisci(ev(TipoEvento::MostraElenco), nullptr));
+    rispondi(m, 1);  // giusta: materia chiusa
+    CHECK(m.stato() == S::MateriaChiusa);
+    REQUIRE(m.gestisci(ev(TipoEvento::MostraElenco), nullptr));
+    CHECK(m.stato() == S::SceltaMateria);
+    CHECK(m.chiusa(2));
+
+    // domanda rivelata in una materia con altre domande: si può tornare all'elenco, la materia riprende dopo
+    REQUIRE(m.gestisci(ev(TipoEvento::ScegliCategoria, 0), nullptr));
+    REQUIRE(m.gestisci(ev(TipoEvento::MostraDomanda), nullptr));
+    REQUIRE(m.gestisci(ev(TipoEvento::Rivela), nullptr));
+    REQUIRE(m.gestisci(ev(TipoEvento::MostraElenco), nullptr));
+    CHECK_FALSE(m.chiusa(0));
+    REQUIRE(m.gestisci(ev(TipoEvento::ScegliCategoria, 0), nullptr));
+    REQUIRE(m.gestisci(ev(TipoEvento::MostraDomanda), nullptr));
+    REQUIRE(m.domanda_in_onda() != nullptr);
+    CHECK(m.domanda_in_onda()->testo == "Qual è la capitale dell'Australia?");
+}
+
 TEST_CASE("Triello: \"Prossima\" anche all'inizio; senza materie non si parte; niente turni") {
     Triello m(materie_di_prova());
     REQUIRE(m.gestisci(ev(TipoEvento::ProssimaDomanda), nullptr));

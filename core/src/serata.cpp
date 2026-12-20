@@ -69,7 +69,7 @@ std::unique_ptr<Modalita> Serata::crea_modalita(int id) const {
         case IdModalita::Triello: return std::make_unique<Triello>(contenuti_.triello);
         case IdModalita::Centos:
             return std::make_unique<Centos>(contenuti_.centos, cfg_.centos.manche_ms, cfg_.centos.tentativo_ms,
-                                            cfg_.centos.avvii_per_domanda);
+                                            cfg_.centos.avvii_per_domanda, cfg_.centos.ritardo_ms);
         case IdModalita::Ghigliottina:
             return std::make_unique<Ghigliottina>(contenuti_.ghigliottina, cfg_.ghigliottina.timer_ms);
         case IdModalita::Duelli: return nullptr;  // partita a parte: si gioca dalla plancia del duello
@@ -135,6 +135,9 @@ Esito Serata::globale(const Evento& e, Traccia* t) {
         case TipoEvento::ConfermaGiusta:
         case TipoEvento::ConfermaSbagliata:
         case TipoEvento::TimerScaduto:
+        case TipoEvento::PausaTimer:
+        case TipoEvento::RiprendiTimer:
+        case TipoEvento::MostraElenco:
         case TipoEvento::Annulla: return non_ammesso(e.tipo, stato_);
     }
     traccia(t, kMacchina, nome(stato_), e.tipo, nome(stato_));
@@ -169,6 +172,9 @@ Esito Serata::su_lobby(const Evento& e, Traccia* t) {
         case TipoEvento::ConfermaGiusta:
         case TipoEvento::ConfermaSbagliata:
         case TipoEvento::TimerScaduto:
+        case TipoEvento::PausaTimer:
+        case TipoEvento::RiprendiTimer:
+        case TipoEvento::MostraElenco:
         case TipoEvento::Annulla: break;
     }
     return non_ammesso(e.tipo, stato_);
@@ -218,6 +224,9 @@ Esito Serata::su_scelta_modalita(const Evento& e, Traccia* t) {
         case TipoEvento::ConfermaGiusta:
         case TipoEvento::ConfermaSbagliata:
         case TipoEvento::TimerScaduto:
+        case TipoEvento::PausaTimer:
+        case TipoEvento::RiprendiTimer:
+        case TipoEvento::MostraElenco:
         case TipoEvento::Annulla: break;
     }
     return non_ammesso(e.tipo, stato_);
@@ -248,6 +257,9 @@ Esito Serata::su_in_gioco(const Evento& e, Traccia* t) {
         case TipoEvento::ConfermaGiusta:
         case TipoEvento::ConfermaSbagliata:
         case TipoEvento::TimerScaduto:
+        case TipoEvento::PausaTimer:
+        case TipoEvento::RiprendiTimer:
+        case TipoEvento::MostraElenco:
             if (pausa_) {
                 return Esito::rifiuto("gioco in pausa generale");
             }

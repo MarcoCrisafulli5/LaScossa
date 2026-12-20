@@ -23,11 +23,12 @@ Esito senza_turni() {
 }  // namespace
 
 Centos::Centos(std::vector<DomandaCentos> domande, std::int64_t manche_ms, std::int64_t tentativo_ms,
-               int avvii_per_domanda)
+               int avvii_per_domanda, std::int64_t ritardo_ms)
     : domande_(std::move(domande)),
       manche_ms_(manche_ms),
       tentativo_ms_(tentativo_ms),
       avvii_per_domanda_(avvii_per_domanda),
+      ritardo_ms_(ritardo_ms),
       stato_(domande_.empty() ? Stato::Finita : Stato::Pronta) {}
 
 std::string_view Centos::nome(Stato s) {
@@ -48,12 +49,16 @@ const DomandaCentos* Centos::prossima_domanda() const {
     return stato_ != Stato::Finita && prossima_ < domande_.size() ? &domande_[prossima_] : nullptr;
 }
 
+// Pausa generale della serata. Alla ripresa i timer ripartono solo se non c'è anche la pausa dei timer.
 void Centos::pausa_timer(std::int64_t ora) {
+    pausa_generale_ = true;
     timer_manche_.pausa(ora);
     timer_tentativo_.pausa(ora);
 }
 
 void Centos::riprendi_timer(std::int64_t ora) {
+    pausa_generale_ = false;
+    if (pausa_propria_) return;
     timer_manche_.riprendi(ora);
     timer_tentativo_.riprendi(ora);
 }
@@ -79,7 +84,8 @@ void Centos::metti_in_onda() {
 
 void Centos::nuova_manche(const Evento& e, Traccia* t) {
     ++manche_;
-    timer_manche_.avvia(e.t_ms, manche_ms_);
+    pausa_propria_ = false;
+    timer_manche_.avvia(e.t_ms, manche_ms_, ritardo_ms_);
     metti_in_onda();
     vai(Stato::InCorso, e.tipo, t);
 }
@@ -120,6 +126,9 @@ Esito Centos::su_pronta(const Evento& e, Traccia* t) {
         case TipoEvento::Conferma:
         case TipoEvento::AvviaTimer:
         case TipoEvento::TimerScaduto:
+        case TipoEvento::PausaTimer:
+        case TipoEvento::RiprendiTimer:
+        case TipoEvento::MostraElenco:
         case TipoEvento::Annulla: break;
     }
     return non_ammesso(e.tipo, stato_);
@@ -128,7 +137,24 @@ Esito Centos::su_pronta(const Evento& e, Traccia* t) {
 // InCorso: la manche corre. I 5 s li avviano i conduttori; "Prossima domanda" cambia domanda.
 Esito Centos::su_in_corso(const Evento& e, Traccia* t) {
     switch (e.tipo) {
+        case TipoEvento::PausaTimer:
+            if (pausa_propria_) return Esito::rifiuto("timer già in pausa");
+            pausa_propria_ = true;
+            timer_manche_.pausa(e.t_ms);
+            timer_tentativo_.pausa(e.t_ms);
+            traccia(t, kMacchina, nome(stato_), e.tipo, nome(stato_));
+            return Esito::ok();
+        case TipoEvento::RiprendiTimer:
+            if (!pausa_propria_) return Esito::rifiuto("timer non in pausa");
+            pausa_propria_ = false;
+            if (!pausa_generale_) {
+                timer_manche_.riprendi(e.t_ms);
+                timer_tentativo_.riprendi(e.t_ms);
+            }
+            traccia(t, kMacchina, nome(stato_), e.tipo, nome(stato_));
+            return Esito::ok();
         case TipoEvento::AvviaTimer:
+            if (pausa_propria_) return Esito::rifiuto("timer in pausa: prima \"Riprendi timer\"");
             if (avvii_ >= avvii_per_domanda_) {
                 return Esito::rifiuto("i " + std::to_string(tentativo_ms_ / 1000) + " s si avviano al massimo " +
                                       std::to_string(avvii_per_domanda_) + " volte per domanda");
@@ -144,6 +170,7 @@ Esito Centos::su_in_corso(const Evento& e, Traccia* t) {
             } else {
                 timer_manche_.ferma(e.t_ms);
                 timer_tentativo_.ferma(e.t_ms);
+                pausa_propria_ = false;
                 vai(Stato::Finita, e.tipo, t);
             }
             return Esito::ok();
@@ -179,6 +206,7 @@ Esito Centos::su_in_corso(const Evento& e, Traccia* t) {
         case TipoEvento::MostraDomanda:
         case TipoEvento::Seleziona:
         case TipoEvento::Conferma:
+        case TipoEvento::MostraElenco:
         case TipoEvento::Annulla: break;
     }
     return non_ammesso(e.tipo, stato_);
@@ -215,6 +243,9 @@ Esito Centos::su_tempo_scaduto(const Evento& e, Traccia* t) {
         case TipoEvento::Conferma:
         case TipoEvento::AvviaTimer:
         case TipoEvento::TimerScaduto:
+        case TipoEvento::PausaTimer:
+        case TipoEvento::RiprendiTimer:
+        case TipoEvento::MostraElenco:
         case TipoEvento::Annulla: break;
     }
     return non_ammesso(e.tipo, stato_);

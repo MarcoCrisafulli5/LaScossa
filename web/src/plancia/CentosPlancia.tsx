@@ -1,6 +1,7 @@
-// Modalità 6 in plancia: manche di 100 s che non si ferma, 5 s per il concorrente avviati da qui
-// (al massimo avviiPerDomanda volte per domanda), "Prossima domanda" e Pausa/Riprendi (la pausa
-// generale, che congela i due timer). Nessun giudizio: chi risponde e se è giusto lo dicono i conduttori.
+// Modalità 6 in plancia: manche di 100 s, 5 s per il concorrente avviati da qui (al massimo avviiPerDomanda
+// volte per domanda), "Prossima domanda" e la pausa dei timer (20/12): congela i due timer ma lascia cambiare
+// domanda. La pausa generale resta nella barra in alto e blocca tutto. Nessun giudizio: chi risponde e se è
+// giusto lo dicono i conduttori.
 
 import { BarraTimer, Tacche, timerPieno } from "../BarraTimer";
 import { useOraServer } from "../orologio";
@@ -15,6 +16,8 @@ export function CentosPlancia({ v, c, invia }: { v: VistaPlancia; c: Centos; inv
   }
 
   const tentativo = c.timerTentativo.stato === "spento" ? timerPieno(c.tentativoMs) : c.timerTentativo;
+  // Pausa dei timer di Centos: la manche è ferma ma la serata non è in pausa generale.
+  const timerInPausa = c.stato === "InCorso" && c.timerManche.stato === "pausa" && !v.pausa;
   const secondi = Math.round(c.tentativoMs / 1000);
   const etichettaAvvio =
     c.avvii === 0
@@ -68,16 +71,21 @@ export function CentosPlancia({ v, c, invia }: { v: VistaPlancia; c: Centos; inv
           </button>
         )}
         {c.stato === "InCorso" &&
-          (v.pausa ? (
-            <button className="grande attivo" disabled={!ammesso(v, "RIPRENDI_GENERALE")} onClick={() => invia("RIPRENDI_GENERALE")}>
-              ▶ Riprendi
+          (timerInPausa ? (
+            <button className="grande attivo" disabled={!ammesso(v, "RIPRENDI_TIMER")} onClick={() => invia("RIPRENDI_TIMER")}>
+              ▶ Riprendi timer
             </button>
           ) : (
-            <button className="grande" disabled={!ammesso(v, "PAUSA_GENERALE")} onClick={() => invia("PAUSA_GENERALE")}>
-              ❚❚ Pausa
+            <button className="grande" disabled={!ammesso(v, "PAUSA_TIMER")} onClick={() => invia("PAUSA_TIMER")}>
+              ❚❚ Pausa timer
             </button>
           ))}
       </div>
+      {timerInPausa && (
+        <p className="tenue" style={{ fontSize: "0.85em" }}>
+          Timer in pausa: puoi cambiare domanda, il pubblico la vede subito. Ripartono con "Riprendi timer".
+        </p>
+      )}
 
       {c.anteprima ? (
         <div className="anteprima-centos">

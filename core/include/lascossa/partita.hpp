@@ -28,13 +28,19 @@ struct EventoRifiutato {
 // server) e le pause automatiche. Annulla li salta e toglie l'ultimo comando del conduttore.
 bool evento_automatico(const Evento& e);
 
+// Vero per gli eventi che cambiano solo ciò che si vede, non il gioco: blackout e riquadro punteggio
+// (deciso il 20/12). Annulla li salta e li lascia dove sono: annullando una mossa di gioco il blackout
+// o il punteggio appena scritto non spariscono.
+bool evento_di_presentazione(const Evento& e);
+
 template <class Radice>
 class PartitaDi {
 public:
     PartitaDi(Configurazione cfg, Contenuti contenuti);
 
-    // Applica un evento. Annulla (deciso il 15/12) toglie l'ultimo comando del conduttore insieme agli
-    // eventi automatici venuti dopo (scadenze, pause automatiche), rigiocando il registro senza di loro.
+    // Applica un evento. Annulla (deciso il 15/12) toglie l'ultimo comando di gioco del conduttore insieme
+    // agli eventi automatici venuti dopo (scadenze, pause automatiche), rigiocando il registro senza di loro.
+    // Gli eventi di presentazione venuti dopo restano (20/12).
     // Se dopo il replay un timer di gioco corre, si va in pausa generale con il timer fermo al valore
     // che aveva nel momento del comando annullato (altrimenti potrebbe scadere subito per il tempo passato).
     Esito applica(const Evento& e);

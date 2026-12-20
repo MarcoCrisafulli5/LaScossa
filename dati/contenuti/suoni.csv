@@ -1,0 +1,9 @@
+nome;file;tipo;gruppo;volume;tasto
+Giusto;giusto.wav;effetto;Esiti;;g
+Sbagliato;sbagliato.wav;effetto;Esiti;;s
+Scossa;scossa.wav;effetto;Esiti;;x
+Tempo scaduto;tempo.wav;effetto;Esiti;;t
+Sigla;sigla.wav;effetto;Sala;;1
+Applauso;applauso.wav;effetto;Sala;;a
+Suspense;suspense.wav;sottofondo;Sottofondi;70;q
+Riflessione;riflessione.wav;sottofondo;Sottofondi;60;w

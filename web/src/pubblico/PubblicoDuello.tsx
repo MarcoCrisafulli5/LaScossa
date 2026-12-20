@@ -4,6 +4,7 @@
 // che sia chiusa (giusta, rivelata o duello finito).
 
 import { useEffect, type CSSProperties } from "react";
+import { suAudio, useAudioPubblico } from "../audio";
 import { useConnessione } from "../connessione";
 import { mancaOrologio, testoOrologio, useOraServer } from "../orologio";
 import type { DuellanteVista, DuelloPubblico } from "../protocollo";
@@ -11,7 +12,8 @@ import type { DuellanteVista, DuelloPubblico } from "../protocollo";
 const DURATA_LAMPO_MS = 1200; // lampo rosso sul lato di chi ha sbagliato
 
 export function PubblicoDuello() {
-  const { vista } = useConnessione("pubblico-duello");
+  const { vista, inviaStatoAudio } = useConnessione("pubblico-duello", { suAudio });
+  useAudioPubblico(inviaStatoAudio);  // suoni della soundboard, se l'uscita scelta è il duello
 
   useEffect(() => {
     document.title = "La Scossa · Duello";

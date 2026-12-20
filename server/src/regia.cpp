@@ -17,6 +17,7 @@ namespace {
 
 constexpr std::size_t kIdRicordati = 256;
 constexpr std::size_t kMassimoTestoRiquadro = 500;
+constexpr int kVolumeMassimo = 100;
 
 std::string testo(const json& j) { return j.dump(); }
 
@@ -54,11 +55,17 @@ std::string oggi() {
 
 Regia::Regia(fs::path cartella_dati, bool nuova) : cartella_dati_(std::move(cartella_dati)) {
     apri_partita(carica_dati(cartella_dati_), nuova);
+    volume_audio_ = impostazioni_.volume_suoni;  // poi lo decide la soundboard, anche dopo una nuova partita
 }
 
 void Regia::apri_partita(DatiSerata dati, bool nuova) {
     impostazioni_ = dati.impostazioni;
     avvisi_ = std::move(dati.avvisi);
+    // Catalogo dei suoni riletto (così una nuova partita prende i suoni aggiunti); i sottofondi in corso
+    // che non ci sono più si dimenticano.
+    suoni_ = std::move(dati.suoni);
+    regole_ = std::move(dati.regole);
+    std::erase_if(sottofondi_, [&](const SottofondoInCorso& s) { return suono(s.nome) == nullptr; });
     partita_ = std::make_unique<Partita>(dati.configurazione, std::move(dati.contenuti));
     file_usate_ = cartella_dati_ / "duelli" / "usate.csv";
     usate_ = leggi_parole_usate(file_usate_);
@@ -217,7 +224,13 @@ std::vector<Uscita> Regia::scadenza(std::int64_t ora) {
 
 void Regia::connesso(IdClient c) { client_[c] = Ruolo::Nessuno; }
 
-void Regia::disconnesso(IdClient c) { client_.erase(c); }
+std::vector<Uscita> Regia::disconnesso(IdClient c, std::int64_t ora) {
+    const auto it = client_.find(c);
+    const bool pubblico = it != client_.end() && (it->second == Ruolo::Pubblico || it->second == Ruolo::PubblicoDuello);
+    client_.erase(c);
+    audio_sbloccato_.erase(c);
+    return pubblico ? alle_soundboard(ora) : std::vector<Uscita>{};
+}
 
 std::vector<Uscita> Regia::messaggio(IdClient c, std::string_view testo_msg, std::int64_t ora) {
     json m;
@@ -230,28 +243,39 @@ std::vector<Uscita> Regia::messaggio(IdClient c, std::string_view testo_msg, std
     if (tipo == "hello") return su_hello(c, m, ora);
     if (tipo == "ping") return {{c, testo({{"tipo", "pong"}, {"oraServer", ora}})}};
     if (tipo == "event") return su_evento(c, m, ora);
+    if (tipo == "suono") return su_suono(c, m, ora);
+    if (tipo == "statoAudio") return su_stato_audio(c, m, ora);
     return {{c, reject(nullptr, "tipo di messaggio sconosciuto: \"" + tipo + "\"")}};
 }
 
 std::vector<Uscita> Regia::su_hello(IdClient c, const json& m, std::int64_t ora) {
     const std::string ruolo = m.value("ruolo", std::string());
     Ruolo r = Ruolo::Nessuno;
-    if (ruolo == "plancia" || ruolo == "plancia-duello") {
+    if (ruolo == "plancia" || ruolo == "plancia-duello" || ruolo == "plancia-suoni") {
         if (impostazioni_.pin) {
             const auto pin = m.contains("pin") && m["pin"].is_string() ? m["pin"].get<std::string>() : std::string();
             if (pin != *impostazioni_.pin) return {{c, reject(nullptr, "PIN della plancia errato")}};
         }
-        r = ruolo == "plancia" ? Ruolo::Plancia : Ruolo::PlanciaDuello;
+        r = ruolo == "plancia" ? Ruolo::Plancia : ruolo == "plancia-duello" ? Ruolo::PlanciaDuello : Ruolo::PlanciaSuoni;
     } else if (ruolo == "pubblico") {
         r = Ruolo::Pubblico;
     } else if (ruolo == "pubblico-duello") {
         r = Ruolo::PubblicoDuello;
     } else {
-        return {{c, reject(nullptr, "ruolo sconosciuto: usa \"plancia\", \"pubblico\", \"plancia-duello\" o "
-                                    "\"pubblico-duello\"")}};
+        return {{c, reject(nullptr, "ruolo sconosciuto: usa \"plancia\", \"pubblico\", \"plancia-duello\", "
+                                    "\"pubblico-duello\" o \"plancia-suoni\"")}};
     }
     client_[c] = r;
-    return {{c, messaggio_vista("snapshot", r, ora)}};
+    std::vector<Uscita> out{{c, messaggio_vista("snapshot", r, ora)}};
+    if (r == Ruolo::Pubblico || r == Ruolo::PubblicoDuello) {
+        // Il pubblico riceve subito il catalogo da precaricare e i sottofondi della sua uscita; la soundboard
+        // vede uno schermo in più (con l'audio ancora bloccato finché il browser non lo sblocca).
+        audio_sbloccato_[c] = false;
+        out.push_back({c, stato_audio(r, ora)});
+        auto soundboard = alle_soundboard(ora);
+        out.insert(out.end(), soundboard.begin(), soundboard.end());
+    }
+    return out;
 }
 
 std::vector<Uscita> Regia::su_evento(IdClient c, const json& m, std::int64_t ora) {
@@ -339,7 +363,126 @@ std::vector<Uscita> Regia::su_nuova_partita(IdClient c, const std::string& id, s
     std::vector<Uscita> out{{c, ack(id)}};
     auto viste = a_tutti(ora);
     out.insert(out.end(), viste.begin(), viste.end());
+    // Il catalogo dei suoni è stato riletto: i pubblici lo ricaricano.
+    for (const auto& [altro, r] : client_) {
+        if (r == Ruolo::Pubblico || r == Ruolo::PubblicoDuello) out.push_back({altro, stato_audio(r, ora)});
+    }
     return out;
+}
+
+// ------------------------------------------------------------------ soundboard
+
+const Suono* Regia::suono(const std::string& nome) const {
+    const auto it = std::find_if(suoni_.begin(), suoni_.end(), [&](const Suono& s) { return s.nome == nome; });
+    return it == suoni_.end() ? nullptr : &*it;
+}
+
+std::string Regia::stato_audio(Ruolo r, std::int64_t ora) const {
+    const UscitaAudio uscita = r == Ruolo::PubblicoDuello ? UscitaAudio::Duello : UscitaAudio::Serata;
+    json catalogo = json::array();
+    for (const Suono& s : suoni_) {
+        catalogo.push_back({{"nome", s.nome}, {"file", s.file}, {"sottofondo", s.sottofondo}, {"volume", s.volume}});
+    }
+    json sottofondi = json::array();
+    for (const SottofondoInCorso& s : sottofondi_) {
+        if (s.uscita == uscita) sottofondi.push_back(s.nome);
+    }
+    return testo({{"tipo", "audio"},
+                  {"azione", "stato"},
+                  {"oraServer", ora},
+                  {"catalogo", catalogo},
+                  {"volume", volume_audio_},
+                  {"sfumaturaMs", impostazioni_.sfumatura_suoni_ms},
+                  {"sottofondi", sottofondi}});
+}
+
+void Regia::ai_pubblici(std::vector<Uscita>& out, const json& m, std::optional<UscitaAudio> solo) const {
+    const std::string t = testo(m);
+    for (const auto& [c, r] : client_) {
+        const bool serata = r == Ruolo::Pubblico;
+        const bool duello = r == Ruolo::PubblicoDuello;
+        if (!serata && !duello) continue;
+        if (solo && (*solo == UscitaAudio::Serata) != serata) continue;
+        out.push_back({c, t});
+    }
+}
+
+std::vector<Uscita> Regia::alle_soundboard(std::int64_t ora) {
+    ++seq_;
+    std::vector<Uscita> out;
+    std::string msg;
+    for (const auto& [c, r] : client_) {
+        if (r != Ruolo::PlanciaSuoni) continue;
+        if (msg.empty()) msg = messaggio_vista("update", r, ora);
+        out.push_back({c, msg});
+    }
+    return out;
+}
+
+std::vector<Uscita> Regia::su_suono(IdClient c, const json& m, std::int64_t ora) {
+    const json id_json = m.contains("id") ? m["id"] : json(nullptr);
+    const auto ruolo = client_.find(c);
+    if (ruolo == client_.end() || ruolo->second != Ruolo::PlanciaSuoni) {
+        return {{c, reject(id_json, "i suoni li comanda solo la plancia dei suoni")}};
+    }
+    if (!id_json.is_string() || id_json.get<std::string>().empty()) return {{c, reject(id_json, "comando senza id")}};
+    const std::string id = id_json.get<std::string>();
+    if (gia_visto(id)) return {{c, ack(id)}};
+    ricorda(id);
+
+    const std::string azione = m.value("azione", std::string());
+    const std::string nome = m.contains("nome") && m["nome"].is_string() ? m["nome"].get<std::string>() : std::string();
+    std::vector<Uscita> out{{c, ack(id)}};
+    json audio = {{"tipo", "audio"}, {"azione", azione}, {"oraServer", ora}};
+
+    if (azione == "suona") {
+        const Suono* s = suono(nome);
+        if (s == nullptr) return {{c, reject(id, "suono sconosciuto: \"" + nome + "\"")}};
+        if (s->sottofondo) {
+            const bool gia = std::any_of(sottofondi_.begin(), sottofondi_.end(),
+                                         [&](const SottofondoInCorso& x) { return x.nome == nome; });
+            if (gia) return {{c, reject(id, "\"" + nome + "\" sta già suonando: fermalo prima")}};
+            sottofondi_.push_back({nome, uscita_audio_, ora});
+        }
+        audio["nome"] = nome;
+        ai_pubblici(out, audio, uscita_audio_);
+    } else if (azione == "ferma") {
+        if (suono(nome) == nullptr) return {{c, reject(id, "suono sconosciuto: \"" + nome + "\"")}};
+        std::erase_if(sottofondi_, [&](const SottofondoInCorso& x) { return x.nome == nome; });
+        audio["nome"] = nome;
+        ai_pubblici(out, audio, std::nullopt);  // anche sull'altra uscita, se ci stava suonando
+    } else if (azione == "fermaTutto") {
+        sottofondi_.clear();
+        ai_pubblici(out, audio, std::nullopt);
+    } else if (azione == "volume") {
+        const bool valido = m.contains("valore") && m["valore"].is_number_integer() && m["valore"].get<int>() >= 0 &&
+                            m["valore"].get<int>() <= kVolumeMassimo;
+        if (!valido) return {{c, reject(id, "volume: un intero tra 0 e " + std::to_string(kVolumeMassimo))}};
+        volume_audio_ = m["valore"].get<int>();
+        audio["valore"] = volume_audio_;
+        ai_pubblici(out, audio, std::nullopt);
+    } else if (azione == "uscita") {
+        const std::string u = m.value("uscita", std::string());
+        if (u != "serata" && u != "duello") return {{c, reject(id, "uscita: \"serata\" o \"duello\"")}};
+        uscita_audio_ = u == "serata" ? UscitaAudio::Serata : UscitaAudio::Duello;
+    } else {
+        return {{c, reject(id, "azione sconosciuta: \"" + azione + "\"")}};
+    }
+    auto soundboard = alle_soundboard(ora);
+    out.insert(out.end(), soundboard.begin(), soundboard.end());
+    return out;
+}
+
+// Il pubblico non invia eventi: dice soltanto se il browser gli lascia suonare (deciso il 15/12).
+std::vector<Uscita> Regia::su_stato_audio(IdClient c, const json& m, std::int64_t ora) {
+    const auto ruolo = client_.find(c);
+    if (ruolo == client_.end() || (ruolo->second != Ruolo::Pubblico && ruolo->second != Ruolo::PubblicoDuello)) {
+        return {{c, reject(nullptr, "lo stato dell'audio lo manda solo uno schermo del pubblico")}};
+    }
+    const bool sbloccato = m.contains("sbloccato") && m["sbloccato"].is_boolean() && m["sbloccato"].get<bool>();
+    if (audio_sbloccato_[c] == sbloccato) return {};
+    audio_sbloccato_[c] = sbloccato;
+    return alle_soundboard(ora);
 }
 
 json Regia::vista(Ruolo r) const {
@@ -364,8 +507,51 @@ json Regia::vista(Ruolo r) const {
                 {"paroleDisponibili", parole_disponibili().size()},
                 {"paroleUsate", usate_.size()},
                 {"serataTimerCorre", serata_corre},
+                {"regole", regole_},
             };
             return v;
+        }
+        case Ruolo::PlanciaSuoni: {
+            json catalogo = json::array();
+            for (const Suono& s : suoni_) {
+                catalogo.push_back({{"nome", s.nome},
+                                    {"file", s.file},
+                                    {"sottofondo", s.sottofondo},
+                                    {"gruppo", s.gruppo},
+                                    {"volume", s.volume},
+                                    {"tasto", s.tasto}});
+            }
+            json in_corso = json::array();
+            for (const SottofondoInCorso& s : sottofondi_) {
+                in_corso.push_back({{"nome", s.nome},
+                                    {"uscita", s.uscita == UscitaAudio::Serata ? "serata" : "duello"},
+                                    {"dalMs", s.dal_ms}});
+            }
+            // Schermi del pubblico collegati per uscita, e quanti possono suonare (audio sbloccato nel browser).
+            int collegati[2] = {0, 0};
+            int sbloccati[2] = {0, 0};
+            for (const auto& [c, ruolo] : client_) {
+                if (ruolo != Ruolo::Pubblico && ruolo != Ruolo::PubblicoDuello) continue;
+                const int i = ruolo == Ruolo::Pubblico ? 0 : 1;
+                ++collegati[i];
+                const auto it = audio_sbloccato_.find(c);
+                if (it != audio_sbloccato_.end() && it->second) ++sbloccati[i];
+            }
+            json avvisi = json::array();  // solo quelli dei suoni: gli altri stanno nelle plance di gioco
+            for (const std::string& a : avvisi_) {
+                if (a.rfind("suoni.csv", 0) == 0) avvisi.push_back(a);
+            }
+            return {
+                {"catalogo", catalogo},
+                {"uscita", uscita_audio_ == UscitaAudio::Serata ? "serata" : "duello"},
+                {"volume", volume_audio_},
+                {"sfumaturaMs", impostazioni_.sfumatura_suoni_ms},
+                {"uscite",
+                 {{{"id", "serata"}, {"collegati", collegati[0]}, {"sbloccati", sbloccati[0]}},
+                  {{"id", "duello"}, {"collegati", collegati[1]}, {"sbloccati", sbloccati[1]}}}},
+                {"inCorso", in_corso},
+                {"server", {{"avvisi", avvisi}, {"pinAttivo", impostazioni_.pin.has_value()}}},
+            };
         }
         case Ruolo::Plancia:
         case Ruolo::Nessuno: break;
@@ -379,6 +565,7 @@ json Regia::vista(Ruolo r) const {
                                     duello_->duello().stato() != Duello::Stato::ParolaInGioco},
         {"pinAttivo", impostazioni_.pin.has_value()},
         {"statoDuello", std::string(duello_->duello().nome_stato())},
+        {"regole", regole_},  // nell'ordine di IdModalita: la plancia mostra quelle della modalità in corso
     };
     return v;
 }

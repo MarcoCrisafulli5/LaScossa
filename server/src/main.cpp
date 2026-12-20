@@ -98,9 +98,21 @@ crow::response file_web(const fs::path& web, const std::string& percorso) {
     return r;
 }
 
-// Una foto di dati/foto/. Il nome non può contenere cartelle; il tipo si ricava dall'estensione.
-crow::response foto(const fs::path& cartella, const std::string& nome) {
-    const fs::path f(nome);
+// Un file di una cartella dei dati (foto/, suoni/). Il nome non può contenere cartelle; il tipo si
+// ricava dall'estensione (wav a mano: Crow non lo conosce).
+crow::response file_dati(const fs::path& cartella, const std::string& codificato) {
+    // Crow passa il pezzo di indirizzo così com'è: "Applauso%20lungo.mp3" va decodificato.
+    std::string nome;
+    for (std::size_t i = 0; i < codificato.size(); ++i) {
+        const auto cifra = [](char c) { return std::isxdigit(static_cast<unsigned char>(c)) != 0; };
+        if (codificato[i] == '%' && i + 2 < codificato.size() && cifra(codificato[i + 1]) && cifra(codificato[i + 2])) {
+            nome += static_cast<char>(std::stoi(codificato.substr(i + 1, 2), nullptr, 16));
+            i += 2;
+        } else {
+            nome += codificato[i];
+        }
+    }
+    const fs::path f(nome);  // dopo la decodifica: "%2F" diventa "/" e viene rifiutato sotto
     if (nome.empty() || f.is_absolute() || f.filename() != f || nome == "." || nome == "..") return crow::response(404);
     const fs::path p = cartella / f;
     if (!fs::is_regular_file(p)) return crow::response(404);
@@ -108,7 +120,7 @@ crow::response foto(const fs::path& cartella, const std::string& nome) {
     r.body = lascossa::server::leggi_file(p);
     std::string est = p.extension().string().empty() ? "" : p.extension().string().substr(1);
     std::transform(est.begin(), est.end(), est.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
-    r.set_header("Content-Type", crow::response::get_mime_type(est));
+    r.set_header("Content-Type", est == "wav" ? std::string("audio/wav") : crow::response::get_mime_type(est));
     return r;
 }
 
@@ -164,9 +176,14 @@ int main(int argc, char** argv) {
             std::lock_guard lock(mutex);
             const auto it = id_di.find(&conn);
             if (it == id_di.end()) return;
-            regia->disconnesso(it->second);
-            conn_di.erase(it->second);
+            const IdClient id = it->second;
+            conn_di.erase(id);
             id_di.erase(it);
+            try {
+                consegna(regia->disconnesso(id, ora_ms()));  // la soundboard vede uno schermo in meno
+            } catch (const std::exception& e) {
+                std::cerr << "errore alla chiusura di una connessione: " << e.what() << "\n";
+            }
         })
         .onmessage([&](crow::websocket::connection& conn, const std::string& dati, bool binario) {
             if (binario) return;
@@ -186,7 +203,9 @@ int main(int argc, char** argv) {
         return r;
     });
     // Foto dei concorrenti dei Duelli, da dati/foto/ (solo nomi di file, niente cartelle).
-    CROW_ROUTE(app, "/foto/<string>")([&](const std::string& nome) { return foto(opzioni->dati / "foto", nome); });
+    CROW_ROUTE(app, "/foto/<string>")([&](const std::string& nome) { return file_dati(opzioni->dati / "foto", nome); });
+    // Suoni della soundboard, da dati/suoni/: li scaricano e precaricano gli schermi del pubblico.
+    CROW_ROUTE(app, "/suoni/<string>")([&](const std::string& nome) { return file_dati(opzioni->dati / "suoni", nome); });
     CROW_ROUTE(app, "/<path>")([&](const std::string& percorso) { return file_web(opzioni->web, percorso); });
 
     // Timer di gioco: ogni 50 ms si guarda se è scaduto. La Regia decide (e registra) sotto lo
@@ -210,6 +229,7 @@ int main(int argc, char** argv) {
     std::cout << "  plancia:  http://localhost:" << opzioni->porta << "/plancia\n"
               << "  pubblico: http://localhost:" << opzioni->porta << "/pubblico\n"
               << "  duello:   http://localhost:" << opzioni->porta << "/plancia-duello e /pubblico-duello\n"
+              << "  suoni:    http://localhost:" << opzioni->porta << "/plancia-suoni\n"
               << "  debug:    http://localhost:" << opzioni->porta << "/debug\n"
               << std::flush;
 
