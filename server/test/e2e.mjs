@@ -201,7 +201,7 @@ r = await invia(plancia, "PROSSIMA_DOMANDA");
 verifica(r.tipo === "ack" && plancia.vista.lascossa.roundCorrente === 1 && pubblico.vista.lascossa.alternative.length === 0,
   "La Scossa: prossimo round, di nuovo solo la domanda");
 
-// --- Triello: materia a scatola chiusa, valore con la domanda, l'errore resta rosso, la giusta chiude la materia
+// --- Triello: materia e valore prima della domanda, l'errore resta rosso, la giusta chiude la materia
 await invia(plancia, "FINE_MODALITA");
 r = await invia(plancia, "SCEGLI_MODALITA", 4);
 verifica(r.tipo === "ack" && pubblico.vista.triello?.stato === "SceltaMateria" && pubblico.vista.triello.materie.length > 0,
@@ -211,13 +211,14 @@ const anteprimaTriello = plancia.vista.triello.anteprima;
 verifica(r.tipo === "ack" && anteprimaTriello && anteprimaTriello.alternative.some((a) => a.corretta),
   "Triello: la plancia vede domanda, valore e risposta in arrivo");
 verifica(pubblico.vista.triello.materia === plancia.vista.triello.materie[0].nome && pubblico.vista.triello.domanda === null &&
+         JSON.stringify(pubblico.vista.triello.valore) === JSON.stringify(anteprimaTriello.valore) &&
          !JSON.stringify(pubblico.vista).includes(anteprimaTriello.testo),
-  "Triello: in attesa il pubblico vede solo la materia (né domanda né valore)");
+  "Triello: in attesa il pubblico vede la materia e il valore, non la domanda");
 await invia(plancia, "MOSTRA_DOMANDA");
 const giustaTriello = plancia.vista.triello.domanda.alternative.findIndex((a) => a.corretta);
 const sbagliataTriello = (giustaTriello + 1) % 4;
 verifica(pubblico.vista.triello.domanda?.alternative.length === 4 &&
-         JSON.stringify(pubblico.vista.triello.domanda.valore) === JSON.stringify(anteprimaTriello.valore) &&
+         JSON.stringify(pubblico.vista.triello.valore) === JSON.stringify(anteprimaTriello.valore) &&
          !JSON.stringify(pubblico.vista.triello).match(/corrett|giusta|soluzione/),
   "Triello: in onda domanda, 4 alternative e valore, senza la risposta giusta");
 await invia(plancia, "SELEZIONA", sbagliataTriello);

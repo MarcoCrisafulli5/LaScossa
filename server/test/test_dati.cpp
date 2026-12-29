@@ -99,15 +99,17 @@ TEST_CASE("esa: frasi valide, avvisi ed errori con file e riga") {
                          doctest::Contains("indizio3"), ErroreDati);
 }
 
-TEST_CASE("config: tempi di ESA in secondi") {
+TEST_CASE("config: tempi di ESA (indizi in millisecondi dal 29/12, risposta in secondi)") {
     Configurazione cfg;
     Impostazioni imp;
-    CHECK(cfg.esa.lettura_indizio_ms == 3000);
-    leggi_config(R"({"esa":{"tempoLetturaIndizioSec":2,"timerRispostaSec":45}})", cfg, imp);
+    CHECK(cfg.esa.lettura_indizio_ms == 1500);
+    leggi_config(R"({"esa":{"letturaIndizioMs":2000,"timerRispostaSec":45}})", cfg, imp);
     CHECK(cfg.esa.lettura_indizio_ms == 2000);
     CHECK(cfg.esa.timer_risposta_ms == 45000);
     CHECK_THROWS_WITH_AS(leggi_config(R"({"esa":{"timerRispostaSec":0}})", cfg, imp),
                          doctest::Contains("esa.timerRispostaSec"), ErroreDati);
+    CHECK_THROWS_WITH_AS(leggi_config(R"({"esa":{"letturaIndizioMs":20000}})", cfg, imp),
+                         doctest::Contains("esa.letturaIndizioMs"), ErroreDati);
 }
 
 TEST_CASE("carica_dati: cartella completa e file mancanti") {
@@ -265,7 +267,7 @@ TEST_CASE("config: tempi del Triello in millisecondi") {
     Configurazione cfg;
     Impostazioni imp;
     CHECK(cfg.triello.attesa_esito_ms == 2000);
-    CHECK(cfg.triello.comparsa_alternativa_ms == 400);
+    CHECK(cfg.triello.comparsa_alternativa_ms == 1000);
     leggi_config(R"({"triello":{"attesaEsitoMs":2500,"comparsaAlternativaMs":0}})", cfg, imp);
     CHECK(cfg.triello.attesa_esito_ms == 2500);
     CHECK(cfg.triello.comparsa_alternativa_ms == 0);  // 0 = tutte insieme

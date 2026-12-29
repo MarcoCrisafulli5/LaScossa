@@ -68,7 +68,7 @@ void Triello::vai(Stato nuovo, TipoEvento ev, Traccia* t) {
     stato_ = nuovo;
 }
 
-// Il pubblico vede solo il nome della materia (scatola chiusa); nessuna domanda è ancora bruciata.
+// Il pubblico vede il nome della materia e il valore (29/12); nessuna domanda è ancora bruciata.
 // Una materia lasciata a metà riprende dalla domanda successiva all'ultima andata in onda.
 Esito Triello::apri_materia(int m, TipoEvento ev, Traccia* t) {
     if (!materia_valida(m)) {
@@ -179,7 +179,7 @@ Esito Triello::su_scelta_materia(const Evento& e, Traccia* t) {
     return non_ammesso(e.tipo, stato_);
 }
 
-// AttesaDomanda: il pubblico vede solo la materia; i conduttori possono presentarla o cambiarla.
+// AttesaDomanda: il pubblico vede la materia e il valore; i conduttori possono presentarla o cambiarla.
 Esito Triello::su_attesa_domanda(const Evento& e, Traccia* t) {
     switch (e.tipo) {
         case TipoEvento::MostraElenco: return torna_elenco(e.tipo, t);

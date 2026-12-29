@@ -81,6 +81,7 @@ json esa(const EsaPubblico& e) {
         {"frase", e.frase},
         {"timer", timer(e.timer)},
         {"letturaIndizioMs", e.lettura_indizio_ms},
+        {"rispostaMs", e.risposta_ms},
     };
 }
 
@@ -206,7 +207,6 @@ json triello(const TrielloPubblico& t) {
         domanda = {
             {"testo", t.domanda->testo},
             {"alternative", alternative},
-            {"valore", valore(t.domanda->scossa, t.domanda->punti)},
         };
     }
     return {
@@ -214,6 +214,7 @@ json triello(const TrielloPubblico& t) {
         {"statoDomanda", t.stato_domanda},
         {"materie", materie},
         {"materia", t.materia},
+        {"valore", t.valore ? valore(t.valore->scossa, t.valore->punti) : json(nullptr)},
         {"domanda", domanda},
         {"aperturaMs", t.apertura_ms},
         {"comparsaAlternativaMs", t.comparsa_alternativa_ms},

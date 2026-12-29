@@ -201,7 +201,7 @@ TEST_CASE("messaggi malformati e ping") {
 namespace {
 // ESA con tempi brevi: 3 indizi da 1 s, poi 2 s di risposta -> scade 5 s dopo MOSTRA_DOMANDA.
 void prepara_esa(const test::CartellaTemporanea& d) {
-    prepara(d, R"({"concorrenti":{"numero":3},"esa":{"tempoLetturaIndizioSec":1,"timerRispostaSec":2}})");
+    prepara(d, R"({"concorrenti":{"numero":3},"esa":{"letturaIndizioMs":1000,"timerRispostaSec":2}})");
     d.scrivi("contenuti/mod2_esa.csv",
              "indizio1;indizio2;indizio3;soluzione\nRoma;Cesare;Rubicone;Il dado è tratto\n");
 }
@@ -356,7 +356,7 @@ TEST_CASE("La Scossa: il pubblico vede domanda e alternative, mai la scossa prim
     CHECK(pub["alternative"][7]["stato"] == "sbagliata");
 }
 
-TEST_CASE("Triello: materia a scatola chiusa, valore solo con la domanda, mai la risposta giusta prima del giudizio") {
+TEST_CASE("Triello: in attesa materia e valore, la domanda solo in onda, mai la risposta giusta prima del giudizio") {
     test::CartellaTemporanea d;
     prepara(d, R"({"concorrenti":{"numero":3},"triello":{"comparsaAlternativaMs":250}})");
     d.scrivi("contenuti/mod5_triello.csv",
@@ -375,18 +375,17 @@ TEST_CASE("Triello: materia a scatola chiusa, valore solo con la domanda, mai la
     CHECK(pub["stato"] == "AttesaDomanda");
     CHECK(pub["materia"] == "Geografia");
     CHECK(pub["domanda"].is_null());
+    CHECK(pub["valore"]["punti"] == 300);  // il valore va in onda con la materia (29/12): non è una soluzione
+    CHECK(pub["valore"]["scossa"] == false);
     std::string pubblico = per(out, kPubblico).back().dump();
     CHECK(pubblico.find("Australia") == std::string::npos);  // la domanda non è ancora in onda
     CHECK(pubblico.find("Canberra") == std::string::npos);
-    CHECK(pubblico.find("300") == std::string::npos);        // né il suo valore
-    CHECK(pubblico.find("\"valore\"") == std::string::npos);
 
     out = s.regia.messaggio(kPlancia, evento("m", "MOSTRA_DOMANDA"), 6000);
     pub = per(out, kPubblico).back()["vista"]["triello"];
     CHECK(pub["domanda"]["testo"] == "Qual è la capitale dell'Australia?");
     CHECK(pub["domanda"]["alternative"].size() == 4);
-    CHECK(pub["domanda"]["valore"]["punti"] == 300);
-    CHECK(pub["domanda"]["valore"]["scossa"] == false);
+    CHECK(pub["valore"]["punti"] == 300);
     CHECK(pub["aperturaMs"] == 6000);
     CHECK(pub["comparsaAlternativaMs"] == 250);
     pubblico = per(out, kPubblico).back().dump();

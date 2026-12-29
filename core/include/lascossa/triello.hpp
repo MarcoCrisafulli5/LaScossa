@@ -1,7 +1,7 @@
 // Modalità 5 - Triello.
 // Un round è una materia (di solito 6 materie, una domanda ciascuna). Ogni domanda ha 4 alternative,
-// una sola giusta, e un valore: dei punti oppure la scossa. La materia si sceglie a scatola chiusa:
-// il valore va in onda solo con la domanda. Una risposta sbagliata resta rossa e non chiude la
+// una sola giusta, e un valore: dei punti oppure la scossa. Scelta la materia, il pubblico ne vede il valore
+// prima della domanda (29/12; fino ad allora a scatola chiusa). Una risposta sbagliata resta rossa e non chiude la
 // domanda (il turno passa a un altro concorrente, lo decidono i conduttori); la risposta giusta
 // chiude la materia. "Rivela" chiude la domanda: se la materia ha altre domande si continua con la
 // successiva, altrimenti la materia è chiusa senza vincitore.
@@ -13,7 +13,7 @@
 //   AttesaDomanda / DomandaInGioco conclusa / MateriaChiusa -> (MOSTRA_ELENCO) SceltaMateria (20/12): il
 //   pubblico rivede l'elenco delle materie e il concorrente sceglie la prossima
 //
-// In AttesaDomanda il pubblico vede solo la materia; la plancia vede la domanda in arrivo con la
+// In AttesaDomanda il pubblico vede la materia e il valore; la plancia vede la domanda in arrivo con la
 // soluzione e il valore. Niente turni: chi risponde lo decidono i conduttori. Decisioni del 06/12.
 #pragma once
 

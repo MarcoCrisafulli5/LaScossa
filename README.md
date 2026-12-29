@@ -32,7 +32,7 @@ Tutta la logica sta in un server C++20 (in un container Docker) che possiede lo 
 | Plancia, schermo pubblico e pagina di debug (React + Vite) | Prima versione |
 | Dockerfile e docker-compose | Fatto: build con test nel container, immagine di 80 MB |
 | Modalità 4, La Scossa (9 alternative, una sola sbagliata) | Fatto, con test ed e2e |
-| Modalità 5, Triello (materia a scatola chiusa, 4 alternative, valore in punti o scossa) | Fatto, con test ed e2e |
+| Modalità 5, Triello (materie a esagono, valore prima della domanda, 4 alternative) | Fatto, con test ed e2e |
 | Modalità 6, Centos (manche di 100 s, 5 s per concorrente avviati dalla plancia) | Fatto, con test ed e2e |
 | Modalità 7, Ghigliottina (coppie di parole, colonna delle parole, timer di 2 minuti, parola finale) | Fatto, con test ed e2e |
 | Duelli: partita a parte con plancia e pubblico propri, orologi a scacchi, lettere automatiche, storico delle parole | Fatto, con test ed e2e |

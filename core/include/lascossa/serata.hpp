@@ -27,9 +27,10 @@ struct ConfigEstas {
     int attesa_esito_ms = 2000;
 };
 
-// Parametri della modalità 2 (config.json: esa.tempoLetturaIndizioSec, esa.timerRispostaSec).
+// Parametri della modalità 2 (config.json: esa.letturaIndizioMs, esa.timerRispostaSec; dal 29/12 in millisecondi,
+// prima esa.tempoLetturaIndizioSec in secondi).
 struct ConfigEsa {
-    int lettura_indizio_ms = 3000;  // ogni quanto compare un indizio
+    int lettura_indizio_ms = 1500;  // ogni quanto compare un indizio (29/12: 3000 -> 1500)
     int timer_risposta_ms = 30000;  // conto alla rovescia dopo il terzo indizio
 };
 
@@ -51,7 +52,8 @@ struct ConfigLaScossa {
 // Solo presentazione: la macchina a stati non li usa, viaggiano nelle viste.
 struct ConfigTriello {
     int attesa_esito_ms = 2000;         // suspense come in Estas e Date (RC-06)
-    int comparsa_alternativa_ms = 400;  // con "Mostra domanda" le 4 alternative compaiono una alla volta
+    int comparsa_alternativa_ms = 1000;  // con "Mostra domanda" le 4 alternative compaiono una alla volta, la prima
+                                         // un intervallo dopo la domanda (29/12: 400 -> 1000)
 };
 
 // Parametri della modalità 6 (config.json: centos.durataSec, centos.tentativoSec, centos.avviiPerDomanda,

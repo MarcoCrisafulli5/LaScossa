@@ -25,6 +25,22 @@ Ogni modifica aggiunge una riga in **Non rilasciato**. Al rilascio quella sezion
   risposta selezionata non è più gialla: diventa lo stesso arancio più scuro, come un pulsante premuto. Verde e rosso
   dell'esito sono più accesi, con lo stesso effetto metallizzato. In Estas risposte e oggetto sono più vicini. La plancia resta
   com'era.
+- **Riquadro della domanda sempre della stessa misura** in Estas, ¿Cuándo fue?, La Scossa e Triellos: una domanda
+  lunga rimpicciolisce il testo invece di allargare il riquadro. In ¿Cuándo fue? il riquadro resta al suo posto, vuoto,
+  mentre compaiono gli anni e quando cambia la domanda.
+- In ¿Cuándo fue?, quando cambiano le date, anche il primo anno aspetta un attimo (1 secondo, come tra un anno e
+  l'altro) invece di comparire subito.
+- **ESA**: i tre riquadri degli indizi e sotto quello della soluzione stanno sempre al loro posto, anche vuoti; prima
+  di ogni frase, anche la prima, si vede questa schermata con la barra del tempo piena e ferma. La soluzione compare nel
+  suo riquadro, verde se indovinata e rossa se mostrata con "Rivela". Gli indizi arrivano uno ogni 1,5 secondi
+  (`esa.letturaIndizioMs` in `config.json`, al posto di `esa.tempoLetturaIndizioSec`).
+- **La Scossa**: domanda e alternative in un unico blocco; i 9 riquadri sono tutti uguali e le alternative hanno lo
+  stesso carattere, il più grande che ci sta. Prima delle alternative, e tra un round e l'altro, resta solo il
+  riquadro della domanda: con "Mostra alternative" ogni riquadro compare insieme al suo testo, uno alla volta.
+- **Triellos**: le materie sono disposte a esagono con "Triellos" al centro, quelle già giocate in grigio. Scelta la
+  materia, il pubblico vede una schermata con solo il nome della materia e il suo valore in euro (o la scossa), grandi al
+  centro; con "Mostra domanda" arrivano la domanda e le alternative. Il valore si scrive in euro anche in plancia; le alternative arrivano
+  una al secondo, la prima un secondo dopo la domanda.
 
 ## [0.9.0] - 2026-12-20
 

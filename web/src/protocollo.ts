@@ -75,9 +75,10 @@ export type StatoEsa = "AttesaFrase" | "InGioco" | "Indovinata" | "Rivelata" | "
 export interface EsaPubblico {
   stato: StatoEsa;
   indizi: string[]; // tutti e tre: li svela il browser, uno ogni letturaIndizioMs
-  frase: string; // vuota finché la frase non è indovinata, rivelata o scaduta
+  frase: string; // vuota finché la frase non è indovinata o rivelata
   timer: TimerVista;
   letturaIndizioMs: number;
+  rispostaMs: number; // durata del timer di risposta: prima della frase la barra è piena e ferma (29/12)
 }
 
 export type StatoDate = "SceltaRound" | "AttesaDomanda" | "DomandaInGioco" | "RoundFinito";
@@ -122,10 +123,10 @@ export interface TrielloPubblico {
   statoDomanda: StatoDomandaCiclo; // vuoto se nessuna domanda è in onda
   materie: { nome: string; chiusa: boolean }[];
   materia: string; // vuota se nessuna materia è scelta
+  valore: ValoreTriello | null; // della domanda in arrivo o in onda: va in onda con la materia (29/12)
   domanda: {
     testo: string;
     alternative: { etichetta: string; stato: StatoOpzione }[];
-    valore: ValoreTriello;
   } | null;
   aperturaMs: number; // ora del server: da qui le alternative compaiono una ogni comparsaAlternativaMs
   comparsaAlternativaMs: number;
@@ -533,7 +534,7 @@ export function ammesso(v: VistaPlancia | VistaPlanciaDuello, evento: NomeEvento
   return v.ammessi.some((a) => a.evento === evento && a.arg === arg);
 }
 
-// Come si scrive il valore di una domanda del Triello, uguale in plancia e sul pubblico.
+// Come si scrive il valore di una domanda del Triello, uguale in plancia e sul pubblico: in euro (29/12).
 export function testoValore(v: ValoreTriello): string {
-  return v.scossa ? "⚡ Scossa" : String(v.punti);
+  return v.scossa ? "⚡ Scossa" : `${v.punti.toLocaleString("it-IT")} €`;
 }

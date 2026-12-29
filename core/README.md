@@ -60,8 +60,9 @@ Niente turni (03/12): chi risponde lo decidono i conduttori, `PASSA_TURNO` è ri
 
 **ESA**: `AttesaFrase` → (`MOSTRA_DOMANDA`) `InGioco` → `Indovinata` (`CONFERMA_GIUSTA`) / `Rivelata` (`RIVELA`) /
 `Scaduta` (`TIMER_SCADUTO`) → (`PROSSIMA_DOMANDA`) `AttesaFrase` … → `Finita`.
-`MOSTRA_DOMANDA` avvia il timer: prima 3 indizi da `lettura_indizio_ms`, poi il conto alla rovescia di
-`timer_risposta_ms`. Indizi e conto alla rovescia usano lo stesso timer, così la pausa generale ferma entrambi.
+`MOSTRA_DOMANDA` avvia il timer: prima 3 indizi da `lettura_indizio_ms` (config `esa.letturaIndizioMs`, 1500 dal
+29/12), poi il conto alla rovescia di `timer_risposta_ms`; la vista pubblico porta `risposta_ms` per disegnare la
+barra piena e ferma prima della frase. Indizi e conto alla rovescia usano lo stesso timer, così la pausa generale ferma entrambi.
 `CONFERMA_SBAGLIATA` è rifiutato (si riprova finché c'è tempo); da `Scaduta` il conduttore può ancora dare la
 risposta per giusta, se è arrivata allo scadere, o `RIVELA` (→ `Rivelata`). In `Scaduta` la frase non va al
 pubblico (20/12): ci va solo da `Indovinata` o `Rivelata`. Niente turni.
@@ -84,9 +85,9 @@ o `Scossa`; `RIVELA` → `Rivelato`. Le giuste già verdi non si scelgono più. 
 **Triello**: `SceltaMateria` → (`SCEGLI_CATEGORIA`, o `PROSSIMA_DOMANDA` = prima materia aperta) `AttesaDomanda` →
 (`MOSTRA_DOMANDA`) `DomandaInGioco` → (`CONFERMA` giusta, o `RIVELA` sull'ultima domanda) `MateriaChiusa` →
 (`SCEGLI_CATEGORIA` / `PROSSIMA_DOMANDA`) `AttesaDomanda` … → `Finita`. Un round è una materia (di solito una domanda);
-ogni domanda ha 4 alternative e un valore (`ValoreTriello`: punti o scossa). In `AttesaDomanda` il pubblico vede solo
-la materia: la domanda e il valore entrano nella vista pubblico solo con `MOSTRA_DOMANDA`, che la brucia e fissa
-`apertura_ms()`. La domanda è un `CicloDomanda` con `riprova_dopo_errore` (come Date): la sbagliata resta rossa;
+ogni domanda ha 4 alternative e un valore (`ValoreTriello`: punti o scossa). In `AttesaDomanda` il pubblico vede la
+materia e il valore della domanda in arrivo (`TrielloPubblico::valore`, dal 29/12: non è una soluzione); la domanda
+entra nella vista pubblico solo con `MOSTRA_DOMANDA`, che la brucia e fissa `apertura_ms()`. La domanda è un `CicloDomanda` con `riprova_dopo_errore` (come Date): la sbagliata resta rossa;
 la giusta chiude la materia (vinta). Dopo `RIVELA` con altre domande nella materia si resta in `DomandaInGioco` e
 `PROSSIMA_DOMANDA` porta alla successiva. Una materia chiusa non torna; una lasciata a metà riprende dalla domanda
 successiva. `MOSTRA_ELENCO` (20/12; da `AttesaDomanda`, `DomandaInGioco` conclusa o `MateriaChiusa`) torna a

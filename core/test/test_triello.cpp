@@ -197,7 +197,7 @@ TEST_CASE("Triello: \"Prossima\" anche all'inizio; senza materie non si parte; n
     CHECK_FALSE(senza_domande.gestisci(ev(TipoEvento::ScegliCategoria, 0), nullptr));
 }
 
-TEST_CASE("Triello: viste ed eventi ammessi; valore e soluzione non arrivano al pubblico in anticipo") {
+TEST_CASE("Triello: viste ed eventi ammessi; il valore con la materia, la soluzione mai in anticipo") {
     Partita p = in_gioco_triello();
     VistaPubblico pub = vista_pubblico(p);
     REQUIRE(pub.triello.has_value());
@@ -205,6 +205,7 @@ TEST_CASE("Triello: viste ed eventi ammessi; valore e soluzione non arrivano al 
     REQUIRE(pub.triello->materie.size() == 3);
     CHECK(pub.triello->materie[1].nome == "Storia");
     CHECK(pub.triello->materia.empty());
+    CHECK_FALSE(pub.triello->valore.has_value());
     CHECK_FALSE(pub.triello->domanda.has_value());
 
     VistaPlancia pl = vista_plancia(p);
@@ -216,11 +217,14 @@ TEST_CASE("Triello: viste ed eventi ammessi; valore e soluzione non arrivano al 
     CHECK(ammesso(pl, TipoEvento::ScegliCategoria, 2));
     CHECK(ammesso(pl, TipoEvento::ProssimaDomanda, -1));
 
-    // Attesa: il pubblico vede solo la materia (scatola chiusa); la plancia la domanda con valore e soluzione.
+    // Attesa: il pubblico vede la materia e il valore (29/12), non la domanda; la plancia la domanda con
+    // valore e soluzione.
     REQUIRE(p.applica(ev(TipoEvento::ScegliCategoria, 1)));
     pub = vista_pubblico(p);
     CHECK(pub.triello->stato == "AttesaDomanda");
     CHECK(pub.triello->materia == "Storia");
+    REQUIRE(pub.triello->valore.has_value());
+    CHECK(pub.triello->valore->scossa);
     CHECK_FALSE(pub.triello->domanda.has_value());
     CHECK(pub.triello->stato_domanda.empty());
     pl = vista_plancia(p);
@@ -237,7 +241,8 @@ TEST_CASE("Triello: viste ed eventi ammessi; valore e soluzione non arrivano al 
     pub = vista_pubblico(p);
     REQUIRE(pub.triello->domanda.has_value());
     CHECK(pub.triello->domanda->testo == "In che anno è caduto il muro di Berlino?");
-    CHECK(pub.triello->domanda->scossa);
+    REQUIRE(pub.triello->valore.has_value());
+    CHECK(pub.triello->valore->scossa);
     REQUIRE(pub.triello->domanda->alternative.size() == 4);
     for (const OpzionePubblico& o : pub.triello->domanda->alternative) CHECK(o.stato == StatoOpzione::Neutra);
     CHECK(pub.triello->apertura_ms == 9000);

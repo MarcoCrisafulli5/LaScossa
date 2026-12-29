@@ -108,6 +108,7 @@ EsaPubblico esa_pubblico(const Esa& m) {
     }
     v.timer = timer_vista(m.timer());
     v.lettura_indizio_ms = m.lettura_indizio_ms();
+    v.risposta_ms = m.timer_risposta_ms();
     return v;
 }
 
@@ -256,6 +257,10 @@ TrielloPubblico triello_pubblico(const Triello& m) {
     }
     if (const MateriaTriello* mat = m.materia_aperta()) v.materia = mat->nome;
     const DomandaTriello* q = m.domanda_in_onda();
+    // Il valore va in onda con la materia, prima della domanda (29/12): non è una soluzione.
+    if (const DomandaTriello* con_valore = q != nullptr ? q : m.prossima_domanda()) {
+        v.valore = ValorePubblico{con_valore->valore.scossa, con_valore->valore.punti};
+    }
     const CicloDomanda* d = m.domanda();
     if (q == nullptr || d == nullptr) return v;
     v.stato_domanda = std::string(CicloDomanda::nome(d->stato()));
@@ -264,8 +269,6 @@ TrielloPubblico triello_pubblico(const Triello& m) {
     for (std::size_t i = 0; i < kAlternativeTriello; ++i) {
         p.alternative.push_back({q->alternative[i], stato_opzione(*d, static_cast<int>(i))});
     }
-    p.scossa = q->valore.scossa;
-    p.punti = q->valore.punti;
     v.domanda = std::move(p);
     return v;
 }

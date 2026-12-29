@@ -208,6 +208,7 @@ TEST_CASE("vista pubblico ESA: niente frase prima della rivelazione") {
     REQUIRE(v.esa.has_value());
     CHECK(v.esa->stato == "AttesaFrase");
     CHECK(v.esa->indizi.empty());  // in attesa il pubblico non ha nulla della frase
+    CHECK(v.esa->risposta_ms == kRisposta);  // ma la durata, per la barra piena e ferma (29/12)
 
     REQUIRE(p.applica(ev(TipoEvento::MostraDomanda, 0)));
     v = vista_pubblico(p);

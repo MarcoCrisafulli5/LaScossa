@@ -69,6 +69,7 @@ struct EsaPubblico {
     std::string frase;                // vuota finché la soluzione non può essere mostrata
     TimerVista timer;
     std::int64_t lettura_indizio_ms = 0;
+    std::int64_t risposta_ms = 0;  // durata del timer di risposta: prima della frase la barra è piena e ferma (29/12)
 };
 
 // Date: gli anni del round (con lo stato grafico) e la domanda in gioco. Nessun campo dice quale
@@ -94,19 +95,23 @@ struct LaScossaPubblico {
     int attesa_esito_ms = 0;                   // da config
 };
 
-// Triello: la materia scelta e, con la domanda in onda, testo, 4 alternative e valore. La domanda
-// (e con lei il valore) c'è solo da quando va in onda: in attesa la materia è a scatola chiusa.
+// Triello: la materia scelta con il valore della sua domanda e, con la domanda in onda, testo e 4
+// alternative. Il valore va in onda con la materia, prima della domanda (29/12; fino ad allora solo con la
+// domanda): non è una soluzione. La domanda c'è solo da quando va in onda.
 // Nessun campo dice quale alternativa è giusta: la si vede solo quando è giudicata o rivelata.
 struct MateriaPubblico {
     std::string nome;
     bool chiusa = false;
 };
 
+struct ValorePubblico {
+    bool scossa = false;  // la scossa
+    int punti = 0;        // valore in punti, se non è la scossa
+};
+
 struct DomandaTrielloPubblico {
     std::string testo;
     std::vector<OpzionePubblico> alternative;
-    bool scossa = false;  // valore: la scossa
-    int punti = 0;        // valore in punti, se non è la scossa
 };
 
 struct TrielloPubblico {
@@ -114,6 +119,7 @@ struct TrielloPubblico {
     std::string stato_domanda;   // stato del ciclo della domanda in onda, vuoto altrimenti
     std::vector<MateriaPubblico> materie;
     std::string materia;         // vuota se nessuna materia è scelta
+    std::optional<ValorePubblico> valore;           // della domanda in arrivo (AttesaDomanda) o in onda
     std::optional<DomandaTrielloPubblico> domanda;  // solo da quando va in onda
     std::int64_t apertura_ms = 0;     // ora del server: da qui le alternative compaiono una alla volta
     int comparsa_alternativa_ms = 0;  // da config

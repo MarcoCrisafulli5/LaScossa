@@ -39,6 +39,9 @@
   --scossa: #e5383b;
   --scossa-lampo: #fff3b0;
   --scossa-chiara: #ff6b6e;   /* la scossa scampata sul riquadro arancio metallizzato */
+  /* Triellos (29/12): la materia già giocata, grigio pieno */
+  --materia-giocata: #4b5070;
+  --materia-giocata-testo: #b4b9d6;
 
   /* riquadro della domanda sul pubblico (03/12): l'occhio cade lì. Dal 29/12 oro metallizzato, più chiaro delle
      risposte, con la scritta bianca (note dei conduttori): per il bianco l'oro non può essere troppo chiaro. */
@@ -68,6 +71,7 @@
   /* il bianco sul metallo regge con un'ombra scura sotto le lettere */
   --testo-palco-ombra: 0 0.05em 0.06em rgba(60, 20, 0, 0.85), 0 0 0.14em rgba(60, 20, 0, 0.55);
   --font-palco: "Nunito", var(--font);
+  --riquadro-vuoto: rgba(13, 16, 33, 0.55);  /* riquadro al suo posto ma ancora senza testo */
 
   /* titoli del pubblico (29/12): oro in rilievo, con lo spessore arancio scuro sotto le lettere */
   --font-titolo: "Lilita One", var(--font);
@@ -253,7 +257,8 @@ input, textarea {
 .categoria-pubblico,
 .categoria-sola,
 .ghigliottina-titolo,
-.duello-titolo {
+.duello-titolo,
+.titolo-esagono {
   font-family: var(--font-titolo);
   font-weight: 400;
   color: var(--titolo);
@@ -292,6 +297,24 @@ input, textarea {
   box-shadow: 0 0.8cqw 2.4cqw rgba(0, 0, 0, 0.5);
   text-wrap: balance;
 }
+/* Misura standard (29/12), uguale in Estas, ¿Cuándo fue?, La Scossa e Triellos: pensata per 3 righe, non cambia
+   mai; il testo rimpicciolisce se non ci sta (font-size scritto dal componente, adattaTesto.ts). Senza testo il
+   riquadro resta al suo posto, vuoto. */
+.riquadro-domanda.misura-standard {
+  width: 76cqw;
+  min-width: 0;
+  max-width: none;
+  height: 27cqh;
+  min-height: 0;
+  padding: 1.5cqw 3cqw;
+}
+/* Largo quanto il riquadro (la colonna non cresce con il testo): così una parola sola troppo lunga risulta fuori
+   misura e il carattere scende. */
+.testo-adattato { display: block; width: 100%; }
+.riquadro-domanda,
+.materia-pubblico,
+.alternative-pubblico .opzione,
+.soluzione-esa { grid-template-columns: minmax(0, 1fr); }
 .oggetto-pubblico { font-size: 6.5cqw; font-weight: 900; line-height: 1.1; }
 /* Estas: titolo, oggetto da 27cqh come la domanda delle altre modalità, le due risposte sotto, alte sul palco. */
 .estas-pubblico {
@@ -353,7 +376,7 @@ input, textarea {
 }
 .date-pubblico > .categoria-pubblico { grid-row: 1; align-self: end; }
 .date-pubblico > .domanda-pubblico { grid-row: 3; }
-.date-pubblico > .anni-pubblico { grid-row: 4; align-self: end; margin: 2cqh 0 13cqh; }
+.date-pubblico > .anni-pubblico { grid-row: 4; align-self: end; margin: 2cqh 0 9cqh; }
 .domanda-pubblico { font-size: 3.8cqw; font-weight: 900; line-height: 1.15; }
 .anni-pubblico { display: grid; grid-template-columns: 1fr 1fr; gap: 2cqw 4cqw; width: 56cqw; }
 /* Colori e bordo dalla regola comune dei riquadri delle risposte. */
@@ -376,24 +399,38 @@ input, textarea {
 }
 .scossa-pubblico > .categoria-pubblico { grid-row: 1; align-self: end; }
 .scossa-pubblico > .domanda-pubblico { grid-row: 3; }
-.scossa-pubblico > .alternative-pubblico { grid-row: 4; align-self: end; margin: 2cqh 0 7cqh; }
+.scossa-pubblico > .alternative-pubblico { grid-row: 4; align-self: start; margin-top: 3cqh; }
 .titolo-scossa { color: var(--scossa); animation: scossa-lampo 0.5s ease-out 2; }
-.alternative-pubblico { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.6cqh 2.5cqw; width: 84cqw; }
-/* Colori e bordo dalla regola comune dei riquadri delle risposte. */
+/* 9 riquadri tutti della stessa misura (29/12), larghi quanto il riquadro della domanda. Il testo ha lo stesso
+   carattere in tutti, il più grande con cui la più lunga ci sta (font-size scritto dal componente). */
+.alternative-pubblico { display: grid; grid-template-columns: repeat(3, 1fr); grid-auto-rows: 9cqh; gap: 1.6cqh 2cqw; width: 76cqw; }
+/* Colori e bordo dalla regola comune dei riquadri delle risposte. Il lampo ⚡ sta fuori dal testo, nel margine
+   a sinistra: non cambia la misura del carattere. */
 .alternative-pubblico :where(.opzione) {
-  font-size: 3cqw;
+  position: relative;
+  display: grid;
+  place-items: center;
   font-weight: 800;
-  line-height: 1.15;
-  padding: 1.4cqh 1cqw;
+  line-height: 1.1;
+  padding: 0 3.4cqw;
   border-radius: 2.6cqw;
   border-width: 0.4cqw;
 }
-.alternative-pubblico .opzione.nascosto { opacity: 0; }
+/* Prima delle alternative resta solo il riquadro della domanda (29/12): con "Mostra alternative" ogni riquadro
+   compare insieme al suo testo, uno alla volta. Il posto dei riquadri nascosti resta, così nulla si sposta. */
+.alternative-pubblico .opzione.nascosto { opacity: 0; transform: translateY(1cqh); }
 .alternative-pubblico .opzione.sbagliata { background: var(--metallo-sbagliata); background-origin: border-box; border-color: var(--scossa-lampo); animation: scossa-tremolio 0.6s ease-in-out 2; }
 /* Sull'arancio il rosso della scossa scampata va scurito, se no il tratteggio non si legge. */
 .alternative-pubblico .opzione.soluzione { border: 0.55cqw dashed var(--scossa-chiara); box-shadow: var(--risposta-ombra), 0 0 2.5cqw rgba(229, 56, 59, 0.75); }
 .alternative-pubblico .opzione.sbagliata::before,
-.alternative-pubblico .opzione.soluzione::before { content: "⚡ "; }
+.alternative-pubblico .opzione.soluzione::before {
+  content: "⚡";
+  position: absolute;
+  left: 1cqw;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 2.2cqw;
+}
 @keyframes scossa-tremolio {
   0%, 100% { transform: translate(0, 0); box-shadow: 0 0 0 transparent; }
   15% { transform: translate(-0.6cqw, 0.2cqw) rotate(-1deg); box-shadow: 0 0 4cqw var(--scossa-lampo); }
@@ -436,6 +473,17 @@ input, textarea {
   transition: background 0.3s, color 0.3s, box-shadow 0.3s;
 }
 .valore-pubblico.scossa { color: var(--scossa); border-color: var(--scossa); }
+/* Schermata intermedia del Triello (29/12): materia e valore grandi al centro, prima della domanda. */
+.triello-presentazione {
+  grid-row: 1 / -1;
+  align-self: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5cqh;
+}
+.triello-presentazione > .categoria-sola { font-size: clamp(5cqw, calc(150cqw / var(--lettere, 1)), 9.5cqw); }
+.valore-pubblico.grande { font-size: 6.5cqw; padding: 1cqw 4.5cqw; border-radius: 6cqw; border-width: 0.6cqw; }
 .valore-pubblico.vinto { background: var(--accento); color: var(--sfondo); box-shadow: 0 0 3cqw rgba(255, 210, 63, 0.6); }
 .valore-pubblico.scossa.vinto { background: var(--scossa); color: #fff; box-shadow: 0 0 3cqw var(--scossa-lampo); }
 @keyframes valore-comparsa {
@@ -455,15 +503,50 @@ input, textarea {
 .triello-alternative .lettera { color: var(--risposta-lettera); font-weight: 900; margin-right: 1.2cqw; }
 .triello-alternative .opzione:is(.selezionata, .giusta, .sbagliata) .lettera { color: inherit; opacity: 0.7; }
 .triello-alternative .opzione.nascosto { opacity: 0; }
-.materie-pubblico { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3cqh 3cqw; width: 80cqw; }
+.materie-pubblico { display: grid; grid-template-columns: repeat(3, 1fr); grid-auto-rows: 13cqh; gap: 3cqh 3cqw; width: 80cqw; }
+/* Il carattere lo scrive il componente: lo stesso per tutte le materie, il più grande che ci sta. */
 .materia-pubblico {
-  font-size: 3.2cqw;
+  display: grid;
+  place-items: center;
   font-weight: 900;
   text-transform: uppercase;
-  padding: 3cqh 1cqw;
+  padding: 0 1.5cqw;
   border-radius: 3cqw;
 }
-.materia-pubblico.chiusa { opacity: 0.35; color: var(--testo-tenue); background: var(--superficie-2); border-color: var(--bordo); box-shadow: none; }
+/* Giocata: grigio pieno, senza bagliore né trasparenza (29/12). */
+.palco .materia-pubblico.chiusa {
+  color: var(--materia-giocata-testo);
+  text-shadow: none;
+  background: var(--materia-giocata);
+  border-color: transparent;
+  box-shadow: none;
+}
+/* Esagono (29/12): fino a 6 materie ai vertici, "Triellos" al centro; con meno materie restano vertici vuoti.
+   I vertici in alto partono da 25cqh, sotto il riquadro punteggio. */
+.esagono-materie { grid-row: 1 / -1; align-self: stretch; justify-self: stretch; position: relative; }
+.esagono-materie > .materia-pubblico {
+  position: absolute;
+  width: 24cqw;
+  height: 13cqh;
+  left: var(--x);
+  top: var(--y);
+  transform: translate(-50%, -50%);
+}
+.esagono-materie > .vertice-0 { --x: 34cqw; --y: 32cqh; }
+.esagono-materie > .vertice-1 { --x: 66cqw; --y: 32cqh; }
+.esagono-materie > .vertice-2 { --x: 85cqw; --y: 58cqh; }
+.esagono-materie > .vertice-3 { --x: 66cqw; --y: 84cqh; }
+.esagono-materie > .vertice-4 { --x: 34cqw; --y: 84cqh; }
+.esagono-materie > .vertice-5 { --x: 15cqw; --y: 58cqh; }
+.titolo-esagono {
+  position: absolute;
+  left: 50cqw;
+  top: 58cqh;
+  transform: translate(-50%, -50%);
+  font-size: 7cqw;
+  line-height: 1;
+  padding-bottom: 0.12em;
+}
 /* Riquadro punteggio in alto a destra (03/12): in basso copriva le opzioni. Largo al massimo 22cqw,
    fuori dalla fascia centrale del titolo. */
 .riquadro-pubblico {
@@ -524,26 +607,52 @@ input, textarea {
 .esito-esa.indovinata { color: var(--giusta); }
 .esito-esa.scaduta { color: var(--sbagliata); }
 
-.esa-centro { display: grid; gap: 3cqw; width: 86%; justify-items: center; }
-.indizi-pubblico { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2.5cqw; width: 100%; }
-.indizio {
-  min-height: 9cqw;
+/* Pubblico (29/12): titolo, i tre riquadri degli indizi e sotto quello della soluzione, sempre al loro posto anche
+   vuoti (nulla si sposta quando compare la soluzione), in fondo la barra del timer. */
+.esa-pubblico {
+  grid-row: 1 / -1;
+  align-self: stretch;
+  justify-self: stretch;
+  display: grid;
+  grid-template-rows: var(--fascia-titolo) var(--fascia-sotto-titolo) auto auto 1fr;
+  justify-items: center;
+}
+.esa-pubblico > .categoria-pubblico { grid-row: 1; align-self: end; }
+.esa-pubblico > .indizi-pubblico { grid-row: 3; }
+.esa-pubblico > .soluzione-esa { grid-row: 4; margin-top: 4cqh; }
+.esa-pubblico > .barra-pubblico { grid-row: 5; align-self: center; }
+/* Prima della frase la barra è piena e ferma, nel suo colore (non spenta come un timer fermato). */
+.esa-pubblico .barra-timer.fermo .barra-timer-pieno { opacity: 1; }
+.indizi-pubblico { display: grid; grid-template-columns: repeat(3, 1fr); grid-auto-rows: 17cqh; gap: 2.5cqw; width: 86cqw; }
+/* Riquadro vuoto, scuro; scoperto prende il riquadro delle risposte (regola comune, .palco .indizio.visibile). */
+.indizio,
+.soluzione-esa {
   display: grid;
   place-items: center;
-  padding: 1cqw;
-  font-size: 3.4cqw;
+  padding: 0 1.5cqw;
   font-weight: 800;
   border-radius: 3cqw;
   border: 0.45cqw solid var(--bordo);
-  background: var(--superficie);
-  opacity: 0.35;
-  transition: opacity 0.4s, background 0.4s;
+  background: var(--riquadro-vuoto);
+  transition: background 0.4s, border-color 0.4s;
 }
-.indizio.visibile { opacity: 1; }
-.frase-pubblico { font-size: 5.2cqw; font-weight: 900; line-height: 1.1; color: var(--accento); text-wrap: balance; }
-.frase-pubblico.indovinata { color: var(--giusta); }
-/* Rivelata dal conduttore (anche a tempo scaduto): colore neutro, né giusta né sbagliata (20/12). */
-.frase-pubblico.rivelata { color: var(--testo); }
+.indizio { font-size: 3.4cqw; line-height: 1.1; }
+/* La soluzione: verde se indovinata, rossa se mostrata con "Rivela" (29/12). Il carattere lo scrive il componente. */
+.soluzione-esa { width: 86cqw; height: 20cqh; padding: 0 3cqw; font-weight: 900; line-height: 1.05; border-radius: 3.5cqw; }
+.soluzione-esa.piena {
+  color: #fff;
+  text-shadow: var(--testo-palco-ombra);
+  border-color: transparent;
+  background-origin: border-box;
+  box-shadow: var(--risposta-ombra);
+  animation: soluzione-entra 0.5s ease-out;
+}
+.soluzione-esa.piena.indovinata { background: var(--metallo-giusta); box-shadow: var(--risposta-ombra), 0 0 3cqw var(--rivela-luce); }
+.soluzione-esa.piena.rivelata { background: var(--metallo-sbagliata); }
+@keyframes soluzione-entra {
+  from { opacity: 0; transform: scale(0.94); }
+  to { opacity: 1; transform: none; }
+}
 .barra-pubblico.barra-timer { width: 80cqw; height: 5cqw; margin: 0; border-width: 0.4cqw; border-radius: 2cqw; }
 .barra-pubblico .barra-timer-secondi { font-size: 3.4cqw; line-height: 5cqw; }
 

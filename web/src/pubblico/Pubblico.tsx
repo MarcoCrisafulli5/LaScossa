@@ -3,6 +3,7 @@
 
 import { useEffect, type CSSProperties } from "react";
 import { useAttesaEsito } from "../attesaEsito";
+import { useAdattaTesto } from "../adattaTesto";
 import { suAudio, useAudioPubblico } from "../audio";
 import { BarraTimer, Tacche, timerPieno } from "../BarraTimer";
 import { useConnessione } from "../connessione";
@@ -66,6 +67,17 @@ export function Pubblico() {
   );
 }
 
+// Riquadro della domanda di misura standard (29/12), uguale in Estas, ¿Cuándo fue?, La Scossa e Triellos: la
+// misura non cambia mai, è il testo a rimpicciolire se non ci sta. Senza testo resta vuoto al suo posto.
+function RiquadroDomanda({ testo, massimoCqw = 3.6, classe = "" }: { testo: string; massimoCqw?: number; classe?: string }) {
+  const ref = useAdattaTesto<HTMLDivElement>(testo, massimoCqw, 1.8);
+  return (
+    <div ref={ref} className={`riquadro-domanda misura-standard ${classe}`}>
+      <span className="testo-adattato">{testo}</span>
+    </div>
+  );
+}
+
 function Estas({ e }: { e: EstasPubblico }) {
   // Suspense: l'opzione appena confermata resta gialla per attesaEsitoMs, poi verde o rossa.
   const inAttesa = useAttesaEsito(
@@ -82,7 +94,7 @@ function Estas({ e }: { e: EstasPubblico }) {
       <div className="categoria-pubblico" style={lunghezza(e.categoria || "Estas o non Estas")}>
         {e.categoria || "Estas o non Estas"}
       </div>
-      <div className="riquadro-domanda oggetto-pubblico">{e.oggetto}</div>
+      <RiquadroDomanda testo={e.oggetto} massimoCqw={6.5} classe="oggetto-pubblico" />
       {e.opzioni.length > 0 && (
         <div className="opzioni-pubblico">
           {e.opzioni.map((o, i) => (
@@ -96,34 +108,41 @@ function Estas({ e }: { e: EstasPubblico }) {
   );
 }
 
+const INDIZI_ESA = 3; // sempre tre indizi: i riquadri restano al loro posto anche vuoti
+
 function Esa({ e }: { e: EsaPubblico }) {
   const ora = useOraServer(e.timer.stato === "corre");
-  if (e.stato === "AttesaFrase" || e.stato === "Finita" || e.indizi.length === 0) {
-    return <div className="categoria-sola">ESA</div>;
-  }
-  // Gli indizi compaiono uno ogni letturaIndizioMs seguendo il timer (si fermano con la pausa);
-  // a frase conclusa si vedono tutti.
+  const soluzione = useAdattaTesto<HTMLDivElement>(e.frase, 5.2, 2.4);
+  if (e.stato === "Finita") return <div className="categoria-sola">ESA</div>;
+  // Gli indizi compaiono uno ogni letturaIndizioMs seguendo il timer (si fermano con la pausa); a frase
+  // conclusa si vedono tutti. Prima di ogni frase (29/12) la stessa schermata con i riquadri vuoti e la barra
+  // piena e ferma.
   const visibili =
-    e.stato === "InGioco"
-      ? Math.min(e.indizi.length, Math.floor(trascorso(e.timer, ora) / e.letturaIndizioMs) + 1)
-      : e.indizi.length;
+    e.stato === "AttesaFrase"
+      ? 0
+      : e.stato === "InGioco"
+        ? Math.min(e.indizi.length, Math.floor(trascorso(e.timer, ora) / e.letturaIndizioMs) + 1)
+        : e.indizi.length;
+  // La soluzione nel suo riquadro: verde se indovinata, rossa se mostrata con "Rivela" (29/12).
+  const esitoFrase = e.stato === "Indovinata" ? " indovinata" : e.stato === "Rivelata" ? " rivelata" : "";
+  const timer = e.stato === "AttesaFrase" ? timerPieno(e.rispostaMs) : e.timer;
   return (
-    <>
+    <div className="esa-pubblico">
       <div className="categoria-pubblico" style={lunghezza(e.stato === "Scaduta" ? "Tempo scaduto" : "ESA")}>
         {e.stato === "Scaduta" ? "Tempo scaduto" : "ESA"}
       </div>
-      <div className="esa-centro">
-        <div className="indizi-pubblico">
-          {e.indizi.map((indizio, i) => (
-            <div key={i} className={`indizio${i < visibili ? " visibile" : ""}`}>
-              {i < visibili ? indizio : ""}
-            </div>
-          ))}
-        </div>
-        {e.frase && <div className={`frase-pubblico ${e.stato.toLowerCase()}`}>{e.frase}</div>}
+      <div className="indizi-pubblico">
+        {Array.from({ length: INDIZI_ESA }, (_, i) => (
+          <div key={i} className={`indizio${i < visibili ? " visibile" : ""}`}>
+            {i < visibili ? (e.indizi[i] ?? "") : ""}
+          </div>
+        ))}
       </div>
-      <BarraTimer t={e.timer} ora={ora} classe="barra-pubblico" />
-    </>
+      <div ref={soluzione} className={`soluzione-esa${e.frase ? " piena" : ""}${esitoFrase}`}>
+        <span className="testo-adattato">{e.frase}</span>
+      </div>
+      <BarraTimer t={timer} ora={ora} classe="barra-pubblico" />
+    </div>
   );
 }
 
@@ -136,19 +155,21 @@ function ModalitaDate({ d }: { d: DatePubblico }) {
   );
   // All'apertura del round gli anni compaiono uno ogni comparsaAnnoMs, contati dall'ora del server
   // dell'evento: una pagina ricaricata riprende dallo stesso punto. Con la domanda in gioco si vedono tutti.
-  const fineComparsa = d.aperturaRoundMs + Math.max(0, d.anni.length - 1) * d.comparsaAnnoMs;
+  // Anche il primo aspetta un intervallo (29/12): al cambio delle date il riquadro resta vuoto un attimo.
+  const fineComparsa = d.aperturaRoundMs + d.anni.length * d.comparsaAnnoMs;
   const inComparsa = d.stato === "AttesaDomanda" && d.comparsaAnnoMs > 0 && oraServer() < fineComparsa;
   const ora = useOraServer(inComparsa);
   const visibili = inComparsa
-    ? Math.min(d.anni.length, Math.floor((ora - d.aperturaRoundMs) / d.comparsaAnnoMs) + 1)
+    ? Math.min(d.anni.length, Math.floor((ora - d.aperturaRoundMs) / d.comparsaAnnoMs))
     : d.anni.length;
 
   if (d.anni.length === 0) return <div className="categoria-sola">¿Cuándo fue?</div>;
-  // Impaginazione propria: domanda nel riquadro in alto, i 4 anni sotto su due righe e due colonne.
+  // Impaginazione propria: domanda nel riquadro in alto, i 4 anni sotto su due righe e due colonne. Il
+  // riquadro resta anche senza domanda (29/12): si svuota quando cambia e resta vuoto mentre compaiono gli anni.
   return (
     <div className="date-pubblico">
       <div className="categoria-pubblico">¿Cuándo fue?</div>
-      {d.domanda && <div className="riquadro-domanda domanda-pubblico">{d.domanda}</div>}
+      <RiquadroDomanda testo={d.domanda} classe="domanda-pubblico" />
       <div className="anni-pubblico">
         {d.anni.map((a, i) => (
           <div
@@ -169,6 +190,8 @@ const titoloRound: Record<string, string> = {
   Rivelato: "Ecco la scossa",
 };
 
+const ALTERNATIVE_SCOSSA = 9; // i 9 riquadri restano al loro posto anche vuoti, tra un round e l'altro
+
 function ModalitaLaScossa({ s }: { s: LaScossaPubblico }) {
   // Suspense come in Estas e Date: l'alternativa appena confermata resta gialla per attesaEsitoMs.
   const inAttesa = useAttesaEsito(
@@ -176,21 +199,25 @@ function ModalitaLaScossa({ s }: { s: LaScossaPubblico }) {
     s.alternative.map((a) => a.stato),
     s.attesaEsitoMs,
   );
-  // Con "Mostra alternative" compaiono una ogni comparsaAlternativaMs, contate dall'ora del server
-  // dell'evento: una pagina ricaricata riprende dallo stesso punto.
+  // Con "Mostra alternative" i riquadri compaiono, con il loro testo, uno ogni comparsaAlternativaMs, contato dall'ora del
+  // server dell'evento: una pagina ricaricata riprende dallo stesso punto.
   const fineComparsa = s.aperturaMs + Math.max(0, s.alternative.length - 1) * s.comparsaAlternativaMs;
   const inComparsa = s.statoRound === "Aperto" && s.comparsaAlternativaMs > 0 && oraServer() < fineComparsa;
   const ora = useOraServer(inComparsa);
   const visibili = inComparsa
     ? Math.min(s.alternative.length, Math.floor((ora - s.aperturaMs) / s.comparsaAlternativaMs) + 1)
     : s.alternative.length;
+  // Le 9 alternative hanno tutte lo stesso carattere: il più grande con cui la più lunga ci sta (29/12).
+  const griglia = useAdattaTesto<HTMLDivElement>(s.alternative.map((a) => a.etichetta).join("|"), 4, 1.6);
 
-  if (!s.domanda) return <div className="categoria-sola">La Scossa</div>;
+  if (s.stato === "Finita") return <div className="categoria-sola">La Scossa</div>;
   // Durante la suspense nulla deve anticipare l'esito: con l'ultima giusta (8 su 8) la scossa comparirebbe
   // subito come "soluzione", e il titolo direbbe com'è andata.
   const stato = (st: StatoOpzione, i: number): StatoOpzione =>
     i === inAttesa ? "selezionata" : inAttesa !== null && st === "soluzione" ? "neutra" : st;
   const titolo = inAttesa === null ? titoloRound[s.statoRound] : undefined;
+  // Prima delle alternative, e tra un round e l'altro, resta solo il riquadro della domanda (29/12): i 9
+  // riquadri occupano il loro posto ma non si vedono.
   return (
     <div className="scossa-pubblico">
       <div
@@ -199,14 +226,36 @@ function ModalitaLaScossa({ s }: { s: LaScossaPubblico }) {
       >
         {titolo ?? "La Scossa"}
       </div>
-      <div className="riquadro-domanda domanda-pubblico">{s.domanda}</div>
-      <div className="alternative-pubblico">
-        {s.alternative.map((a, i) => (
-          <div key={i} className={`opzione ${stato(a.stato, i)}${i < visibili ? "" : " nascosto"}`}>
-            {a.etichetta}
-          </div>
-        ))}
+      <RiquadroDomanda testo={s.domanda} classe="domanda-pubblico" />
+      <div ref={griglia} className="alternative-pubblico">
+        {Array.from({ length: Math.max(ALTERNATIVE_SCOSSA, s.alternative.length) }, (_, i) => {
+          const a = s.alternative[i];
+          return (
+            <div key={i} className={`opzione ${a ? stato(a.stato, i) : "neutra"}${a && i < visibili ? "" : " nascosto"}`}>
+              <span className="testo-adattato">{a?.etichetta ?? ""}</span>
+            </div>
+          );
+        })}
       </div>
+    </div>
+  );
+}
+
+const VERTICI_ESAGONO = 6; // le materie ai vertici dell'esagono; con più materie si torna alla griglia
+
+function MaterieTriello({ t }: { t: TrielloPubblico }) {
+  const nomi = t.materie.map((m) => m.nome).join("|");
+  const esagono = t.materie.length <= VERTICI_ESAGONO;
+  const ref = useAdattaTesto<HTMLDivElement>(nomi, 3.2, 1.6);
+  // Le materie a esagono con "Triellos" al centro (29/12); quelle giocate in grigio pieno.
+  return (
+    <div ref={ref} className={esagono ? "esagono-materie" : "materie-pubblico"}>
+      {esagono && <div className="titolo-esagono">Triellos</div>}
+      {t.materie.map((m, i) => (
+        <div key={i} className={`materia-pubblico vertice-${i}${m.chiusa ? " chiusa" : ""}`}>
+          <span className="testo-adattato">{m.nome}</span>
+        </div>
+      ))}
     </div>
   );
 }
@@ -220,51 +269,65 @@ function ModalitaTriello({ t }: { t: TrielloPubblico }) {
     d?.alternative.map((a) => a.stato) ?? [],
     t.attesaEsitoMs,
   );
-  // Con "Mostra domanda" le alternative compaiono una ogni comparsaAlternativaMs, contate dall'ora del
-  // server dell'evento: una pagina ricaricata riprende dallo stesso punto.
+  // Con "Mostra domanda" compare la domanda e poi le alternative, la prima un intervallo dopo e poi una ogni
+  // comparsaAlternativaMs (29/12), contate dall'ora del server dell'evento: una pagina ricaricata riprende
+  // dallo stesso punto.
   const n = d?.alternative.length ?? 0;
-  const fineComparsa = t.aperturaMs + Math.max(0, n - 1) * t.comparsaAlternativaMs;
+  const fineComparsa = t.aperturaMs + n * t.comparsaAlternativaMs;
   const inComparsa = t.statoDomanda === "Mostrata" && t.comparsaAlternativaMs > 0 && oraServer() < fineComparsa;
   const ora = useOraServer(inComparsa);
-  const visibili = inComparsa ? Math.min(n, Math.floor((ora - t.aperturaMs) / t.comparsaAlternativaMs) + 1) : n;
+  const visibili = inComparsa ? Math.min(n, Math.floor((ora - t.aperturaMs) / t.comparsaAlternativaMs)) : n;
 
-  // Prima della scelta (e a modalità finita) l'elenco delle materie, con quelle già giocate spente.
+  // Prima della scelta (e a modalità finita) le materie, con quelle già giocate spente.
   if (t.stato === "SceltaMateria" || t.stato === "Finita") {
+    const esagono = t.materie.length <= VERTICI_ESAGONO;
     return (
       <div className="triello-pubblico">
-        <div className="categoria-pubblico">Triellos</div>
-        <div className="materie-pubblico">
-          {t.materie.map((m, i) => (
-            <div key={i} className={`materia-pubblico${m.chiusa ? " chiusa" : ""}`}>
-              {m.nome}
-            </div>
-          ))}
-        </div>
+        {!esagono && <div className="categoria-pubblico">Triellos</div>}
+        <MaterieTriello t={t} />
       </div>
     );
   }
-  // Materia scelta a scatola chiusa: solo il suo nome, grande. Valore e domanda arrivano con "Mostra domanda".
-  if (!d) return <div className="categoria-sola">{t.materia}</div>;
 
-  // Il valore si accende quando la risposta giusta è arrivata, non durante la suspense.
+  // Schermata intermedia (29/12): scelta la materia, prima di "Mostra domanda", solo il suo nome e il valore
+  // in euro, grandi al centro.
+  if (t.stato === "AttesaDomanda") {
+    return (
+      <div className="triello-presentazione">
+        <div className="categoria-sola" style={lunghezza(t.materia)}>
+          {t.materia}
+        </div>
+        {t.valore && (
+          <div className={`valore-pubblico grande${t.valore.scossa ? " scossa" : ""}`}>{testoValore(t.valore)}</div>
+        )}
+      </div>
+    );
+  }
+
+  // Con la domanda in onda la materia in alto, il valore e sotto domanda e alternative. Il valore si accende quando la risposta giusta è arrivata, non durante la
+  // suspense.
   const vinto = t.statoDomanda === "Giusta" && inAttesa === null;
   return (
     <div className="triello-pubblico">
       <div className="categoria-pubblico" style={lunghezza(t.materia)}>
         {t.materia}
       </div>
-      <div className={`valore-pubblico${d.valore.scossa ? " scossa" : ""}${vinto ? " vinto" : ""}`}>
-        {testoValore(d.valore)}
-      </div>
-      <div className="riquadro-domanda domanda-pubblico">{d.testo}</div>
-      <div className="triello-alternative">
-        {d.alternative.map((a, i) => (
-          <div key={i} className={`opzione ${i === inAttesa ? "selezionata" : a.stato}${i < visibili ? "" : " nascosto"}`}>
-            <span className="lettera">{"ABCD"[i]}</span>
-            {a.etichetta}
-          </div>
-        ))}
-      </div>
+      {t.valore && (
+        <div className={`valore-pubblico${t.valore.scossa ? " scossa" : ""}${vinto ? " vinto" : ""}`}>
+          {testoValore(t.valore)}
+        </div>
+      )}
+      <RiquadroDomanda testo={d?.testo ?? ""} classe="domanda-pubblico" />
+      {d && (
+        <div className="triello-alternative">
+          {d.alternative.map((a, i) => (
+            <div key={i} className={`opzione ${i === inAttesa ? "selezionata" : a.stato}${i < visibili ? "" : " nascosto"}`}>
+              <span className="lettera">{"ABCD"[i]}</span>
+              {a.etichetta}
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

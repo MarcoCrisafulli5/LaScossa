@@ -23,6 +23,7 @@ constexpr int kMassimaAttesaEsitoMs = 10000;  // oltre 10 s la suspense blocca l
 constexpr int kMassimaComparsaAnnoMs = 5000;  // 4 anni in al massimo 15 s
 constexpr int kMassimaComparsaAlternativaMs = 2000;  // 9 alternative in al massimo 16 s
 constexpr int kMassimaComparsaAlternativaTrielloMs = 3000;  // 4 alternative in al massimo 9 s
+constexpr int kMassimaLetturaIndizioMs = 10000;  // ESA: 3 indizi in al massimo 30 s
 constexpr int kMassimoSecondi = 600;           // limite per i tempi in secondi della config
 constexpr int kMassimiAvviiPerDomanda = 10;    // Centos: avvii dei 5 s sulla stessa domanda
 // Centos: una manche di 100 s a 5 s per concorrente ne consuma circa 20; sotto questa soglia si avvisa.
@@ -128,7 +129,7 @@ void leggi_config(std::string_view testo, Configurazione& cfg, Impostazioni& imp
     millisecondi(j, "triello", "attesaEsitoMs", kMassimaAttesaEsitoMs, cfg.triello.attesa_esito_ms);
     millisecondi(j, "triello", "comparsaAlternativaMs", kMassimaComparsaAlternativaTrielloMs,
                  cfg.triello.comparsa_alternativa_ms);
-    secondi(j, "esa", "tempoLetturaIndizioSec", cfg.esa.lettura_indizio_ms);
+    millisecondi(j, "esa", "letturaIndizioMs", kMassimaLetturaIndizioMs, cfg.esa.lettura_indizio_ms);
     secondi(j, "esa", "timerRispostaSec", cfg.esa.timer_risposta_ms);
     secondi(j, "ghigliottina", "timerSec", cfg.ghigliottina.timer_ms);
     millisecondi(j, "ghigliottina", "attesaEsitoMs", kMassimaAttesaEsitoMs, cfg.ghigliottina.attesa_esito_ms);

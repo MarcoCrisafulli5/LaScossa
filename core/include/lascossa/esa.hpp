@@ -56,6 +56,7 @@ public:
     std::size_t totale() const { return frasi_.size(); }
     const TimerGioco& timer() const { return timer_; }
     std::int64_t lettura_indizio_ms() const { return lettura_indizio_ms_; }
+    std::int64_t timer_risposta_ms() const { return timer_risposta_ms_; }
 
     static std::string_view nome(Stato s);
 
