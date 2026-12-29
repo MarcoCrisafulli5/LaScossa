@@ -51,20 +51,23 @@ docker compose up -d --build
 
 Poi apri **<http://localhost:8080/plancia>** e, in un'altra finestra, **<http://localhost:8080/pubblico>**
 (sul proiettore: schermo intero con F11). I suoni si comandano da **<http://localhost:8080/plancia-suoni>**: i file vanno
-in `dati/suoni/` e l'elenco in `dati/contenuti/suoni.csv`. Perché il proiettore suoni senza doverci cliccare, avvia Chrome
-con `--autoplay-policy=no-user-gesture-required` (o in Safari consenti la riproduzione automatica per il sito). Dopo aver cambiato il codice, rilancia lo stesso comando;
+in `dati/suoni/` e l'elenco in `dati/contenuti/suoni.csv`. Perché il proiettore suoni senza doverci cliccare, in Firefox
+consenti la riproduzione automatica per il sito (icona a sinistra dell'indirizzo → Riproduzione automatica → Consenti
+audio e video); sul Mac della sala lo fa `sala/avvia.command`, sotto. Dopo aver cambiato il codice, rilancia lo stesso comando;
 se cambi solo i CSV o `config.json` basta `docker compose restart`. Per fermare: `docker compose down`.
 
 ### In sala, sul Mac
 
 Doppio clic su **`sala/avvia.command`** nel Finder. Lo script apre Docker Desktop, avvia il server (con l'immagine già
-costruita), apre plancia e soundboard nel Chrome normale e gli schermi del pubblico (serata e duello, due schede) in un
-Chrome a parte, con un profilo suo in `~/.lascossa-chrome`, a schermo intero e con l'audio libero di partire senza clic.
-Trascina quella finestra sul proiettore se si apre sullo schermo del portatile (Ctrl+Cmd+F per uscire ed entrare nello
-schermo intero, Ctrl+Tab per passare dalla serata al duello). Rilanciarlo non fa danni: la partita continua.
+costruita), apre plancia e soundboard nel Firefox normale e gli schermi del pubblico (serata e duello, due schede) in un
+Firefox a parte, con un profilo suo in `~/.lascossa-firefox` dove l'audio parte senza clic (`media.autoplay.default` = 0
+nel suo `user.js`, riscritto a ogni avvio). Trascina quella finestra sul proiettore e mettila a schermo intero con
+Ctrl+Cmd+F; Ctrl+Tab passa dalla serata al duello. Rilanciarlo non fa danni: la partita continua.
 
-- Servono Docker Desktop e Google Chrome. La prima volta costruisci l'immagine con `docker compose build`: in sala lo
-  script non ricompila.
+- Servono Docker Desktop e Firefox.
+- Schermo intero automatico: in cima allo script `MONITOR_KIOSK=1` apre il pubblico in modalità kiosk sul secondo
+  schermo (si conta da 0). Da provare in sala: dal kiosk si esce solo chiudendo quel Firefox (Cmd+Q).
+- La prima volta costruisci l'immagine con `docker compose build`: in sala lo script non ricompila.
 - Se la cartella arriva da uno zip o da AirDrop, il Mac al primo doppio clic dice di non poterlo aprire: clic destro →
   Apri, una volta sola (oppure `xattr -dr com.apple.quarantine <cartella>`). Con `git clone` non succede.
 - Se il Finder lo apre come testo invece di eseguirlo: `chmod +x sala/avvia.command`.

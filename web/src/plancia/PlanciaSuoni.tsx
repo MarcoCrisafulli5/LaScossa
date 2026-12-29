@@ -196,8 +196,9 @@ function Soundboard({
             </p>
           ))}
           <p className="tenue" style={{ fontSize: "0.85em" }}>
-            Per non dover cliccare sul proiettore: avvia Chrome con --autoplay-policy=no-user-gesture-required, oppure in
-            Safari consenti la riproduzione automatica per questo sito.
+            Per non dover cliccare sul proiettore: sul Mac della sala avvia con sala/avvia.command, che apre il
+            pubblico in un Firefox con la riproduzione automatica consentita. In un altro Firefox: icona a sinistra
+            dell'indirizzo, Riproduzione automatica, Consenti audio e video.
           </p>
           {v.server.avvisi.length > 0 && (
             <>

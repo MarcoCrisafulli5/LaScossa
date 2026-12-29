@@ -2,19 +2,24 @@
 # Avvio della serata sul Mac della sala: doppio clic in Finder.
 #
 # 1. apre Docker Desktop e avvia il server (docker compose up -d, l'immagine dev'essere già pronta);
-# 2. apre plancia e soundboard nel Chrome di tutti i giorni;
-# 3. apre gli schermi del pubblico (serata e duello, in due schede) in un Chrome a parte, con un profilo
-#    suo e l'audio libero di partire senza clic (--autoplay-policy). In sala si passa dall'uno all'altro
-#    cambiando scheda, per questo non è una finestra --app senza schede.
+# 2. apre plancia e soundboard nel Firefox di tutti i giorni;
+# 3. apre gli schermi del pubblico (serata e duello, in due schede) in un Firefox a parte, con un profilo
+#    suo in cui l'audio può partire senza clic (media.autoplay.default = 0 nel suo user.js). In sala si
+#    passa dall'uno all'altro cambiando scheda.
 #
 # Rilanciarlo non fa danni: il server già avviato resta com'è e la partita continua dal registro.
 
 set -u
 
 INDIRIZZO="http://localhost:8080"
-PROFILO="$HOME/.lascossa-chrome" # profilo del Chrome del proiettore, separato da quello di tutti i giorni
+PROFILO="$HOME/.lascossa-firefox" # profilo del Firefox del proiettore, separato da quello di tutti i giorni
 ATTESA_DOCKER_S=120
-ATTESA_SERVER_S=180              # la prima volta, senza immagine, compose la costruisce: ci vuole di più
+ATTESA_SERVER_S=180               # la prima volta, senza immagine, compose la costruisce: ci vuole di più
+
+# Schermo intero senza barre (modalità kiosk) sul monitor indicato, contando da 0: per esempio 1 per il
+# proiettore come secondo schermo. Vuoto = finestra normale, da portare a schermo intero con Ctrl+Cmd+F.
+# Da provare in sala: dal kiosk si esce solo chiudendo Firefox (Cmd+Q).
+MONITOR_KIOSK=""
 
 # Aperto dal Finder il Terminale non sempre ha nel PATH il comando docker di Docker Desktop.
 export PATH="$PATH:/usr/local/bin:/opt/homebrew/bin:$HOME/.docker/bin"
@@ -37,11 +42,33 @@ aspetta() { # aspetta <secondi> <comando...>: vero appena il comando riesce, fal
   return 1
 }
 
+# Preferenze del profilo del proiettore, riscritte a ogni avvio: Firefox legge user.js quando parte.
+scrivi_preferenze() {
+  mkdir -p "$PROFILO" || errore "non riesco a creare il profilo $PROFILO"
+  cat >"$PROFILO/user.js" <<'PREFERENZE'
+// Scritto da sala/avvia.command a ogni avvio: le modifiche a mano si perdono.
+// Audio senza clic: 0 = consenti audio e video, anche Web Audio (il motore dei suoni del pubblico).
+user_pref("media.autoplay.default", 0);
+user_pref("media.autoplay.blocking_policy", 0);
+user_pref("media.autoplay.block-webaudio", false);
+// Niente pagine di benvenuto, avvisi o ripristini davanti alla sala.
+user_pref("browser.shell.checkDefaultBrowser", false);
+user_pref("browser.aboutwelcome.enabled", false);
+user_pref("startup.homepage_welcome_url", "");
+user_pref("startup.homepage_welcome_url.additional", "");
+user_pref("browser.startup.homepage_override.mstone", "ignore");
+user_pref("datareporting.policy.dataSubmissionPolicyBypassNotification", true);
+user_pref("browser.sessionstore.resume_from_crash", false);
+user_pref("browser.tabs.warnOnClose", false);
+user_pref("browser.warnOnQuit", false);
+PREFERENZE
+}
+
 cd "$(dirname "$0")/.." || errore "cartella del progetto non trovata"
 [ -f docker-compose.yml ] || errore "docker-compose.yml non è nella cartella sopra sala/ ($(pwd))"
 
 command -v docker >/dev/null || errore "Docker non è installato (serve Docker Desktop)"
-open -Ra "Google Chrome" 2>/dev/null || errore "Google Chrome non è installato"
+open -Ra Firefox 2>/dev/null || errore "Firefox non è installato"
 
 echo "Avvio Docker Desktop..."
 open -a Docker
@@ -52,19 +79,20 @@ docker compose up -d || errore "docker compose up non è riuscito (vedi sopra)"
 aspetta "$ATTESA_SERVER_S" curl -fs "$INDIRIZZO/plancia" ||
   errore "il server non risponde su $INDIRIZZO (docker compose logs per vedere perché)"
 
-echo "Apro plancia e soundboard..."
-open -a "Google Chrome" "$INDIRIZZO/plancia" "$INDIRIZZO/plancia-suoni"
-
-if pgrep -f -- "--user-data-dir=$PROFILO" >/dev/null; then
-  echo "Il Chrome del proiettore è già aperto: lo lascio com'è."
+# Con il Firefox del proiettore già aperto non si apre nulla: "open -a Firefox" potrebbe mandare la plancia
+# proprio lì, sul proiettore.
+if pgrep -f "lascossa-firefox" >/dev/null; then
+  echo "Il Firefox del proiettore è già aperto: lascio le finestre come sono."
 else
+  echo "Apro plancia e soundboard..."
+  open -a Firefox "$INDIRIZZO/plancia" "$INDIRIZZO/plancia-suoni"
+
   echo "Apro gli schermi del pubblico..."
-  open -na "Google Chrome" --args \
-    --user-data-dir="$PROFILO" \
-    --autoplay-policy=no-user-gesture-required \
-    --no-first-run \
-    --no-default-browser-check \
-    --start-fullscreen \
+  scrivi_preferenze
+  kiosk=()
+  [ -n "$MONITOR_KIOSK" ] && kiosk=(--kiosk --kiosk-monitor "$MONITOR_KIOSK")
+  # ${kiosk[@]+...}: con set -u la bash 3.2 del Mac rifiuta un array vuoto scritto "${kiosk[@]}".
+  open -na Firefox --args -no-remote -profile "$PROFILO" ${kiosk[@]+"${kiosk[@]}"} \
     "$INDIRIZZO/pubblico" \
     "$INDIRIZZO/pubblico-duello"
 fi
@@ -75,8 +103,8 @@ Pronto.
   Plancia:     $INDIRIZZO/plancia
   Soundboard:  $INDIRIZZO/plancia-suoni
   Duelli:      $INDIRIZZO/plancia-duello
-  Pubblico:    la finestra a schermo intero; trascinala sul proiettore se si è aperta qui
-               (Ctrl+Cmd+F esce ed entra dallo schermo intero, Ctrl+Tab cambia tra serata e duello).
+  Pubblico:    la seconda finestra di Firefox; trascinala sul proiettore e mettila a schermo intero
+               (Ctrl+Cmd+F); Ctrl+Tab cambia tra serata e duello.
 
 Questa finestra si può chiudere: il server continua in Docker (docker compose down per fermarlo).
 FINE

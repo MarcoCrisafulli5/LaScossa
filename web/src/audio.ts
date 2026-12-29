@@ -3,8 +3,9 @@
 // Nessuna logica di gioco e nessuna libreria: Web Audio del browser.
 //
 // I browser non lasciano suonare una pagina che nessuno ha toccato (autoplay). Il motore prova a partire
-// da solo (Chrome con --autoplay-policy=no-user-gesture-required, Safari con "Consenti tutta la
-// riproduzione automatica" per il sito); altrimenti si sblocca al primo clic o tasto sullo schermo.
+// da solo (Firefox con media.autoplay.default = 0, come nel profilo di sala/avvia.command; Chrome con
+// --autoplay-policy=no-user-gesture-required; Safari con "Consenti tutta la riproduzione automatica" per il
+// sito); altrimenti si sblocca al primo clic o tasto sullo schermo.
 // Lo stato (sbloccato o no) va al server, che lo mostra sulla soundboard.
 
 import { useEffect } from "react";

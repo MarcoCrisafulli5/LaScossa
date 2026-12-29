@@ -10,9 +10,10 @@ Ogni modifica aggiunge una riga in **Non rilasciato**. Al rilascio quella sezion
 
 ### Aggiunto
 
-- **Avvio con un doppio clic sul Mac** (`sala/avvia.command`): accende Docker e il server, apre plancia e soundboard e,
-  in un Chrome a parte a schermo intero, gli schermi del pubblico della serata e del duello, che suonano senza bisogno
-  di cliccarci sopra.
+- **Avvio con un doppio clic sul Mac** (`sala/avvia.command`): accende Docker e il server, apre plancia e soundboard in
+  Firefox e, in un Firefox a parte, gli schermi del pubblico della serata e del duello, che suonano senza bisogno di
+  cliccarci sopra. Volendo, il pubblico si apre già a schermo intero sul proiettore (`MONITOR_KIOSK` in cima allo script).
+- L'avviso della soundboard sull'audio bloccato spiega come sbloccarlo in Firefox.
 
 ## [0.9.0] - 2026-12-20
 
