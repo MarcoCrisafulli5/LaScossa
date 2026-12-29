@@ -78,10 +78,12 @@ function Estas({ e }: { e: EstasPubblico }) {
   if (e.stato === "AttesaOggetto") return <div className="categoria-sola">{e.categoria}</div>;
   if (e.stato !== "OggettoInGioco") return <div className="categoria-sola">Estas o non Estas</div>;
   return (
-    <>
-      <div className="categoria-pubblico">{e.categoria || "Estas o non Estas"}</div>
+    <div className="estas-pubblico">
+      <div className="categoria-pubblico" style={lunghezza(e.categoria || "Estas o non Estas")}>
+        {e.categoria || "Estas o non Estas"}
+      </div>
       <div className="riquadro-domanda oggetto-pubblico">{e.oggetto}</div>
-      {e.opzioni.length > 0 ? (
+      {e.opzioni.length > 0 && (
         <div className="opzioni-pubblico">
           {e.opzioni.map((o, i) => (
             <div key={o.etichetta} className={`opzione ${i === inAttesa ? "selezionata" : o.stato}`}>
@@ -89,10 +91,8 @@ function Estas({ e }: { e: EstasPubblico }) {
             </div>
           ))}
         </div>
-      ) : (
-        <div />
       )}
-    </>
+    </div>
   );
 }
 
@@ -109,7 +109,9 @@ function Esa({ e }: { e: EsaPubblico }) {
       : e.indizi.length;
   return (
     <>
-      <div className="categoria-pubblico">{e.stato === "Scaduta" ? "Tempo scaduto" : "ESA"}</div>
+      <div className="categoria-pubblico" style={lunghezza(e.stato === "Scaduta" ? "Tempo scaduto" : "ESA")}>
+        {e.stato === "Scaduta" ? "Tempo scaduto" : "ESA"}
+      </div>
       <div className="esa-centro">
         <div className="indizi-pubblico">
           {e.indizi.map((indizio, i) => (
@@ -191,7 +193,10 @@ function ModalitaLaScossa({ s }: { s: LaScossaPubblico }) {
   const titolo = inAttesa === null ? titoloRound[s.statoRound] : undefined;
   return (
     <div className="scossa-pubblico">
-      <div className={`categoria-pubblico${s.statoRound === "Scossa" && titolo ? " titolo-scossa" : ""}`}>
+      <div
+        className={`categoria-pubblico${s.statoRound === "Scossa" && titolo ? " titolo-scossa" : ""}`}
+        style={lunghezza(titolo ?? "La Scossa")}
+      >
         {titolo ?? "La Scossa"}
       </div>
       <div className="riquadro-domanda domanda-pubblico">{s.domanda}</div>
@@ -245,7 +250,9 @@ function ModalitaTriello({ t }: { t: TrielloPubblico }) {
   const vinto = t.statoDomanda === "Giusta" && inAttesa === null;
   return (
     <div className="triello-pubblico">
-      <div className="categoria-pubblico">{t.materia}</div>
+      <div className="categoria-pubblico" style={lunghezza(t.materia)}>
+        {t.materia}
+      </div>
       <div className={`valore-pubblico${d.valore.scossa ? " scossa" : ""}${vinto ? " vinto" : ""}`}>
         {testoValore(d.valore)}
       </div>
@@ -353,6 +360,7 @@ function ModalitaGhigliottina({ g }: { g: GhigliottinaPubblico }) {
 }
 
 // Lunghezza della parola per il CSS (--lettere): le parole lunghe rimpiccioliscono invece di spezzarsi a metà.
+// La usano anche i titoli lunghi in alto (categoria di Estas, materia del Triello), per stare su una riga.
 function lunghezza(parola: string): CSSProperties {
   return { "--lettere": Math.max(1, parola.length) } as CSSProperties;
 }

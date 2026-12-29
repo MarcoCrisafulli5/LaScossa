@@ -1,5 +1,24 @@
 /* Parametri grafici. La grafica è segnaposto (decisione del 24/11): logo, colori e font
    definitivi si sostituiscono qui, senza toccare i componenti. */
+
+/* Font del pubblico (29/12), licenza SIL OFL 1.1 (font/OFL-*.txt), salvati nel progetto così funzionano offline in
+   sala. Solo il sottoinsieme latino: copre italiano e spagnolo (¿, á). Lilita One per i titoli, Nunito (un po'
+   arrotondato, pesi 700–900) per domande, risposte e il resto del palco. */
+@font-face {
+  font-family: "Lilita One";
+  font-style: normal;
+  font-weight: 400;
+  font-display: block;
+  src: url("./font/lilita-one.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Nunito";
+  font-style: normal;
+  font-weight: 700 900;
+  font-display: block;
+  src: url("./font/nunito.woff2") format("woff2");
+}
+
 :root {
   --sfondo: #0d1021;
   --superficie: #181c35;
@@ -19,11 +38,49 @@
   /* La Scossa (06/12): la scossa presa (rossa, con lampo e tremolio) o rivelata (bordo tratteggiato) */
   --scossa: #e5383b;
   --scossa-lampo: #fff3b0;
+  --scossa-chiara: #ff6b6e;   /* la scossa scampata sul riquadro arancio metallizzato */
 
-  /* riquadro della domanda sul pubblico (03/12): chiaro sullo sfondo scuro, l'occhio cade lì */
-  --domanda-sfondo: #f2f3fa;
-  --domanda-testo: #0d1021;
-  --domanda-bordo: #ffd23f;
+  /* riquadro della domanda sul pubblico (03/12): l'occhio cade lì. Dal 29/12 oro metallizzato, più chiaro delle
+     risposte, con la scritta bianca (note dei conduttori): per il bianco l'oro non può essere troppo chiaro. */
+  --domanda-sfondo: #c18a1c;   /* tinta unita (caselle piene della Ghigliottina) */
+  --domanda-metallo: linear-gradient(180deg, #ffd04a 0%, #fbbf1c 30%, #efad08 50%, #fbbf1c 70%, #ffcc40 100%);
+  --domanda-testo: #fff;
+  --domanda-bordo: #f2c75c;
+
+  /* riquadri delle risposte sul pubblico (29/12): arancio metallizzato con un velo d'oro, senza bordo, scritta
+     bianca; la selezionata (il giallo della regola RC-06) è lo stesso metallo più scuro e "premuto". Solo sul
+     pubblico: la plancia usa ancora --selezione. */
+  --risposta-metallo: linear-gradient(180deg, #ffa733 0%, #fb8a06 30%, #f07a00 50%, #fb8a06 70%, #ffa02a 100%);
+  --risposta-premuta-metallo: linear-gradient(180deg, #dc6a00 0%, #c75600 50%, #d86400 100%);
+  /* esito sul pubblico (29/12): verde e rosso pieni, più accesi di quelli della plancia */
+  --esito-giusta: #14c22c;
+  --esito-sbagliata: #f01c1c;
+  /* metallo senza fasce, con la luce sui bordi in alto e in basso del riquadro */
+  --metallo-giusta: linear-gradient(180deg, color-mix(in srgb, var(--esito-giusta), #fff 20%) 0%, var(--esito-giusta) 30%,
+    color-mix(in srgb, var(--esito-giusta), #000 10%) 50%, var(--esito-giusta) 70%,
+    color-mix(in srgb, var(--esito-giusta), #fff 16%) 100%);
+  --metallo-sbagliata: linear-gradient(180deg, color-mix(in srgb, var(--esito-sbagliata), #fff 20%) 0%,
+    var(--esito-sbagliata) 30%, color-mix(in srgb, var(--esito-sbagliata), #000 10%) 50%, var(--esito-sbagliata) 70%,
+    color-mix(in srgb, var(--esito-sbagliata), #fff 16%) 100%);
+  --risposta-testo: #fff;
+  --risposta-lettera: #ffd56b;
+  --risposta-ombra: 0 0.5cqw 1.2cqw rgba(0, 0, 0, 0.45);
+  /* il bianco sul metallo regge con un'ombra scura sotto le lettere */
+  --testo-palco-ombra: 0 0.05em 0.06em rgba(60, 20, 0, 0.85), 0 0 0.14em rgba(60, 20, 0, 0.55);
+  --font-palco: "Nunito", var(--font);
+
+  /* titoli del pubblico (29/12): oro in rilievo, con lo spessore arancio scuro sotto le lettere */
+  --font-titolo: "Lilita One", var(--font);
+  --titolo: #ffd84a;
+  --titolo-3d: 0 0.01em 0 #e0920f, 0 0.02em 0 #d5890e, 0 0.03em 0 #cb800c, 0 0.04em 0 #c0770b, 0 0.05em 0 #b56e0a,
+    0 0.06em 0 #aa6508, 0 0.07em 0 #a05d07, 0 0.08em 0 #955405, 0 0.09em 0 #8a4b04, 0 0.1em 0 #7f4203,
+    0 0.11em 0 #753901, 0 0.12em 0 #6a3000, 0 0.2em 0.18em rgba(0, 0, 0, 0.6);
+  --titolo-3d-rosso: 0 0.01em 0 #b8212a, 0 0.02em 0 #ad1e27, 0 0.03em 0 #a11c24, 0 0.04em 0 #961920,
+    0 0.05em 0 #8a171d, 0 0.06em 0 #7f141a, 0 0.07em 0 #731217, 0 0.08em 0 #680f14, 0 0.09em 0 #5c0d11,
+    0 0.1em 0 #510a0d, 0 0.11em 0 #45080a, 0 0.12em 0 #3a0507, 0 0.2em 0.18em rgba(0, 0, 0, 0.6);
+  /* fascia del titolo in alto: la domanda parte da 27cqh, sotto il riquadro punteggio */
+  --fascia-titolo: 21cqh;
+  --fascia-sotto-titolo: 6cqh;
 
   /* timer di gioco (RC-05) */
   --timer: #ffd23f;
@@ -33,7 +90,7 @@
 
   /* Ghigliottina (14/12): ogni rivela (coppia o parola finale) si illumina di verde; la lama sulla sbagliata */
   --rivela: #1fbf5b;
-  --rivela-luce: rgba(31, 191, 91, 0.55);
+  --rivela-luce: rgba(20, 194, 44, 0.55);
   --lama: #e8ecf5;
 
   /* Duelli (15/12): il lato con la palla acceso, lampo rosso su una sbagliata, parola chiusa verde */
@@ -183,52 +240,106 @@ input, textarea {
   aspect-ratio: 16 / 9;
   background: radial-gradient(ellipse at 50% 30%, #262c5c 0%, var(--sfondo) 70%);
   display: grid;
-  grid-template-rows: 18cqh 1fr 30cqh;
+  grid-template-rows: var(--fascia-titolo) 1fr 30cqh;
   align-items: center;
   justify-items: center;
   text-align: center;
+  font-family: var(--font-palco);
 }
 .palco.nero { background: #000; }
 .logo { font-size: 11cqw; font-weight: 900; color: var(--accento); letter-spacing: 0.04em; text-shadow: 0 0 4cqw rgba(255, 210, 63, 0.35); grid-row: 1 / -1; }
 .palco.nero .logo { font-size: 4cqw; opacity: 0.25; }
-/* Titolo in alto: resta nella metà centrale (25–75cqw) e va a capo, così non finisce sotto il riquadro punteggio. */
-.categoria-pubblico { max-width: 50cqw; font-size: 3.6cqw; line-height: 1.15; font-weight: 700; color: var(--accento); text-transform: uppercase; letter-spacing: 0.05em; text-wrap: balance; }
-.categoria-sola {
-  grid-row: 1 / -1;
-  font-size: 7cqw;
-  font-weight: 900;
-  line-height: 1.1;
-  color: var(--accento);
+/* Titoli del pubblico (29/12): grandi, in rilievo, con il font dei titoli. */
+.categoria-pubblico,
+.categoria-sola,
+.ghigliottina-titolo,
+.duello-titolo {
+  font-family: var(--font-titolo);
+  font-weight: 400;
+  color: var(--titolo);
+  text-shadow: var(--titolo-3d);
   text-transform: uppercase;
-  letter-spacing: 0.04em;
-  padding: 0 6cqw;
+  letter-spacing: 0.02em;
   text-wrap: balance;
 }
-/* La domanda di ogni modalità (oggetto di Estas, domanda di Date, …) sta in questo riquadro. */
+/* Titolo in alto: in fondo alla sua fascia, vicino alla domanda. Resta tra 23 e 77cqw e va a capo, così non
+   finisce sotto il riquadro punteggio. */
+/* Un titolo lungo rimpicciolisce per stare su una riga (--lettere dal componente); sotto i 3.6cqw va a capo. */
+.categoria-pubblico { max-width: 54cqw; font-size: clamp(3.6cqw, calc(104cqw / var(--lettere, 1)), 5.2cqw); line-height: 1; padding-bottom: 0.12em; }
+.palco > .categoria-pubblico { align-self: end; }
+.categoria-sola {
+  grid-row: 1 / -1;
+  font-size: 9.5cqw;
+  line-height: 1.05;
+  padding: 0 6cqw 0.12em;
+}
+/* La domanda di ogni modalità (oggetto di Estas, domanda di Date, …) sta in questo riquadro. Ha una misura
+   minima uguale per tutte (29/12): una domanda corta non diventa un francobollo. */
 .riquadro-domanda {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  min-width: 60cqw;
   max-width: 84cqw;
+  min-height: 18cqh;
   padding: 1.8cqw 4cqw;
   color: var(--domanda-testo);
-  background: var(--domanda-sfondo);
-  border: 0.5cqw solid var(--domanda-bordo);
-  border-radius: 2cqw;
-  box-shadow: 0 0 3cqw rgba(0, 0, 0, 0.45);
+  text-shadow: var(--testo-palco-ombra);
+  background: var(--domanda-metallo);
+  background-origin: border-box;
+  border: 0.4cqw solid var(--domanda-bordo);
+  border-radius: 3.5cqw;
+  box-shadow: 0 0.8cqw 2.4cqw rgba(0, 0, 0, 0.5);
   text-wrap: balance;
 }
 .oggetto-pubblico { font-size: 6.5cqw; font-weight: 900; line-height: 1.1; }
-.opzioni-pubblico { display: grid; grid-template-columns: 1fr 1fr; gap: 4cqw; width: 80%; }
-/* :where() azzera la specificità di .opzione: così gli stati (.opzione.selezionata/.giusta/.sbagliata,
-   più sopra) vincono su sfondo e bordo. Senza, questa regola veniva dopo e li copriva sul proiettore. */
+/* Estas: titolo, oggetto da 27cqh come la domanda delle altre modalità, le due risposte sotto, alte sul palco. */
+.estas-pubblico {
+  grid-row: 1 / -1;
+  align-self: stretch;
+  justify-self: stretch;
+  display: grid;
+  grid-template-rows: var(--fascia-titolo) var(--fascia-sotto-titolo) auto 1fr;
+  justify-items: center;
+}
+.estas-pubblico > .categoria-pubblico { grid-row: 1; align-self: end; }
+.estas-pubblico > .riquadro-domanda { grid-row: 3; }
+.estas-pubblico > .opzioni-pubblico { grid-row: 4; align-self: start; margin-top: 9cqh; }
+.opzioni-pubblico { display: grid; grid-template-columns: 1fr 1fr; gap: 4cqw; width: 72cqw; }
+/* Riquadri delle risposte (29/12), uguali in tutte le modalità: arancio metallizzato, senza bordo, più stondati.
+   Il bordo trasparente resta per gli stati che lo colorano (soluzione tratteggiata), così il riquadro non cambia misura.
+   :where() azzera la specificità di .opzione: così gli stati (.palco .opzione.selezionata/.giusta/…, sotto)
+   vincono su sfondo e bordo. Senza, queste regole venivano dopo e li coprivano sul proiettore. */
+.palco :where(.opzioni-pubblico, .anni-pubblico, .alternative-pubblico, .triello-alternative, .ghigliottina-coppia) :where(.opzione),
+.palco :where(.materia-pubblico),
+.palco .indizio.visibile {
+  color: var(--risposta-testo);
+  text-shadow: var(--testo-palco-ombra);
+  background: var(--risposta-metallo);
+  background-origin: border-box;
+  border: 0.45cqw solid transparent;
+  box-shadow: var(--risposta-ombra);
+  transition: background 0.25s, border-color 0.25s, color 0.25s, box-shadow 0.15s, transform 0.15s, opacity 0.4s;
+}
 .opzioni-pubblico :where(.opzione) {
   font-size: 4.5cqw;
   font-weight: 800;
-  padding: 2.5cqw 1cqw;
-  border-radius: 2cqw;
-  border: 0.5cqw solid var(--bordo);
-  background: var(--superficie-2);
-  transition: background 0.25s, border-color 0.25s;
+  padding: 2cqw 1cqw;
+  border-radius: 3cqw;
 }
-.opzioni-pubblico .opzione.soluzione { border: 0.6cqw dashed var(--soluzione); }
+/* Stati delle risposte sul pubblico: la selezionata è premuta (più scura, abbassata, ombra dentro). */
+.palco .opzione.selezionata {
+  color: var(--risposta-testo);
+  background: var(--risposta-premuta-metallo);
+  background-origin: border-box;
+  border-color: transparent;
+  box-shadow: inset 0 0.5cqw 1.2cqw rgba(0, 0, 0, 0.4);
+  transform: translateY(0.4cqw) scale(0.98);
+}
+/* Verde e rosso dell'esito con lo stesso effetto metallizzato delle risposte, nei loro colori. */
+.palco .opzione.giusta { background: var(--metallo-giusta); background-origin: border-box; border-color: transparent; }
+.palco .opzione.sbagliata { background: var(--metallo-sbagliata); background-origin: border-box; border-color: transparent; }
+.palco .opzione.soluzione { border: 0.7cqw dashed var(--esito-giusta); box-shadow: var(--risposta-ombra), 0 0 2.5cqw var(--rivela-luce); }
 /* Date: titolo, domanda alta sul palco, anni 2 × 2 nello spazio che resta. La domanda parte sempre
    da 27cqh, sotto il riquadro punteggio, e una domanda lunga cresce verso il basso. Gli anni stanno
    ancorati in basso: non si spostano quando la domanda compare. */
@@ -237,25 +348,21 @@ input, textarea {
   align-self: stretch;
   justify-self: stretch;
   display: grid;
-  grid-template-rows: 18cqh 9cqh auto 1fr;
+  grid-template-rows: var(--fascia-titolo) var(--fascia-sotto-titolo) auto 1fr;
   justify-items: center;
 }
-.date-pubblico > .categoria-pubblico { grid-row: 1; align-self: center; }
+.date-pubblico > .categoria-pubblico { grid-row: 1; align-self: end; }
 .date-pubblico > .domanda-pubblico { grid-row: 3; }
-.date-pubblico > .anni-pubblico { grid-row: 4; align-self: end; margin: 2cqh 0 5cqh; }
+.date-pubblico > .anni-pubblico { grid-row: 4; align-self: end; margin: 2cqh 0 13cqh; }
 .domanda-pubblico { font-size: 3.8cqw; font-weight: 900; line-height: 1.15; }
 .anni-pubblico { display: grid; grid-template-columns: 1fr 1fr; gap: 2cqw 4cqw; width: 56cqw; }
-/* :where() come in .opzioni-pubblico: gli stati (.opzione.giusta, …) devono vincere su sfondo e bordo. */
+/* Colori e bordo dalla regola comune dei riquadri delle risposte. */
 .anni-pubblico :where(.opzione) {
   font-size: 4.6cqw;
   font-weight: 900;
   padding: 0.6cqw 1cqw;
-  border-radius: 2cqw;
-  border: 0.5cqw solid var(--bordo);
-  background: var(--superficie-2);
-  transition: background 0.25s, border-color 0.25s, opacity 0.4s;
+  border-radius: 3cqw;
 }
-.anni-pubblico .opzione.soluzione { border: 0.6cqw dashed var(--soluzione); }
 .anni-pubblico .opzione.nascosto { opacity: 0; }
 /* La Scossa: titolo, domanda alta come in Date, 9 alternative 3 × 3 ancorate in basso. In attesa c'è
    solo la domanda: le alternative compaiono sotto senza spostarla. */
@@ -264,28 +371,27 @@ input, textarea {
   align-self: stretch;
   justify-self: stretch;
   display: grid;
-  grid-template-rows: 18cqh 9cqh auto 1fr;
+  grid-template-rows: var(--fascia-titolo) var(--fascia-sotto-titolo) auto 1fr;
   justify-items: center;
 }
-.scossa-pubblico > .categoria-pubblico { grid-row: 1; align-self: center; }
+.scossa-pubblico > .categoria-pubblico { grid-row: 1; align-self: end; }
 .scossa-pubblico > .domanda-pubblico { grid-row: 3; }
-.scossa-pubblico > .alternative-pubblico { grid-row: 4; align-self: end; margin: 2cqh 0 4cqh; }
+.scossa-pubblico > .alternative-pubblico { grid-row: 4; align-self: end; margin: 2cqh 0 7cqh; }
 .titolo-scossa { color: var(--scossa); animation: scossa-lampo 0.5s ease-out 2; }
 .alternative-pubblico { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.6cqh 2.5cqw; width: 84cqw; }
-/* :where() come in .opzioni-pubblico: gli stati (.opzione.giusta, …) devono vincere su sfondo e bordo. */
+/* Colori e bordo dalla regola comune dei riquadri delle risposte. */
 .alternative-pubblico :where(.opzione) {
   font-size: 3cqw;
   font-weight: 800;
   line-height: 1.15;
   padding: 1.4cqh 1cqw;
-  border-radius: 1.6cqw;
-  border: 0.4cqw solid var(--bordo);
-  background: var(--superficie-2);
-  transition: background 0.25s, border-color 0.25s, opacity 0.4s;
+  border-radius: 2.6cqw;
+  border-width: 0.4cqw;
 }
 .alternative-pubblico .opzione.nascosto { opacity: 0; }
-.alternative-pubblico .opzione.sbagliata { background: var(--scossa); border-color: var(--scossa-lampo); animation: scossa-tremolio 0.6s ease-in-out 2; }
-.alternative-pubblico .opzione.soluzione { border: 0.5cqw dashed var(--scossa); }
+.alternative-pubblico .opzione.sbagliata { background: var(--metallo-sbagliata); background-origin: border-box; border-color: var(--scossa-lampo); animation: scossa-tremolio 0.6s ease-in-out 2; }
+/* Sull'arancio il rosso della scossa scampata va scurito, se no il tratteggio non si legge. */
+.alternative-pubblico .opzione.soluzione { border: 0.55cqw dashed var(--scossa-chiara); box-shadow: var(--risposta-ombra), 0 0 2.5cqw rgba(229, 56, 59, 0.75); }
 .alternative-pubblico .opzione.sbagliata::before,
 .alternative-pubblico .opzione.soluzione::before { content: "⚡ "; }
 @keyframes scossa-tremolio {
@@ -296,9 +402,10 @@ input, textarea {
   60% { transform: translate(0.4cqw, 0); }
   80% { transform: translate(-0.2cqw, 0); }
 }
+.titolo-scossa { text-shadow: var(--titolo-3d-rosso); }
 @keyframes scossa-lampo {
-  0%, 100% { text-shadow: none; }
-  40% { text-shadow: 0 0 3cqw var(--scossa-lampo); }
+  0%, 100% { text-shadow: var(--titolo-3d-rosso); }
+  40% { text-shadow: var(--titolo-3d-rosso), 0 0 3cqw var(--scossa-lampo); }
 }
 /* Triello: materia in alto, valore sotto, domanda alta come in Date, 4 alternative 2 × 2 ancorate in
    basso. Prima della scelta l'elenco delle materie (quelle giocate spente). */
@@ -307,13 +414,13 @@ input, textarea {
   align-self: stretch;
   justify-self: stretch;
   display: grid;
-  grid-template-rows: 18cqh 9cqh auto 1fr;
+  grid-template-rows: 17cqh 10cqh auto 1fr;
   justify-items: center;
 }
-.triello-pubblico > .categoria-pubblico { grid-row: 1; align-self: center; }
+.triello-pubblico > .categoria-pubblico { grid-row: 1; align-self: end; }
 .triello-pubblico > .valore-pubblico { grid-row: 2; align-self: center; }
 .triello-pubblico > .domanda-pubblico { grid-row: 3; }
-.triello-pubblico > .triello-alternative { grid-row: 4; align-self: end; margin: 2cqh 0 5cqh; }
+.triello-pubblico > .triello-alternative { grid-row: 4; align-self: end; margin: 2cqh 0 12cqh; }
 .triello-pubblico > .materie-pubblico { grid-row: 3 / -1; align-self: center; }
 /* Alto al massimo ~4.6cqw (circa 8cqh): sta nella fascia di 9cqh tra materia e domanda. */
 .valore-pubblico {
@@ -336,33 +443,27 @@ input, textarea {
   to { opacity: 1; transform: scale(1); }
 }
 .triello-alternative { display: grid; grid-template-columns: 1fr 1fr; gap: 2cqh 3cqw; width: 80cqw; }
-/* :where() come in .opzioni-pubblico: gli stati (.opzione.giusta, …) devono vincere su sfondo e bordo. */
+/* Colori e bordo dalla regola comune dei riquadri delle risposte. */
 .triello-alternative :where(.opzione) {
   font-size: 3.4cqw;
   font-weight: 800;
   line-height: 1.15;
-  padding: 1.6cqh 1.5cqw;
+  padding: 1.6cqh 2cqw;
   text-align: left;
-  border-radius: 1.8cqw;
-  border: 0.45cqw solid var(--bordo);
-  background: var(--superficie-2);
-  transition: background 0.25s, border-color 0.25s, opacity 0.4s;
+  border-radius: 3cqw;
 }
-.triello-alternative .lettera { color: var(--accento); font-weight: 900; margin-right: 1.2cqw; }
+.triello-alternative .lettera { color: var(--risposta-lettera); font-weight: 900; margin-right: 1.2cqw; }
+.triello-alternative .opzione:is(.selezionata, .giusta, .sbagliata) .lettera { color: inherit; opacity: 0.7; }
 .triello-alternative .opzione.nascosto { opacity: 0; }
-.triello-alternative .opzione.soluzione { border: 0.55cqw dashed var(--soluzione); }
 .materie-pubblico { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3cqh 3cqw; width: 80cqw; }
 .materia-pubblico {
   font-size: 3.2cqw;
   font-weight: 900;
   text-transform: uppercase;
   padding: 3cqh 1cqw;
-  border-radius: 1.8cqw;
-  border: 0.45cqw solid var(--accento);
-  background: var(--superficie-2);
-  transition: opacity 0.4s;
+  border-radius: 3cqw;
 }
-.materia-pubblico.chiusa { opacity: 0.25; border-color: var(--bordo); }
+.materia-pubblico.chiusa { opacity: 0.35; color: var(--testo-tenue); background: var(--superficie-2); border-color: var(--bordo); box-shadow: none; }
 /* Riquadro punteggio in alto a destra (03/12): in basso copriva le opzioni. Largo al massimo 22cqw,
    fuori dalla fascia centrale del titolo. */
 .riquadro-pubblico {
@@ -378,7 +479,7 @@ input, textarea {
   text-align: left;
   background: rgba(13, 16, 33, 0.92);
   border: 0.3cqw solid var(--accento);
-  border-radius: 1.5cqw;
+  border-radius: 2.4cqw;
 }
 
 /* ================================================================ debug */
@@ -432,13 +533,13 @@ input, textarea {
   padding: 1cqw;
   font-size: 3.4cqw;
   font-weight: 800;
-  border-radius: 2cqw;
-  border: 0.5cqw solid var(--bordo);
+  border-radius: 3cqw;
+  border: 0.45cqw solid var(--bordo);
   background: var(--superficie);
   opacity: 0.35;
   transition: opacity 0.4s, background 0.4s;
 }
-.indizio.visibile { opacity: 1; background: var(--superficie-2); }
+.indizio.visibile { opacity: 1; }
 .frase-pubblico { font-size: 5.2cqw; font-weight: 900; line-height: 1.1; color: var(--accento); text-wrap: balance; }
 .frase-pubblico.indovinata { color: var(--giusta); }
 /* Rivelata dal conduttore (anche a tempo scaduto): colore neutro, né giusta né sbagliata (20/12). */
@@ -474,10 +575,10 @@ input, textarea {
   align-self: stretch;
   justify-self: stretch;
   display: grid;
-  grid-template-rows: 18cqh 9cqh auto 1fr auto;
+  grid-template-rows: var(--fascia-titolo) var(--fascia-sotto-titolo) auto 1fr auto;
   justify-items: center;
 }
-.centos-pubblico > .categoria-pubblico { grid-row: 1; align-self: center; }
+.centos-pubblico > .categoria-pubblico { grid-row: 1; align-self: end; }
 .centos-pubblico > .domanda-pubblico { grid-row: 3; }
 .centos-pubblico > .tentativo-pubblico { grid-row: 4; align-self: center; margin: 2cqh 0; }
 /* Con una domanda di 5 righe (fino a ~74cqh) i due timer stanno ancora nel palco. */
@@ -491,7 +592,7 @@ input, textarea {
 .barra-tentativo-pubblico .barra-timer-secondi { font-size: 4.4cqw; line-height: 6cqw; }
 .tempo-tentativo { justify-self: start; font-size: 3.6cqw; font-weight: 900; color: var(--timer-finale); text-transform: uppercase; }
 .tentativo-pubblico.scaduto .barra-tentativo-pubblico { border-color: var(--timer-finale); }
-.tempo-centos { color: var(--timer-finale); }
+.tempo-centos { color: var(--timer-finale); text-shadow: var(--titolo-3d-rosso); }
 
 
 /* ================================================================ Ghigliottina */
@@ -516,12 +617,12 @@ button.rivela-finale { font-size: 1.25em; padding: 0.9em 1.6em; background: var(
   justify-self: stretch;
   display: grid;
   grid-template-columns: 62cqw 1fr;
-  grid-template-rows: 18cqh 1fr;
+  grid-template-rows: var(--fascia-titolo) 1fr;
   padding-right: 3cqw;
 }
-.ghigliottina-pubblico > .categoria-pubblico { grid-column: 1; grid-row: 1; align-self: center; justify-self: center; }
-.ghigliottina-centro { grid-column: 1; grid-row: 1 / -1; display: grid; place-items: center; padding: 18cqh 3cqw 6cqh; }
-.ghigliottina-titolo { font-size: 6.5cqw; font-weight: 900; color: var(--accento); text-transform: uppercase; letter-spacing: 0.04em; }
+.ghigliottina-pubblico > .categoria-pubblico { grid-column: 1; grid-row: 1; align-self: end; justify-self: center; }
+.ghigliottina-centro { grid-column: 1; grid-row: 1 / -1; display: grid; place-items: center; padding: var(--fascia-titolo) 3cqw 6cqh; }
+.ghigliottina-titolo { font-size: 8.5cqw; line-height: 1.05; }
 
 /* Le parole lunghe rimpiccioliscono (--lettere = numero di lettere, dal componente) invece di spezzarsi. */
 .colonna-parole { grid-column: 2; grid-row: 1 / -1; display: grid; grid-auto-rows: 1fr; gap: 1.6cqh; margin: 27cqh 0 4cqh; }
@@ -533,14 +634,16 @@ button.rivela-finale { font-size: 1.25em; padding: 0.9em 1.6em; background: var(
   font-weight: 900;
   line-height: 1.05;
   overflow-wrap: anywhere;
-  border-radius: 1.5cqw;
+  border-radius: 2.4cqw;
   border: 0.4cqw dashed var(--bordo);
   background: rgba(13, 16, 33, 0.4);
 }
 .casella-parola.piena {
   color: var(--domanda-testo);
-  background: var(--domanda-sfondo);
-  border: 0.4cqw solid var(--rivela);
+  text-shadow: var(--testo-palco-ombra);
+  background: var(--domanda-metallo);
+  background-origin: border-box;
+  border: 0.4cqw solid var(--esito-giusta);
   animation: parola-entra 0.7s ease-out;
 }
 /* La parola "va giù" e scivola nella colonna. */
@@ -551,7 +654,7 @@ button.rivela-finale { font-size: 1.25em; padding: 0.9em 1.6em; background: var(
 }
 
 .ghigliottina-coppia { display: grid; grid-template-columns: 1fr 1fr; gap: 3cqw; width: 100%; }
-/* :where() come in .opzioni-pubblico: gli stati (.opzione.giusta, …) devono vincere su sfondo e bordo. */
+/* Colori e bordo dalla regola comune dei riquadri delle risposte. */
 .ghigliottina-coppia :where(.opzione) {
   position: relative;
   overflow: hidden;
@@ -563,13 +666,11 @@ button.rivela-finale { font-size: 1.25em; padding: 0.9em 1.6em; background: var(
   line-height: 1.1;
   overflow-wrap: anywhere;
   padding: 3cqh 1cqw;
-  border-radius: 2cqw;
-  border: 0.5cqw solid var(--bordo);
-  background: var(--superficie-2);
-  transition: background 0.25s, border-color 0.25s, box-shadow 0.25s;
+  border-radius: 3.5cqw;
+  border-width: 0.5cqw;
 }
 .ghigliottina-coppia .opzione.giusta,
-.ghigliottina-coppia .opzione.soluzione { background: var(--rivela); border: 0.5cqw solid var(--rivela); box-shadow: 0 0 3cqw var(--rivela-luce); }
+.ghigliottina-coppia .opzione.soluzione { background: var(--metallo-giusta); background-origin: border-box; border: 0.5cqw solid transparent; box-shadow: 0 0 3cqw var(--rivela-luce); }
 /* Sulla parola sbagliata cala la lama (solo grafica: il montepremi lo tengono i conduttori). */
 .ghigliottina-coppia .opzione.sbagliata::after {
   content: "";
@@ -599,8 +700,9 @@ button.rivela-finale { font-size: 1.25em; padding: 0.9em 1.6em; background: var(
   overflow-wrap: anywhere;
   text-transform: uppercase;
   color: #fff;
-  background: var(--rivela);
-  border-radius: 2cqw;
+  text-shadow: var(--testo-palco-ombra);
+  background: var(--metallo-giusta);
+  border-radius: 3.5cqw;
   box-shadow: 0 0 5cqw var(--rivela-luce);
   animation: finale-entra 0.7s ease-out;
 }
@@ -664,7 +766,7 @@ button.rivela-finale { font-size: 1.25em; padding: 0.9em 1.6em; background: var(
 .lato-duello:not(.palla) .barra-duello-pieno { background: var(--testo-tenue); }
 .vince-duello { font-size: 3.5cqw; font-weight: 900; color: var(--giusta); text-transform: uppercase; }
 .duello-centro { display: grid; justify-items: center; align-content: center; gap: 5cqh; min-width: 0; }
-.duello-titolo { font-size: 7cqw; font-weight: 900; color: var(--accento); text-transform: uppercase; letter-spacing: 0.04em; }
+.duello-titolo { font-size: 8.5cqw; line-height: 1.05; }
 .definizione-pubblico { font-size: 3.2cqw; font-weight: 800; line-height: 1.2; max-width: 46cqw; }
 .caselle-duello {
   /* La riga sta sempre in 94cqw (tutto il palco sotto i lati): con parole lunghe le caselle si stringono

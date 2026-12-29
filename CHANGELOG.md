@@ -15,6 +15,17 @@ Ogni modifica aggiunge una riga in **Non rilasciato**. Al rilascio quella sezion
   cliccarci sopra. Volendo, il pubblico si apre già a schermo intero sul proiettore (`MONITOR_KIOSK` in cima allo script).
 - L'avviso della soundboard sull'audio bloccato spiega come sbloccarlo in Firefox.
 
+### Cambiato
+
+- **Nuova veste dello schermo pubblico** (note dei conduttori): i titoli in alto sono più grandi, in rilievo e un po'
+  più in basso; un titolo lungo come una categoria di Estas rimpicciolisce per stare su una riga. Domande e risposte
+  hanno un carattere un po' più rotondo e la scritta bianca. La domanda sta in un riquadro oro metallizzato, più
+  stondato e mai più piccolo di una misura fissa. Le risposte (anche anni, alternative, materie, indizi di ESA e parole
+  della Ghigliottina) sono riquadri arancio metallizzato, senza bordino, più stondati e più in alto sul palco. La
+  risposta selezionata non è più gialla: diventa lo stesso arancio più scuro, come un pulsante premuto. Verde e rosso
+  dell'esito sono più accesi, con lo stesso effetto metallizzato. In Estas risposte e oggetto sono più vicini. La plancia resta
+  com'era.
+
 ## [0.9.0] - 2026-12-20
 
 Soundboard su una plancia a parte, regole delle modalità in plancia e le note dei conduttori su ESA, Triellos, Centos,
