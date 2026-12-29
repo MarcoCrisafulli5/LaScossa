@@ -55,6 +55,20 @@ in `dati/suoni/` e l'elenco in `dati/contenuti/suoni.csv`. Perché il proiettore
 con `--autoplay-policy=no-user-gesture-required` (o in Safari consenti la riproduzione automatica per il sito). Dopo aver cambiato il codice, rilancia lo stesso comando;
 se cambi solo i CSV o `config.json` basta `docker compose restart`. Per fermare: `docker compose down`.
 
+### In sala, sul Mac
+
+Doppio clic su **`sala/avvia.command`** nel Finder. Lo script apre Docker Desktop, avvia il server (con l'immagine già
+costruita), apre plancia e soundboard nel Chrome normale e gli schermi del pubblico (serata e duello, due schede) in un
+Chrome a parte, con un profilo suo in `~/.lascossa-chrome`, a schermo intero e con l'audio libero di partire senza clic.
+Trascina quella finestra sul proiettore se si apre sullo schermo del portatile (Ctrl+Cmd+F per uscire ed entrare nello
+schermo intero, Ctrl+Tab per passare dalla serata al duello). Rilanciarlo non fa danni: la partita continua.
+
+- Servono Docker Desktop e Google Chrome. La prima volta costruisci l'immagine con `docker compose build`: in sala lo
+  script non ricompila.
+- Se la cartella arriva da uno zip o da AirDrop, il Mac al primo doppio clic dice di non poterlo aprire: clic destro →
+  Apri, una volta sola (oppure `xattr -dr com.apple.quarantine <cartella>`). Con `git clone` non succede.
+- Se il Finder lo apre come testo invece di eseguirlo: `chmod +x sala/avvia.command`.
+
 ### Senza Docker
 
 Servono g++ (o Clang) con C++20, CMake 3.20+, Ninja e Node 22.

@@ -1,0 +1,2 @@
+# Gli script per il Mac della sala devono restare con LF anche se modificati su Windows
+*.command text eol=lf

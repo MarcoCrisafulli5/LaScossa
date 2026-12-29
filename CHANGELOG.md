@@ -8,6 +8,12 @@ Ogni modifica aggiunge una riga in **Non rilasciato**. Al rilascio quella sezion
 
 ## [Non rilasciato]
 
+### Aggiunto
+
+- **Avvio con un doppio clic sul Mac** (`sala/avvia.command`): accende Docker e il server, apre plancia e soundboard e,
+  in un Chrome a parte a schermo intero, gli schermi del pubblico della serata e del duello, che suonano senza bisogno
+  di cliccarci sopra.
+
 ## [0.9.0] - 2026-12-20
 
 Soundboard su una plancia a parte, regole delle modalità in plancia e le note dei conduttori su ESA, Triellos, Centos,
