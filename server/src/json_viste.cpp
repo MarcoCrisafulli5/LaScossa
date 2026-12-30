@@ -60,7 +60,9 @@ json timer(const TimerVista& t) {
             {"residuoMs", t.residuo_ms}};
 }
 
-json frase(const FrasePlancia& f) { return {{"indizi", f.indizi}, {"soluzione", f.soluzione}}; }
+json frase(const FrasePlancia& f) {
+    return {{"indizi", f.indizi}, {"soluzione", f.soluzione}, {"definizione", f.definizione}};
+}
 
 json esa(const EsaPlancia& e) {
     return {
@@ -79,6 +81,7 @@ json esa(const EsaPubblico& e) {
         {"stato", e.stato},
         {"indizi", e.indizi},
         {"frase", e.frase},
+        {"definizione", e.definizione},
         {"timer", timer(e.timer)},
         {"letturaIndizioMs", e.lettura_indizio_ms},
         {"rispostaMs", e.risposta_ms},

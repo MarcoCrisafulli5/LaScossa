@@ -60,6 +60,8 @@ Niente turni (03/12): chi risponde lo decidono i conduttori, `PASSA_TURNO` è ri
 
 **ESA**: `AttesaFrase` → (`MOSTRA_DOMANDA`) `InGioco` → `Indovinata` (`CONFERMA_GIUSTA`) / `Rivelata` (`RIVELA`) /
 `Scaduta` (`TIMER_SCADUTO`) → (`PROSSIMA_DOMANDA`) `AttesaFrase` … → `Finita`.
+La definizione della frase (facoltativa, 30/12) va al pubblico già in `AttesaFrase` (dalla `prossima_frase()`) e resta
+nella vista anche dopo: il frontend la mostra nel riquadro della soluzione finché non arriva la frase.
 `MOSTRA_DOMANDA` avvia il timer: prima 3 indizi da `lettura_indizio_ms` (config `esa.letturaIndizioMs`, 1500 dal
 29/12), poi il conto alla rovescia di `timer_risposta_ms`; la vista pubblico porta `risposta_ms` per disegnare la
 barra piena e ferma prima della frase. Indizi e conto alla rovescia usano lo stesso timer, così la pausa generale ferma entrambi.

@@ -94,7 +94,7 @@ TimerVista timer_vista(const TimerGioco& t) {
 }
 
 FrasePlancia frase_plancia(const FraseEsa& f) {
-    return {std::vector<std::string>(f.indizi.begin(), f.indizi.end()), f.soluzione};
+    return {std::vector<std::string>(f.indizi.begin(), f.indizi.end()), f.soluzione, f.definizione};
 }
 
 // ------------------------------------------------------------ ESA
@@ -104,7 +104,10 @@ EsaPubblico esa_pubblico(const Esa& m) {
     v.stato = std::string(m.nome_stato());
     if (const FraseEsa* f = m.frase_corrente()) {
         v.indizi.assign(f->indizi.begin(), f->indizi.end());
+        v.definizione = f->definizione;
         if (m.frase_rivelata()) v.frase = f->soluzione;
+    } else if (const FraseEsa* p = m.prossima_frase()) {
+        v.definizione = p->definizione;  // in AttesaFrase la definizione c'è già, gli indizi no (30/12)
     }
     v.timer = timer_vista(m.timer());
     v.lettura_indizio_ms = m.lettura_indizio_ms();

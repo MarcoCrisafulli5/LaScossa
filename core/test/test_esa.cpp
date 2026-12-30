@@ -14,8 +14,8 @@ constexpr std::int64_t kTotale = 3 * kLettura + kRisposta;  // indizi + conto al
 
 std::vector<FraseEsa> frasi() {
     return {
-        {{"Roma", "Cesare", "Rubicone"}, "Il dado è tratto"},
-        {{"Galileo", "Pisa", "Terra"}, "Eppur si muove"},
+        {{"Roma", "Cesare", "Rubicone"}, "Il dado è tratto", "Frase di Giulio Cesare"},
+        {{"Galileo", "Pisa", "Terra"}, "Eppur si muove", ""},
     };
 }
 Evento ev(TipoEvento t, std::int64_t ora = 0, int arg = -1) { return {t, arg, ora}; }
@@ -207,13 +207,16 @@ TEST_CASE("vista pubblico ESA: niente frase prima della rivelazione") {
     VistaPubblico v = vista_pubblico(p);
     REQUIRE(v.esa.has_value());
     CHECK(v.esa->stato == "AttesaFrase");
-    CHECK(v.esa->indizi.empty());  // in attesa il pubblico non ha nulla della frase
+    CHECK(v.esa->indizi.empty());  // in attesa il pubblico non ha né indizi né frase
+    CHECK(v.esa->frase.empty());
+    CHECK(v.esa->definizione == "Frase di Giulio Cesare");  // ma la definizione sì, prima degli indizi (30/12)
     CHECK(v.esa->risposta_ms == kRisposta);  // ma la durata, per la barra piena e ferma (29/12)
 
     REQUIRE(p.applica(ev(TipoEvento::MostraDomanda, 0)));
     v = vista_pubblico(p);
     CHECK(v.esa->indizi.size() == 3);
     CHECK(v.esa->frase.empty());
+    CHECK(v.esa->definizione == "Frase di Giulio Cesare");  // resta finché la frase non la sostituisce
     CHECK(v.esa->timer.stato == "corre");
     CHECK(v.esa->timer.scadenza_ms == kTotale);
     CHECK(v.esa->timer.durata_ms == kRisposta);
@@ -223,12 +226,19 @@ TEST_CASE("vista pubblico ESA: niente frase prima della rivelazione") {
     REQUIRE(vp.esa.has_value());
     REQUIRE(vp.esa->frase.has_value());
     CHECK(vp.esa->frase->soluzione == "Il dado è tratto");  // la plancia la vede subito
+    CHECK(vp.esa->frase->definizione == "Frase di Giulio Cesare");
     CHECK(vp.contenuti.esa_frasi == 2);
 
     REQUIRE(p.applica(ev(TipoEvento::Rivela, 5000)));
     v = vista_pubblico(p);
     CHECK(v.esa->frase == "Il dado è tratto");
     CHECK(v.esa->timer.stato == "fermo");
+
+    REQUIRE(p.applica(ev(TipoEvento::ProssimaDomanda, 6000)));
+    v = vista_pubblico(p);
+    CHECK(v.esa->stato == "AttesaFrase");
+    CHECK(v.esa->frase.empty());
+    CHECK(v.esa->definizione.empty());  // la seconda frase non ha definizione: riquadro vuoto come prima
 }
 
 TEST_CASE("TIMER_SCADUTO non è mai tra gli eventi ammessi della plancia") {

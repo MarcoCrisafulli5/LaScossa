@@ -112,7 +112,9 @@ const INDIZI_ESA = 3; // sempre tre indizi: i riquadri restano al loro posto anc
 
 function Esa({ e }: { e: EsaPubblico }) {
   const ora = useOraServer(e.timer.stato === "corre");
-  const soluzione = useAdattaTesto<HTMLDivElement>(e.frase, 5.2, 2.4);
+  // Nel riquadro della soluzione la definizione, già prima degli indizi; la frase la sostituisce (30/12).
+  const testoSoluzione = e.frase || e.definizione;
+  const soluzione = useAdattaTesto<HTMLDivElement>(testoSoluzione, e.frase ? 5.2 : 4.2, 2.4);
   if (e.stato === "Finita") return <div className="categoria-sola">ESA</div>;
   // Gli indizi compaiono uno ogni letturaIndizioMs seguendo il timer (si fermano con la pausa); a frase
   // conclusa si vedono tutti. Prima di ogni frase (29/12) la stessa schermata con i riquadri vuoti e la barra
@@ -138,8 +140,11 @@ function Esa({ e }: { e: EsaPubblico }) {
           </div>
         ))}
       </div>
-      <div ref={soluzione} className={`soluzione-esa${e.frase ? " piena" : ""}${esitoFrase}`}>
-        <span className="testo-adattato">{e.frase}</span>
+      <div
+        ref={soluzione}
+        className={`soluzione-esa${e.frase ? " piena" : e.definizione ? " definizione" : ""}${esitoFrase}`}
+      >
+        <span className="testo-adattato">{testoSoluzione}</span>
       </div>
       <BarraTimer t={timer} ora={ora} classe="barra-pubblico" />
     </div>

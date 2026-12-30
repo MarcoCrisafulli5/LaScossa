@@ -76,6 +76,7 @@ export interface EsaPubblico {
   stato: StatoEsa;
   indizi: string[]; // tutti e tre: li svela il browser, uno ogni letturaIndizioMs
   frase: string; // vuota finché la frase non è indovinata o rivelata
+  definizione: string; // della frase in arrivo o in gioco (30/12): nel riquadro della soluzione finché non arriva la frase
   timer: TimerVista;
   letturaIndizioMs: number;
   rispostaMs: number; // durata del timer di risposta: prima della frase la barra è piena e ferma (29/12)
@@ -210,6 +211,7 @@ export interface EstasPlancia {
 export interface FrasePlancia {
   indizi: string[];
   soluzione: string;
+  definizione: string; // facoltativa, vuota se manca (30/12)
 }
 
 export interface EsaPlancia {

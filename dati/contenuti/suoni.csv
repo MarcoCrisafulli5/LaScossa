@@ -1,9 +1,11 @@
 nome;file;tipo;gruppo;volume;tasto
-Giusto;giusto.wav;effetto;Esiti;;g
-Sbagliato;sbagliato.wav;effetto;Esiti;;s
-Scossa;scossa.wav;effetto;Esiti;;x
-Tempo scaduto;tempo.wav;effetto;Esiti;;t
-Sigla;sigla.wav;effetto;Sala;;1
-Applauso;applauso.wav;effetto;Sala;;a
-Suspense;suspense.wav;sottofondo;Sottofondi;70;q
-Riflessione;riflessione.wav;sottofondo;Sottofondi;60;w
+Invece vero;Invece_vero_std.m4a;effetto;Invece vero;;1
+Invece vero falso;Invece_verofalso.m4a;effetto;Invece vero;;2
+Invece vero HOHOHO;Invece_vero_falso_HOHOHO.m4a;effetto;Invece vero;;3
+Invece vero Speedy Gonzales;Invece_vero_speedygonzales.m4a;effetto;Invece vero;;4
+Vaa invece vero;Vaa_invece_vero.m4a;effetto;Invece vero;;5
+Scossa va bene;Scossa_vabene.m4a;effetto;Scossa;;s
+Scossa va bene veloce;Scossa_vabene_fast.m4a;effetto;Scossa;;f
+Risposta sbagliata;Risposta_sbagliata.m4a;effetto;Altri;;r
+Laura;Laura.m4a;effetto;Altri;;l
+Muschio;Muschio.m4a;effetto;Altri;;m

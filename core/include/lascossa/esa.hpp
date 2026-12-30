@@ -5,6 +5,9 @@
 // Niente turni: se il tempo scade si passa alla frase successiva e a un altro concorrente,
 // scelto dai conduttori.
 //
+// La definizione della frase (facoltativa) è nel riquadro della soluzione già in AttesaFrase, prima
+// degli indizi; la frase la sostituisce quando è indovinata o rivelata (30/12).
+//
 // AttesaFrase -> (MOSTRA_DOMANDA) InGioco -> Indovinata | Rivelata | Scaduta
 // Scaduta -> (CONFERMA_GIUSTA) Indovinata | (RIVELA) Rivelata
 //             -> (PROSSIMA_DOMANDA) AttesaFrase ... -> Finita
@@ -28,6 +31,7 @@ inline constexpr std::size_t kIndiziEsa = 3;
 struct FraseEsa {
     std::array<std::string, kIndiziEsa> indizi;
     std::string soluzione;
+    std::string definizione;  // facoltativa: sul pubblico nel riquadro della soluzione finché la frase non arriva (30/12)
 };
 
 class Esa final : public Modalita {

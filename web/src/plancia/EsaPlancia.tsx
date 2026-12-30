@@ -29,7 +29,12 @@ export function EsaPlancia({ v, e, invia }: { v: VistaPlancia; e: Esa; invia: In
         {e.stato === "AttesaFrase" && (
           <>
             {" "}
-            · <b>il pubblico vede solo il titolo</b>
+            ·{" "}
+            <b>
+              {e.anteprima?.definizione
+                ? "il pubblico vede la definizione, senza indizi"
+                : "il pubblico vede i riquadri vuoti"}
+            </b>
           </>
         )}
       </p>
@@ -70,7 +75,7 @@ export function EsaPlancia({ v, e, invia }: { v: VistaPlancia; e: Esa; invia: In
                   Rivela frase
                 </button>
                 <button disabled={!ammesso(v, "PROSSIMA_DOMANDA")} onClick={() => invia("PROSSIMA_DOMANDA")}>
-                  Prossima frase (prima il titolo)
+                  Prossima frase (prima la definizione)
                 </button>
               </div>
             </div>
@@ -81,7 +86,7 @@ export function EsaPlancia({ v, e, invia }: { v: VistaPlancia; e: Esa; invia: In
   );
 }
 
-// Indizi e soluzione: la plancia li vede sempre; `visibili` indica quanti indizi ha già il pubblico.
+// Indizi, definizione e soluzione: la plancia li vede sempre; `visibili` indica quanti indizi ha già il pubblico.
 function Frase({ f, visibili }: { f: FrasePlancia; visibili: number }) {
   return (
     <>
@@ -93,6 +98,11 @@ function Frase({ f, visibili }: { f: FrasePlancia; visibili: number }) {
           </li>
         ))}
       </ol>
+      {f.definizione && (
+        <p className="definizione-plancia">
+          Definizione: <b>{f.definizione}</b> <span className="tenue">· sul pubblico finché non arriva la frase</span>
+        </p>
+      )}
       <span className="soluzione-plancia">Soluzione: {f.soluzione}</span>
     </>
   );

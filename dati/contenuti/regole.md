@@ -13,6 +13,7 @@ BOZZA del 20/12 scritta dalle regole dell'app: da rivedere con le parole dei con
 
 ## esa
 
+- Prima degli indizi compare la definizione della frase, nel riquadro dove poi andrà la frase.
 - Compaiono tre indizi, uno alla volta; dopo il terzo parte il tempo per rispondere.
 - Il concorrente deve dire la frase esatta: giudicano i conduttori.
 - Se sbaglia può riprovare finché c'è tempo. Allo scadere la frase non compare da sola: la mostra il conduttore con "Rivela".

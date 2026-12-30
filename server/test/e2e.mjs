@@ -118,6 +118,8 @@ r = await invia(plancia, "SCEGLI_MODALITA", 1);
 verifica(r.tipo === "ack" && pubblico.vista.esa?.stato === "AttesaFrase", "ESA: in attesa il pubblico vede solo il titolo");
 const soluzioneEsa = plancia.vista.esa.anteprima.soluzione;
 verifica(pubblico.vista.esa.indizi.length === 0, "ESA: in attesa nessun indizio al pubblico");
+verifica(pubblico.vista.esa.definizione === plancia.vista.esa.anteprima.definizione && pubblico.vista.esa.frase === "",
+  `ESA: in attesa la definizione è già sul pubblico, la frase no ("${pubblico.vista.esa.definizione}")`);
 r = await invia(plancia, "MOSTRA_DOMANDA");
 const t = pubblico.vista.esa.timer;
 const oraMostra = pubblico.ricevuti.at(-1).oraServer;

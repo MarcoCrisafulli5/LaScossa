@@ -216,6 +216,10 @@ std::vector<FraseEsa> leggi_esa(const TabellaCsv& t, std::string_view nome_file,
     const std::array<std::size_t, kIndiziEsa> c_ind = {
         t.colonna("indizio1", nome_file), t.colonna("indizio2", nome_file), t.colonna("indizio3", nome_file)};
     const std::size_t c_sol = t.colonna("soluzione", nome_file);
+    // La definizione è facoltativa, anche come colonna (30/12): senza, il riquadro resta vuoto fino alla frase.
+    const auto it = std::find(t.intestazione.begin(), t.intestazione.end(), "definizione");
+    const std::size_t c_def = it != t.intestazione.end() ? static_cast<std::size_t>(it - t.intestazione.begin())
+                                                         : std::numeric_limits<std::size_t>::max();
 
     std::vector<FraseEsa> frasi;
     for (const RigaCsv& r : t.righe) {
@@ -229,6 +233,7 @@ std::vector<FraseEsa> leggi_esa(const TabellaCsv& t, std::string_view nome_file,
         }
         f.soluzione = campo(c_sol);
         if (f.soluzione.empty()) throw ErroreDati(posizione(nome_file, r.numero) + "soluzione vuota");
+        f.definizione = campo(c_def);
         if (std::any_of(frasi.begin(), frasi.end(), [&](const FraseEsa& x) { return x.soluzione == f.soluzione; })) {
             avvisi.push_back(posizione(nome_file, r.numero) + "frase \"" + f.soluzione + "\" ripetuta");
         }

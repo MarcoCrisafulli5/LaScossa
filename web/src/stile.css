@@ -201,6 +201,7 @@ input, textarea {
 .oggetto { font-size: 2.6em; font-weight: 800; margin: 0.2em 0; }
 .anteprima-oggetto { font-size: 2.2em; font-weight: 800; margin: 0.2em 0; color: var(--testo-tenue); }
 .anteprima-oggetto .tenue { font-size: 0.5em; font-weight: 600; }
+.definizione-plancia { margin: 0 0 0.5rem; }
 .soluzione-plancia { display: inline-block; padding: 0.3em 0.8em; border-radius: 999px; font-weight: 700; background: var(--superficie-2); border: 2px solid var(--giusta); }
 .opzioni-plancia { display: grid; grid-template-columns: 1fr 1fr; gap: 0.8rem; margin: 1rem 0; }
 .opzioni-plancia button { font-size: 1.5em; padding: 1em; position: relative; }
@@ -649,6 +650,8 @@ input, textarea {
 }
 .soluzione-esa.piena.indovinata { background: var(--metallo-giusta); box-shadow: var(--risposta-ombra), 0 0 3cqw var(--rivela-luce); }
 .soluzione-esa.piena.rivelata { background: var(--metallo-sbagliata); }
+/* La definizione (30/12): nel riquadro ancora scuro, bianca e in corsivo, più piccola della frase che la sostituirà. */
+.soluzione-esa.definizione { color: #fff; font-style: italic; font-weight: 700; text-shadow: var(--testo-palco-ombra); }
 @keyframes soluzione-entra {
   from { opacity: 0; transform: scale(0.94); }
   to { opacity: 1; transform: none; }

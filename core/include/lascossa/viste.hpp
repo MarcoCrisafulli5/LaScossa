@@ -67,6 +67,7 @@ struct EsaPubblico {
     std::string stato;  // stato della macchina ESA
     std::vector<std::string> indizi;  // vuoto in AttesaFrase e Finita
     std::string frase;                // vuota finché la soluzione non può essere mostrata
+    std::string definizione;  // della frase in arrivo o in gioco (30/12): non è la soluzione, la sostituisce la frase
     TimerVista timer;
     std::int64_t lettura_indizio_ms = 0;
     std::int64_t risposta_ms = 0;  // durata del timer di risposta: prima della frase la barra è piena e ferma (29/12)
@@ -213,6 +214,7 @@ struct EstasPlancia {
 struct FrasePlancia {
     std::vector<std::string> indizi;
     std::string soluzione;
+    std::string definizione;  // facoltativa (30/12)
 };
 
 struct EsaPlancia {

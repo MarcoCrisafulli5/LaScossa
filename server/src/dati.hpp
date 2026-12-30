@@ -1,7 +1,8 @@
 // Caricamento e validazione dei dati della serata dalla cartella dati/:
 //   config.json               parametri di gioco
 //   contenuti/mod1_estas.csv  categoria;oggetto;appartiene
-//   contenuti/mod2_esa.csv    indizio1;indizio2;indizio3;soluzione (facoltativo: senza, ESA non ha frasi)
+//   contenuti/mod2_esa.csv    indizio1;indizio2;indizio3;soluzione;definizione (facoltativo: senza, ESA non ha
+//                             frasi; anche la colonna definizione è facoltativa)
 //   contenuti/mod3_date.csv   anno1;anno2;anno3;anno4;domanda;anno_corretto (facoltativo)
 //   contenuti/mod4_lascossa.csv  domanda;alt1;…;alt9;sbagliata (facoltativo)
 //   contenuti/mod5_triello.csv   materia;domanda;a;b;c;d;corretta;valore (facoltativo)
@@ -71,7 +72,8 @@ void leggi_config(std::string_view testo, Configurazione& cfg, Impostazioni& imp
 std::vector<CategoriaEstas> leggi_estas(const TabellaCsv& t, std::string_view nome_file,
                                         std::vector<std::string>& avvisi);
 
-// Colonne: indizio1;indizio2;indizio3;soluzione, tutte obbligatorie. Le frasi seguono l'ordine del file.
+// Colonne: indizio1;indizio2;indizio3;soluzione, obbligatorie; definizione, facoltativa (anche come colonna, 30/12).
+// Le frasi seguono l'ordine del file.
 std::vector<FraseEsa> leggi_esa(const TabellaCsv& t, std::string_view nome_file, std::vector<std::string>& avvisi);
 
 // Colonne: anno1;anno2;anno3;anno4;domanda;anno_corretto. Le righe con gli stessi 4 anni, nello

@@ -86,8 +86,19 @@ TEST_CASE("esa: frasi valide, avvisi ed errori con file e riga") {
     REQUIRE(frasi.size() == 2);
     CHECK(frasi[0].indizi[2] == "Rubicone");  // ordine delle colonne libero
     CHECK(frasi[0].soluzione == "Il dado è tratto");
+    CHECK(frasi[0].definizione.empty());  // senza la colonna definizione (facoltativa, 30/12)
     REQUIRE(avvisi.size() == 1);
     CHECK(avvisi[0].find("ripetuta") != std::string::npos);
+
+    const auto con_definizione = leggi_esa(leggi_csv("definizione;indizio1;indizio2;indizio3;soluzione\n"
+                                                     "Frase di Cesare;Roma;Cesare;Rubicone;Il dado è tratto\n"
+                                                     ";Galileo;Pisa;Terra;Eppur si muove\n",
+                                                     "e.csv"),
+                                           "e.csv", avvisi);
+    REQUIRE(con_definizione.size() == 2);
+    CHECK(con_definizione[0].definizione == "Frase di Cesare");
+    CHECK(con_definizione[0].soluzione == "Il dado è tratto");
+    CHECK(con_definizione[1].definizione.empty());  // anche il singolo valore può mancare
 
     CHECK_THROWS_WITH_AS(
         leggi_esa(leggi_csv("indizio1;indizio2;indizio3;soluzione\nRoma;;Rubicone;X\n", "e.csv"), "e.csv", avvisi),
