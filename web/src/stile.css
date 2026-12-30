@@ -721,8 +721,7 @@ input, textarea {
 button.rivela-finale { font-size: 1.25em; padding: 0.9em 1.6em; background: var(--rivela); border-color: var(--rivela); color: #fff; }
 
 /* Pubblico: a sinistra il titolo e, sotto, la coppia (una parola sotto l'altra) con il montepremi in basso, oppure
-   il timer o la parola finale; a destra la colonna delle parole, larga quasi metà palco, che parte da 27cqh (sotto
-   il riquadro punteggio). Il titolo sta sempre in alto. Le posizioni della coppia e del montepremi sono fisse (30/12),
+   il timer o la parola finale; a destra la colonna delle parole, larga quasi metà palco, ancorata in alto. Il titolo sta sempre in alto. Le posizioni della coppia e del montepremi sono fisse (30/12),
    e le parole sono grandi quanto il montepremi (--scena-*): la caduta della parola scelta (--caduta) è la distanza tra
    il suo fondo e il bordo alto del montepremi. */
 .ghigliottina-pubblico {
@@ -742,10 +741,11 @@ button.rivela-finale { font-size: 1.25em; padding: 0.9em 1.6em; background: var(
 .ghigliottina-pubblico > .categoria-pubblico { grid-column: 1; grid-row: 1; align-self: end; justify-self: center; }
 .ghigliottina-centro { grid-column: 1; grid-row: 1 / -1; display: grid; place-items: center; padding: var(--fascia-titolo) 3cqw 6cqh; }
 /* Con il montepremi in basso, titolo, timer e parola finale salgono sopra di lui. */
-.con-montepremi .ghigliottina-centro { padding-bottom: 30cqh; }
+.con-montepremi .ghigliottina-centro { padding-bottom: 26cqh; }
 
 /* Le parole lunghe rimpiccioliscono (--lettere = numero di lettere, dal componente) invece di spezzarsi. */
-.colonna-parole { grid-column: 2; grid-row: 1 / -1; display: grid; grid-auto-rows: 1fr; gap: 1.6cqh; margin: 27cqh 0 4cqh; }
+/* Dal 30/12 ancorata in alto (prima partiva da 27cqh, sotto il riquadro punteggio), con le caselle della stessa misura. */
+.colonna-parole { grid-column: 2; grid-row: 1 / -1; align-self: start; height: 69cqh; display: grid; grid-auto-rows: 1fr; gap: 1.6cqh; margin-top: 2cqw; }
 .casella-parola {
   display: grid;
   place-items: center;
@@ -792,8 +792,8 @@ button.rivela-finale { font-size: 1.25em; padding: 0.9em 1.6em; background: var(
   border-radius: 3cqw;
   border-width: 0.5cqw;
 }
-.ghigliottina-coppia .posto-0 { top: 27cqh; --caduta: 35cqh; }  /* fondo a 40cqh, montepremi a 75cqh */
-.ghigliottina-coppia .posto-1 { top: 46cqh; --caduta: 16cqh; }  /* fondo a 59cqh */
+.ghigliottina-coppia .posto-0 { top: 27cqh; --caduta: 39cqh; }  /* fondo a 40cqh, montepremi a 79cqh */
+.ghigliottina-coppia .posto-1 { top: 46cqh; --caduta: 20cqh; }  /* fondo a 59cqh */
 .ghigliottina-coppia .opzione.nascosto { visibility: hidden; }
 .ghigliottina-coppia .opzione.entra { animation: parola-arriva 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 .ghigliottina-coppia .opzione.giusta { box-shadow: 0 0 3cqw var(--rivela-luce); }
@@ -838,13 +838,17 @@ button.rivela-finale { font-size: 1.25em; padding: 0.9em 1.6em; background: var(
 .montepremi {
   position: absolute;
   left: var(--scena-sinistra);
-  top: 75cqh;
+  top: 79cqh;
   width: var(--scena-larghezza);
   height: var(--scena-altezza);
   z-index: 1;
   border-radius: 3cqw;
   animation: montepremi-entra 0.6s ease-out;
+  transition: left 0.9s ease-in-out, top 0.9s ease-in-out, width 0.9s ease-in-out;
 }
+/* Finite le coppie (30/12) scivola sotto la colonna delle parole, larga quanto lei: la colonna va da 62cqw al
+   margine destro (3cqw) e finisce a 2cqw + 69cqh. */
+.montepremi.sotto-colonna { left: 62cqw; width: 35cqw; top: calc(2cqw + 69cqh + 3cqh); }
 /* Il corpo fa taglio e urto: se li facesse il contenitore, a fine taglio ripartirebbe l'entrata. */
 .montepremi-corpo {
   position: absolute;

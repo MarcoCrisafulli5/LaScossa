@@ -28,7 +28,9 @@ Ogni modifica aggiunge una riga in **Non rilasciato**. Al rilascio quella sezion
   facoltativa: senza, il riquadro resta vuoto come prima.
 - **Ghigliottinas, montepremi e coppie animate**: in plancia si scrive il montepremi (campo "Montepremi" sotto i
   round), che compare in basso a sinistra in un riquadro oro e arancio, grande quanto le parole. Il titolo
-  "Ghigliottinas" sta sempre in alto, nello stesso punto, anche prima della prima coppia. Le due parole della coppia entrano da
+  "Ghigliottinas" sta sempre in alto, nello stesso punto, anche prima della prima coppia. La colonna delle parole a
+  destra parte dall'alto del palco, non più da sotto il riquadro punteggio. Finite le coppie il montepremi scivola
+  sotto la colonna delle parole e ci resta durante il timer e la parola finale; al round dopo torna a sinistra. Le due parole della coppia entrano da
   sinistra una sotto l'altra, la seconda poco dopo la prima (`ghigliottina.comparsaParolaMs`, 800). Alla conferma la
   parola non scelta esce a sinistra; dopo la suspense la scelta cade sul montepremi: se è giusta diventa verde, ci
   rimbalza sopra ed esce a sinistra; se è sbagliata diventa rossa, taglia il montepremi a metà e precipita in basso.

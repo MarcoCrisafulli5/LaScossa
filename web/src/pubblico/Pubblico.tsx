@@ -381,6 +381,8 @@ function ModalitaGhigliottina({ g }: { g: GhigliottinaPubblico }) {
   const timer = g.timer.stato === "spento" ? timerPieno(g.timerMs) : g.timer;
   const conclusa = g.statoCoppia !== "" && g.statoCoppia !== "Mostrata" && g.statoCoppia !== "Selezionata";
   const visibili = inComparsa ? 1 : 2;
+  // Finite le coppie il montepremi scivola sotto la colonna delle parole (30/12): a sinistra resta il timer.
+  const montepremiADestra = g.stato !== "AttesaRound" && g.stato !== "CoppiaInGioco";
 
   // Classe di ogni parola della coppia; null = non più a schermo (coppia conclusa, animazione finita).
   const classeParola = (stato: StatoOpzione, i: number): string | null => {
@@ -416,7 +418,7 @@ function ModalitaGhigliottina({ g }: { g: GhigliottinaPubblico }) {
   }
 
   return (
-    <div className={`ghigliottina-pubblico${g.montepremi !== null ? " con-montepremi" : ""}`}>
+    <div className={`ghigliottina-pubblico${g.montepremi !== null && !montepremiADestra ? " con-montepremi" : ""}`}>
       {titolo}
       {centro && <div className="ghigliottina-centro">{centro}</div>}
       {g.stato === "CoppiaInGioco" && (
@@ -433,7 +435,7 @@ function ModalitaGhigliottina({ g }: { g: GhigliottinaPubblico }) {
           })}
         </div>
       )}
-      {g.montepremi !== null && <Montepremi g={g} anim={anim} />}
+      {g.montepremi !== null && <Montepremi g={g} anim={anim} aDestra={montepremiADestra} />}
       <div className="colonna-parole">
         {Array.from({ length: g.numeroCoppie }, (_, i) => {
           const p = parole[i];
@@ -450,7 +452,7 @@ function ModalitaGhigliottina({ g }: { g: GhigliottinaPubblico }) {
 
 // Montepremi della Ghigliottina (30/12), solo grafica: in basso a sinistra, sotto le parole. La parola sbagliata lo
 // taglia in due e lo dimezza; la giusta ci rimbalza sopra. È fatto di due metà sovrapposte, che il taglio separa.
-function Montepremi({ g, anim }: { g: GhigliottinaPubblico; anim: AnimazioneCoppia | null }) {
+function Montepremi({ g, anim, aDestra }: { g: GhigliottinaPubblico; anim: AnimazioneCoppia | null; aDestra: boolean }) {
   const conferma = anim?.tipo === "conferma" && anim.passo >= 2 ? anim : null;
   const tagliato = conferma !== null && !conferma.giusta;
   // Fino al taglio resta il valore di prima della coppia in onda; poi la metà.
@@ -464,7 +466,7 @@ function Montepremi({ g, anim }: { g: GhigliottinaPubblico; anim: AnimazioneCopp
     </>
   );
   return (
-    <div className="montepremi">
+    <div className={`montepremi${aDestra ? " sotto-colonna" : ""}`}>
       <div className={`montepremi-corpo${tagliato ? " tagliato" : ""}${conferma?.giusta ? " urtato" : ""}`}>
         <div className="montepremi-meta sinistra">{contenuto}</div>
         <div className="montepremi-meta destra">{contenuto}</div>
