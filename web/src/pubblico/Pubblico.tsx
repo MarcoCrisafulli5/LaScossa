@@ -372,7 +372,9 @@ function ModalitaGhigliottina({ g }: { g: GhigliottinaPubblico }) {
     g.stato === "CoppiaInGioco" && g.comparsaParolaMs > 0 && oraServer() < g.aperturaCoppiaMs + g.comparsaParolaMs;
   const ora = useOraServer(g.timer.stato === "corre" || inComparsa);
 
-  if (g.numeroCoppie === 0) return <div className="categoria-sola">Ghigliottinas</div>;
+  // Il titolo sta sempre in alto, nello stesso punto (30/12): anche nella scelta del round e a modalità finita.
+  const titolo = <div className="categoria-pubblico">Ghigliottinas</div>;
+  if (g.numeroCoppie === 0) return <div className="ghigliottina-pubblico">{titolo}</div>;
 
   // Finché dura l'animazione la colonna non riceve la parola nuova: ci entra quando la parola è uscita di scena.
   const parole = anim !== null ? g.parole.slice(0, -1) : g.parole;
@@ -392,7 +394,7 @@ function ModalitaGhigliottina({ g }: { g: GhigliottinaPubblico }) {
 
   let centro = null;
   if (g.stato === "AttesaRound") {
-    centro = <div className="ghigliottina-titolo">Ghigliottinas</div>;
+    centro = null; // solo il titolo in alto, le caselle vuote e il montepremi
   } else if (g.stato === "TempoScaduto") {
     centro = <div className="ghigliottina-tempo">Tempo!</div>;
   } else if (g.stato === "Rivelata" && g.parolaFinale !== null) {
@@ -415,7 +417,7 @@ function ModalitaGhigliottina({ g }: { g: GhigliottinaPubblico }) {
 
   return (
     <div className={`ghigliottina-pubblico${g.montepremi !== null ? " con-montepremi" : ""}`}>
-      {g.stato !== "AttesaRound" && <div className="categoria-pubblico">Ghigliottinas</div>}
+      {titolo}
       {centro && <div className="ghigliottina-centro">{centro}</div>}
       {g.stato === "CoppiaInGioco" && (
         <div className="ghigliottina-coppia">

@@ -261,7 +261,6 @@ input, textarea {
 /* Titoli del pubblico (29/12): grandi, in rilievo, con il font dei titoli. */
 .categoria-pubblico,
 .categoria-sola,
-.ghigliottina-titolo,
 .duello-titolo,
 .titolo-esagono {
   font-family: var(--font-titolo);
@@ -723,8 +722,9 @@ button.rivela-finale { font-size: 1.25em; padding: 0.9em 1.6em; background: var(
 
 /* Pubblico: a sinistra il titolo e, sotto, la coppia (una parola sotto l'altra) con il montepremi in basso, oppure
    il timer o la parola finale; a destra la colonna delle parole, larga quasi metà palco, che parte da 27cqh (sotto
-   il riquadro punteggio). Le posizioni della coppia e del montepremi sono fisse (30/12): la caduta della parola
-   scelta (--caduta) è la distanza tra il suo fondo e il bordo alto del montepremi. */
+   il riquadro punteggio). Il titolo sta sempre in alto. Le posizioni della coppia e del montepremi sono fisse (30/12),
+   e le parole sono grandi quanto il montepremi (--scena-*): la caduta della parola scelta (--caduta) è la distanza tra
+   il suo fondo e il bordo alto del montepremi. */
 .ghigliottina-pubblico {
   grid-row: 1 / -1;
   align-self: stretch;
@@ -735,12 +735,14 @@ button.rivela-finale { font-size: 1.25em; padding: 0.9em 1.6em; background: var(
   grid-template-columns: 62cqw 1fr;
   grid-template-rows: var(--fascia-titolo) 1fr;
   padding-right: 3cqw;
+  --scena-sinistra: 10cqw;
+  --scena-larghezza: 42cqw;
+  --scena-altezza: 13cqh;
 }
 .ghigliottina-pubblico > .categoria-pubblico { grid-column: 1; grid-row: 1; align-self: end; justify-self: center; }
 .ghigliottina-centro { grid-column: 1; grid-row: 1 / -1; display: grid; place-items: center; padding: var(--fascia-titolo) 3cqw 6cqh; }
 /* Con il montepremi in basso, titolo, timer e parola finale salgono sopra di lui. */
 .con-montepremi .ghigliottina-centro { padding-bottom: 30cqh; }
-.ghigliottina-titolo { font-size: 8.5cqw; line-height: 1.05; }
 
 /* Le parole lunghe rimpiccioliscono (--lettere = numero di lettere, dal componente) invece di spezzarsi. */
 .colonna-parole { grid-column: 2; grid-row: 1 / -1; display: grid; grid-auto-rows: 1fr; gap: 1.6cqh; margin: 27cqh 0 4cqh; }
@@ -776,22 +778,22 @@ button.rivela-finale { font-size: 1.25em; padding: 0.9em 1.6em; background: var(
 /* Colori dalla regola comune dei riquadri delle risposte. */
 .ghigliottina-coppia :where(.opzione) {
   position: absolute;
-  left: 8cqw;
-  width: 46cqw;
-  height: 16cqh;
+  left: var(--scena-sinistra);
+  width: var(--scena-larghezza);
+  height: var(--scena-altezza);
   box-sizing: border-box;
   display: grid;
   place-items: center;
-  font-size: clamp(2.2cqw, calc(44cqw / var(--lettere, 1)), 4.6cqw);
+  font-size: clamp(2cqw, calc(40cqw / var(--lettere, 1)), 4cqw);
   font-weight: 900;
   line-height: 1.1;
   overflow-wrap: anywhere;
   padding: 0 2cqw;
-  border-radius: 3.5cqw;
+  border-radius: 3cqw;
   border-width: 0.5cqw;
 }
-.ghigliottina-coppia .posto-0 { top: 25cqh; --caduta: 31cqh; }  /* fondo a 41cqh, montepremi a 72cqh */
-.ghigliottina-coppia .posto-1 { top: 46cqh; --caduta: 10cqh; }  /* fondo a 62cqh */
+.ghigliottina-coppia .posto-0 { top: 27cqh; --caduta: 35cqh; }  /* fondo a 40cqh, montepremi a 75cqh */
+.ghigliottina-coppia .posto-1 { top: 46cqh; --caduta: 16cqh; }  /* fondo a 59cqh */
 .ghigliottina-coppia .opzione.nascosto { visibility: hidden; }
 .ghigliottina-coppia .opzione.entra { animation: parola-arriva 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 .ghigliottina-coppia .opzione.giusta { box-shadow: 0 0 3cqw var(--rivela-luce); }
@@ -822,10 +824,10 @@ button.rivela-finale { font-size: 1.25em; padding: 0.9em 1.6em; background: var(
   to { transform: translateY(var(--caduta)); }
 }
 @keyframes parola-rimbalza {
-  0% { transform: translateY(var(--caduta)) scale(1.04, 0.92); }
-  25% { transform: translateY(calc(var(--caduta) - 10cqh)); }
-  45% { opacity: 1; transform: translateY(calc(var(--caduta) - 6cqh)); }
-  100% { opacity: 0; transform: translate(-62cqw, calc(var(--caduta) - 14cqh)) rotate(-8deg); }
+  0% { transform: translateY(var(--caduta)) scale(1.03, 0.94); }
+  25% { transform: translateY(calc(var(--caduta) - 8cqh)); }
+  45% { opacity: 1; transform: translateY(calc(var(--caduta) - 5cqh)); }
+  100% { opacity: 0; transform: translate(-62cqw, calc(var(--caduta) - 11cqh)) rotate(-7deg); }
 }
 @keyframes parola-precipita {
   0% { transform: translateY(var(--caduta)); }
@@ -835,10 +837,10 @@ button.rivela-finale { font-size: 1.25em; padding: 0.9em 1.6em; background: var(
 /* --- il montepremi (30/12), solo grafica: oro e arancio, in basso a sinistra sotto la coppia --- */
 .montepremi {
   position: absolute;
-  left: 14cqw;
-  top: 72cqh;
-  width: 34cqw;
-  height: 19cqh;
+  left: var(--scena-sinistra);
+  top: 75cqh;
+  width: var(--scena-larghezza);
+  height: var(--scena-altezza);
   z-index: 1;
   border-radius: 3cqw;
   animation: montepremi-entra 0.6s ease-out;
@@ -857,7 +859,7 @@ button.rivela-finale { font-size: 1.25em; padding: 0.9em 1.6em; background: var(
   inset: 0;
   display: grid;
   place-content: center;
-  gap: 0.6cqh;
+  gap: 0.2cqh;
   color: #fff;
   text-shadow: var(--testo-palco-ombra);
   background: var(--montepremi-metallo);
@@ -868,8 +870,8 @@ button.rivela-finale { font-size: 1.25em; padding: 0.9em 1.6em; background: var(
 .montepremi-meta.destra { visibility: hidden; }
 .tagliato .montepremi-meta.sinistra { clip-path: inset(0 50% 0 0); }
 .tagliato .montepremi-meta.destra { visibility: visible; clip-path: inset(0 0 0 50%); }
-.montepremi-etichetta { font-family: var(--font-titolo); font-size: 1.9cqw; letter-spacing: 0.08em; text-transform: uppercase; line-height: 1; }
-.montepremi-valore { font-size: 5cqw; font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; animation: montepremi-valore 0.4s ease-out; }
+.montepremi-etichetta { font-family: var(--font-titolo); font-size: 1.4cqw; letter-spacing: 0.08em; text-transform: uppercase; line-height: 1; }
+.montepremi-valore { font-size: 4cqw; font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; animation: montepremi-valore 0.4s ease-out; }
 /* La sbagliata lo taglia: lampo della lama al centro, le due metà si aprono e si richiudono con la metà del valore. */
 .montepremi-corpo.tagliato { animation: montepremi-rosso 1.1s ease-out; }
 .montepremi-corpo.tagliato .sinistra { animation: meta-sinistra 1.1s ease-in-out; }
