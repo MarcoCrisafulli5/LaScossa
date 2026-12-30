@@ -23,14 +23,3 @@ export function BarraTimer({ t, ora, classe = "" }: { t: TimerVista; ora: number
     </div>
   );
 }
-
-// Centos: una tacca per ogni avvio possibile dei 5 s, piena quando è stato usato. Uguale su plancia e pubblico.
-export function Tacche({ avvii, massimo, classe = "" }: { avvii: number; massimo: number; classe?: string }) {
-  return (
-    <span className={`tacche ${classe}`}>
-      {Array.from({ length: massimo }, (_, i) => (
-        <span key={i} className={`tacca${i < avvii ? " usata" : ""}`} />
-      ))}
-    </span>
-  );
-}

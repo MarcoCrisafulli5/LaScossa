@@ -5,7 +5,7 @@ import { useEffect, type CSSProperties } from "react";
 import { useAttesaEsito } from "../attesaEsito";
 import { useAdattaTesto } from "../adattaTesto";
 import { suAudio, useAudioPubblico } from "../audio";
-import { BarraTimer, Tacche, timerPieno } from "../BarraTimer";
+import { BarraTimer, timerPieno } from "../BarraTimer";
 import { useConnessione } from "../connessione";
 import { mancaAlConto, oraServer, trascorso, useOraServer } from "../orologio";
 import {
@@ -349,7 +349,7 @@ function ModalitaCentos({ c }: { c: CentosPubblico }) {
       <div className="categoria-pubblico">Centos</div>
       <div className="riquadro-domanda domanda-pubblico">{c.domanda}</div>
       <div className={`tentativo-pubblico${scaduto ? " scaduto" : ""}`}>
-        <Tacche avvii={c.avvii} massimo={c.avviiPerDomanda} classe="tacche-pubblico" />
+        <span />
         <BarraTimer t={tentativo} ora={ora} classe="barra-tentativo barra-tentativo-pubblico" />
         <span className="tempo-tentativo">{scaduto ? "Tempo!" : ""}</span>
       </div>

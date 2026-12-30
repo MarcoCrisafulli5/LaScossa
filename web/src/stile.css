@@ -664,8 +664,6 @@ input, textarea {
 .centos button.grande { font-size: 1.15em; padding: 0.8em 1.3em; }
 .timer-centos { display: grid; grid-template-columns: 7.5rem 1fr; align-items: center; column-gap: 0.8rem; margin: 0.6rem 0; }
 .timer-centos .barra-timer { margin: 0.35rem 0; }
-.tentativo-plancia { display: flex; align-items: center; gap: 0.8rem; }
-.tentativo-plancia .barra-timer { flex: 1; }
 .domanda-centos { margin: 0.8rem 0; }
 .domanda-centos .testo { font-size: 1.7em; font-weight: 800; line-height: 1.2; margin-bottom: 0.4rem; }
 .anteprima-centos { margin-top: 1.2rem; padding: 0.6rem 0.9rem; border-radius: var(--raggio); background: var(--superficie-2); }
@@ -676,12 +674,10 @@ input, textarea {
 .barra-tentativo.finale .barra-timer-pieno { background: var(--timer-tentativo); }
 .barra-tentativo.pausa .barra-timer-pieno { background: var(--timer-pausa); }
 .barra-tentativo.fermo .barra-timer-pieno { opacity: 1; }  /* pieni in attesa dell'avvio: colore pieno */
-.tacche { display: inline-flex; gap: 0.4rem; }
-.tacca { width: 0.9rem; height: 0.9rem; border-radius: 50%; border: 2px solid var(--timer-tentativo); }
-.tacca.usata { background: var(--timer-tentativo); }
 
 /* Pubblico: titolo, domanda alta come nelle altre modalità (da 27cqh), sotto i 5 s del concorrente e in
-   fondo la barra della manche. Tacche e "Tempo!" hanno la stessa larghezza: la barra dei 5 s resta centrata. */
+   fondo la barra della manche. A sinistra una colonna vuota larga quanto "Tempo!": la barra dei 5 s resta centrata.
+   Niente pallini degli avvii (30/12), né qui né in plancia: quante volte sono partiti i 5 s lo dice il pulsante. */
 .centos-pubblico {
   grid-row: 1 / -1;
   align-self: stretch;
@@ -698,8 +694,6 @@ input, textarea {
 .barra-manche.barra-timer { height: 4cqw; }
 .barra-manche .barra-timer-secondi { font-size: 2.8cqw; line-height: 4cqw; }
 .tentativo-pubblico { display: grid; grid-template-columns: 14cqw 46cqw 14cqw; align-items: center; column-gap: 2cqw; }
-.tacche-pubblico { justify-self: end; gap: 1.2cqw; }
-.tacche-pubblico .tacca { width: 2.4cqw; height: 2.4cqw; border-width: 0.35cqw; }
 .barra-tentativo-pubblico.barra-timer { width: 46cqw; height: 6cqw; margin: 0; border-width: 0.4cqw; border-radius: 2cqw; }
 .barra-tentativo-pubblico .barra-timer-secondi { font-size: 4.4cqw; line-height: 6cqw; }
 .tempo-tentativo { justify-self: start; font-size: 3.6cqw; font-weight: 900; color: var(--timer-finale); text-transform: uppercase; }

@@ -3,7 +3,7 @@
 // domanda. La pausa generale resta nella barra in alto e blocca tutto. Nessun giudizio: chi risponde e se è
 // giusto lo dicono i conduttori.
 
-import { BarraTimer, Tacche, timerPieno } from "../BarraTimer";
+import { BarraTimer, timerPieno } from "../BarraTimer";
 import { useOraServer } from "../orologio";
 import { ammesso, type CentosPlancia as Centos, type DomandaCentosPlancia, type VistaPlancia } from "../protocollo";
 import type { Invia } from "./Plancia";
@@ -44,10 +44,7 @@ export function CentosPlancia({ v, c, invia }: { v: VistaPlancia; c: Centos; inv
           <span className="tenue">Manche</span>
           <BarraTimer t={c.timerManche} ora={ora} />
           <span className="tenue">Concorrente</span>
-          <div className="tentativo-plancia">
-            <Tacche avvii={c.avvii} massimo={c.avviiPerDomanda} />
-            <BarraTimer t={tentativo} ora={ora} classe="barra-tentativo" />
-          </div>
+          <BarraTimer t={tentativo} ora={ora} classe="barra-tentativo" />
         </div>
       )}
 

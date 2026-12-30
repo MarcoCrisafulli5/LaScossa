@@ -50,6 +50,8 @@ Ogni modifica aggiunge una riga in **Non rilasciato**. Al rilascio quella sezion
   materia, il pubblico vede una schermata con solo il nome della materia e il suo valore in euro (o la scossa), grandi al
   centro; con "Mostra domanda" arrivano la domanda e le alternative. Il valore si scrive in euro anche in plancia; le alternative arrivano
   una al secondo, la prima un secondo dopo la domanda.
+- **Centos**: niente più i due pallini accanto alla barra dei 5 secondi, né sul pubblico né in plancia. Quante volte
+  sono partiti i 5 secondi lo dice il pulsante ("Riavvia 5 s (2° concorrente)").
 
 ## [0.9.0] - 2026-12-20
 
