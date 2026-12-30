@@ -1,8 +1,9 @@
 // Macchina a stati della serata: livello più alto.
 // Lobby -> SceltaModalita -> InGioco(modalità) -> SceltaModalita -> ... -> Chiusa
-// Pausa generale, blackout e riquadro punteggio valgono in ogni stato tranne Chiusa.
+// Pausa generale, blackout, riquadro punteggio e montepremi della Ghigliottina valgono in ogni stato tranne Chiusa.
 #pragma once
 
+#include <cstdint>
 #include <memory>
 #include <string>
 #include <string_view>
@@ -65,10 +66,12 @@ struct ConfigCentos {
     int ritardo_ms = 1500;      // la manche parte questo tempo dopo che la prima domanda è in onda (20/12)
 };
 
-// Parametri della modalità 7 (config.json: ghigliottina.timerSec, ghigliottina.attesaEsitoMs).
+// Parametri della modalità 7 (config.json: ghigliottina.timerSec, ghigliottina.attesaEsitoMs,
+// ghigliottina.comparsaParolaMs).
 struct ConfigGhigliottina {
     int timer_ms = 120000;      // tempo per trovare la parola finale, avviato dalla plancia
     int attesa_esito_ms = 2000;  // suspense dopo la scelta di una parola (RC-06); solo presentazione
+    int comparsa_parola_ms = 800;  // la seconda parola della coppia entra questo tempo dopo la prima (30/12)
 };
 
 // Parametri dei Duelli (config.json: duelli.timerSec, duelli.secondaLetteraSec, duelli.lettereOgniSec,
@@ -139,6 +142,8 @@ public:
     bool blackout() const { return blackout_; }
     bool riquadro_visibile() const { return riquadro_visibile_; }
     const std::string& riquadro_testo() const { return riquadro_testo_; }
+    // Montepremi della Ghigliottina in euro (0 = nessuno): solo grafica, lo dimezzano le viste (30/12).
+    std::int64_t montepremi() const { return montepremi_; }
     const Modalita* modalita() const { return modalita_.get(); }
     const std::vector<IdModalita>& giocate() const { return giocate_; }
     // Quando scade il prossimo timer di gioco, se ne corre uno (nullopt in pausa generale).
@@ -163,6 +168,7 @@ private:
     bool blackout_ = false;
     bool riquadro_visibile_ = false;
     std::string riquadro_testo_;
+    std::int64_t montepremi_ = 0;
     std::unique_ptr<Modalita> modalita_;
     std::vector<IdModalita> giocate_;
 };

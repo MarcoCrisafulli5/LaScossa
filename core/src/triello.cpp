@@ -161,6 +161,7 @@ Esito Triello::su_scelta_materia(const Evento& e, Traccia* t) {
         case TipoEvento::MostraRiquadro:
         case TipoEvento::NascondiRiquadro:
         case TipoEvento::AggiornaRiquadro:
+        case TipoEvento::ImpostaMontepremi:
         case TipoEvento::RicaricaContenuti:
         case TipoEvento::MostraDomanda:
         case TipoEvento::Seleziona:
@@ -200,6 +201,7 @@ Esito Triello::su_attesa_domanda(const Evento& e, Traccia* t) {
         case TipoEvento::MostraRiquadro:
         case TipoEvento::NascondiRiquadro:
         case TipoEvento::AggiornaRiquadro:
+        case TipoEvento::ImpostaMontepremi:
         case TipoEvento::RicaricaContenuti:
         case TipoEvento::ProssimaDomanda:
         case TipoEvento::Seleziona:
@@ -252,6 +254,7 @@ Esito Triello::su_domanda_in_gioco(const Evento& e, Traccia* t) {
         case TipoEvento::MostraRiquadro:
         case TipoEvento::NascondiRiquadro:
         case TipoEvento::AggiornaRiquadro:
+        case TipoEvento::ImpostaMontepremi:
         case TipoEvento::RicaricaContenuti:
         case TipoEvento::MostraDomanda:
         case TipoEvento::ConfermaGiusta:
@@ -283,6 +286,7 @@ Esito Triello::su_materia_chiusa(const Evento& e, Traccia* t) {
         case TipoEvento::MostraRiquadro:
         case TipoEvento::NascondiRiquadro:
         case TipoEvento::AggiornaRiquadro:
+        case TipoEvento::ImpostaMontepremi:
         case TipoEvento::RicaricaContenuti:
         case TipoEvento::MostraDomanda:
         case TipoEvento::Seleziona:

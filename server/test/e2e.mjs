@@ -315,12 +315,17 @@ verifica(r.tipo === "ack" && pubblico.vista.ghigliottina.stato === "AttesaRound"
 const senzaFinale = () => !JSON.stringify(pubblico.vista).includes(finale) && pubblico.vista.ghigliottina.parolaFinale === null;
 verifica(finale && senzaFinale() && !JSON.stringify(pubblico.vista).includes(roundG.coppie[0].parole[0].etichetta),
   "Ghigliottina: né la parola finale né le coppie arrivano al pubblico prima della messa in onda");
+r = await invia(plancia, "IMPOSTA_MONTEPREMI", 25000);
+verifica(r.tipo === "ack" && pubblico.vista.ghigliottina.montepremi === 25000 && plancia.vista.ghigliottina.montepremi === 25000,
+  "Ghigliottina: il montepremi scritto in plancia arriva al pubblico");
 await invia(plancia, "MOSTRA_DOMANDA");
 verifica(pubblico.vista.ghigliottina.coppia.length === 2 && !JSON.stringify(pubblico.vista).includes('"corretta"') && senzaFinale(),
   "Ghigliottina: la coppia in onda senza dire quale parola è giusta");
 const giustaG = roundG.coppie[0].parole.findIndex((p) => p.corretta);
 await invia(plancia, "SELEZIONA", 1 - giustaG);
 await invia(plancia, "CONFERMA");
+verifica(pubblico.vista.ghigliottina.montepremi === 12500 && pubblico.vista.ghigliottina.montepremiPrima === 25000,
+  "Ghigliottina: la parola sbagliata dimezza il montepremi (il valore di prima resta per il taglio)");
 verifica(pubblico.vista.ghigliottina.coppia[1 - giustaG].stato === "sbagliata" &&
          pubblico.vista.ghigliottina.coppia[giustaG].stato === "soluzione" &&
          pubblico.vista.ghigliottina.parole[0]?.etichetta === roundG.coppie[0].parole[giustaG].etichetta,

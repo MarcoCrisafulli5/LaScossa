@@ -13,7 +13,7 @@ bool evento_automatico(const Evento& e) {
 bool evento_di_presentazione(const Evento& e) {
     return e.tipo == TipoEvento::BlackoutOn || e.tipo == TipoEvento::BlackoutOff ||
            e.tipo == TipoEvento::MostraRiquadro || e.tipo == TipoEvento::NascondiRiquadro ||
-           e.tipo == TipoEvento::AggiornaRiquadro;
+           e.tipo == TipoEvento::AggiornaRiquadro || e.tipo == TipoEvento::ImpostaMontepremi;
 }
 
 template <class Radice>

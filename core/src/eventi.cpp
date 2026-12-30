@@ -15,6 +15,7 @@ std::string_view nome(TipoEvento t) {
         case TipoEvento::MostraRiquadro: return "MOSTRA_RIQUADRO";
         case TipoEvento::NascondiRiquadro: return "NASCONDI_RIQUADRO";
         case TipoEvento::AggiornaRiquadro: return "AGGIORNA_RIQUADRO";
+        case TipoEvento::ImpostaMontepremi: return "IMPOSTA_MONTEPREMI";
         case TipoEvento::RicaricaContenuti: return "RICARICA_CONTENUTI";
         case TipoEvento::ConfermaGiusta: return "CONFERMA_GIUSTA";
         case TipoEvento::ConfermaSbagliata: return "CONFERMA_SBAGLIATA";

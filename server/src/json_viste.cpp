@@ -288,6 +288,8 @@ json ghigliottina(const GhigliottinaPlancia& g) {
         {"timer", timer(g.timer)},
         {"timerMs", g.timer_ms},
         {"attesaEsitoMs", g.attesa_esito_ms},
+        {"montepremi", g.montepremi},
+        {"montepremiAttuale", g.montepremi_attuale},
     };
 }
 
@@ -303,6 +305,10 @@ json ghigliottina(const GhigliottinaPubblico& g) {
         {"timer", timer(g.timer)},
         {"timerMs", g.timer_ms},
         {"attesaEsitoMs", g.attesa_esito_ms},
+        {"aperturaCoppiaMs", g.apertura_coppia_ms},
+        {"comparsaParolaMs", g.comparsa_parola_ms},
+        {"montepremi", g.montepremi ? json(*g.montepremi) : json(nullptr)},
+        {"montepremiPrima", g.montepremi_prima},
     };
 }
 

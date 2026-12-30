@@ -26,6 +26,16 @@ Ogni modifica aggiunge una riga in **Non rilasciato**. Al rilascio quella sezion
   4 parole") già prima degli indizi, in bianco e corsivo. Resta lì durante gli indizi e allo scadere del tempo; con
   "Risposta giusta" o "Rivela" la frase prende il suo posto. Si scrive nella colonna `definizione` di `mod2_esa.csv`,
   facoltativa: senza, il riquadro resta vuoto come prima.
+- **Ghigliottinas, montepremi e coppie animate**: in plancia si scrive il montepremi (campo "Montepremi" sotto i
+  round), che compare in basso a sinistra in un riquadro oro e arancio. Le due parole della coppia entrano da
+  sinistra una sotto l'altra, la seconda poco dopo la prima (`ghigliottina.comparsaParolaMs`, 800). Alla conferma la
+  parola non scelta esce a sinistra; dopo la suspense la scelta cade sul montepremi: se è giusta diventa verde, ci
+  rimbalza sopra ed esce a sinistra; se è sbagliata diventa rossa, taglia il montepremi a metà e precipita in basso.
+  In entrambi i casi la parola giusta compare poi nella colonna in alto a destra. Con "Rivela coppia" tutte e due le
+  parole escono a sinistra, la giusta in verde, e il montepremi non cambia. Il montepremi è solo grafica: lo
+  dimezza ogni parola sbagliata del round (per difetto, all'euro), riparte dal valore scritto a ogni round, e
+  "Annulla" non lo tocca, come il riquadro punteggio. Finché non lo si scrive non compare. In plancia "Prossima
+  coppia" e "Rivela" restano spenti finché l'animazione non è finita.
 
 ### Cambiato
 

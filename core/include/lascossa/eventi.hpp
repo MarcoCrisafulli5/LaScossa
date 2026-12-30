@@ -23,6 +23,7 @@ enum class TipoEvento : std::uint8_t {
     MostraRiquadro,    // riquadro punteggio visibile sullo schermo pubblico (globale)
     NascondiRiquadro,
     AggiornaRiquadro,  // testo = nuovo contenuto del riquadro
+    ImpostaMontepremi, // arg = euro (0 = nessuno): solo grafica della Ghigliottina (30/12), come il riquadro
     RicaricaContenuti, // solo fuori dal gioco: il server rilegge i CSV
     // --- livello modalità / domanda ---
     ScegliCategoria,   // arg = indice categoria (o round)
@@ -67,7 +68,8 @@ inline constexpr std::array kTuttiGliEventi = {
     TipoEvento::AvviaSerata,      TipoEvento::ScegliModalita,   TipoEvento::FineModalita,
     TipoEvento::ChiudiSerata,     TipoEvento::PausaGenerale,    TipoEvento::RiprendiGenerale,
     TipoEvento::BlackoutOn,       TipoEvento::BlackoutOff,      TipoEvento::MostraRiquadro,
-    TipoEvento::NascondiRiquadro, TipoEvento::AggiornaRiquadro, TipoEvento::RicaricaContenuti,
+    TipoEvento::NascondiRiquadro, TipoEvento::AggiornaRiquadro, TipoEvento::ImpostaMontepremi,
+    TipoEvento::RicaricaContenuti,
     TipoEvento::ScegliCategoria,  TipoEvento::MostraDomanda,    TipoEvento::ProssimaDomanda,
     TipoEvento::Seleziona,        TipoEvento::Conferma,         TipoEvento::ConfermaGiusta,
     TipoEvento::ConfermaSbagliata, TipoEvento::Rivela,          TipoEvento::PassaTurno,

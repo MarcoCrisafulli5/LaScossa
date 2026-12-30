@@ -2,11 +2,14 @@
 // conferma; la parola giusta di ogni coppia va nella colonna del pubblico anche se il concorrente
 // sbaglia. Finite le coppie, "Avvia" il timer e "Rivela la parola finale", un pulsante a parte e
 // diverso dal "Rivela" della coppia. Niente turni né giudizio finale: li tengono i conduttori.
+// Il montepremi (30/12) è solo grafica: lo scrivono i conduttori all'inizio, il pubblico lo dimezza a ogni parola
+// sbagliata.
 
-import { useAttesaEsito } from "../attesaEsito";
+import { useEffect, useState } from "react";
+import { useAnimazioneCoppia } from "../animazioneGhigliottina";
 import { BarraTimer, timerPieno } from "../BarraTimer";
 import { useOraServer } from "../orologio";
-import { ammesso, type GhigliottinaPlancia as VistaGhigliottina, type VistaPlancia } from "../protocollo";
+import { ammesso, testoEuro, type GhigliottinaPlancia as VistaGhigliottina, type VistaPlancia } from "../protocollo";
 import type { Invia } from "./Plancia";
 
 const esitoCoppia: Record<string, string> = {
@@ -17,9 +20,9 @@ const esitoCoppia: Record<string, string> = {
 
 export function GhigliottinaPlancia({ v, g, invia }: { v: VistaPlancia; g: VistaGhigliottina; invia: Invia }) {
   const coppia = g.coppiaCorrente >= 0 ? g.coppie[g.coppiaCorrente] : null;
-  // Suspense: la chiave è la coppia in onda, che non cambia con la conferma.
+  // Suspense e animazione del pubblico (30/12): la chiave è la coppia in onda, che non cambia con la conferma.
   const inAttesa =
-    useAttesaEsito(
+    useAnimazioneCoppia(
       `${g.roundCorrente}|${g.coppiaCorrente}`,
       coppia?.parole.map((p) => p.stato) ?? [],
       g.attesaEsitoMs,
@@ -49,6 +52,7 @@ export function GhigliottinaPlancia({ v, g, invia }: { v: VistaPlancia; g: Vista
         <p className="tenue" style={{ fontSize: "0.85em" }}>
           Un round giocato non torna. Si cambia round prima di mostrare la prima coppia o dopo la parola finale.
         </p>
+        <Montepremi v={v} g={g} invia={invia} />
       </div>
 
       <div>
@@ -185,6 +189,46 @@ export function GhigliottinaPlancia({ v, g, invia }: { v: VistaPlancia; g: Vista
           </>
         )}
       </div>
+    </div>
+  );
+}
+
+// Montepremi (30/12), solo grafica: si scrive all'inizio della Ghigliottina e vale per ogni round, dimezzato a ogni
+// parola sbagliata del round. 0 lo toglie dal pubblico. Come il riquadro, Annulla non lo tocca.
+function Montepremi({ v, g, invia }: { v: VistaPlancia; g: VistaGhigliottina; invia: Invia }) {
+  const [testo, setTesto] = useState(g.montepremi > 0 ? String(g.montepremi) : "");
+  useEffect(() => setTesto(g.montepremi > 0 ? String(g.montepremi) : ""), [g.montepremi]);
+  const cifre = testo.replace(/\D/g, "");
+  const euro = cifre === "" ? 0 : Number(cifre);
+  const valido = Number.isSafeInteger(euro) && euro <= 2_000_000_000;
+  return (
+    <div className="montepremi-plancia">
+      <h3>Montepremi</h3>
+      <div className="azioni">
+        <input
+          inputMode="numeric"
+          placeholder="es. 25000"
+          value={testo}
+          onChange={(e) => setTesto(e.target.value)}
+          aria-label="Montepremi in euro"
+        />
+        <button
+          disabled={!valido || euro === g.montepremi || !ammesso(v, "IMPOSTA_MONTEPREMI", 0)}
+          onClick={() => invia("IMPOSTA_MONTEPREMI", euro)}
+        >
+          Imposta
+        </button>
+      </div>
+      <p className="tenue" style={{ fontSize: "0.85em" }}>
+        {g.montepremi > 0 ? (
+          <>
+            Sul pubblico: <b>{testoEuro(g.montepremiAttuale)}</b>
+            {g.montepremiAttuale !== g.montepremi && ` (impostato ${testoEuro(g.montepremi)}, dimezzato a ogni sbagliata)`}
+          </>
+        ) : (
+          "Nessun montepremi: scrivilo prima della prima coppia. Solo grafica: una parola sbagliata lo dimezza."
+        )}
+      </p>
     </div>
   );
 }

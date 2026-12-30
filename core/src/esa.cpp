@@ -89,6 +89,7 @@ Esito Esa::su_attesa_frase(const Evento& e, Traccia* t) {
         case TipoEvento::MostraRiquadro:
         case TipoEvento::NascondiRiquadro:
         case TipoEvento::AggiornaRiquadro:
+        case TipoEvento::ImpostaMontepremi:
         case TipoEvento::RicaricaContenuti:
         case TipoEvento::ScegliCategoria:
         case TipoEvento::ProssimaDomanda:
@@ -139,6 +140,7 @@ Esito Esa::su_in_gioco(const Evento& e, Traccia* t) {
         case TipoEvento::MostraRiquadro:
         case TipoEvento::NascondiRiquadro:
         case TipoEvento::AggiornaRiquadro:
+        case TipoEvento::ImpostaMontepremi:
         case TipoEvento::RicaricaContenuti:
         case TipoEvento::ScegliCategoria:
         case TipoEvento::MostraDomanda:
@@ -183,6 +185,7 @@ Esito Esa::su_conclusa(const Evento& e, Traccia* t) {
         case TipoEvento::MostraRiquadro:
         case TipoEvento::NascondiRiquadro:
         case TipoEvento::AggiornaRiquadro:
+        case TipoEvento::ImpostaMontepremi:
         case TipoEvento::RicaricaContenuti:
         case TipoEvento::ScegliCategoria:
         case TipoEvento::MostraDomanda:

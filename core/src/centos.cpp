@@ -119,6 +119,7 @@ Esito Centos::su_pronta(const Evento& e, Traccia* t) {
         case TipoEvento::MostraRiquadro:
         case TipoEvento::NascondiRiquadro:
         case TipoEvento::AggiornaRiquadro:
+        case TipoEvento::ImpostaMontepremi:
         case TipoEvento::RicaricaContenuti:
         case TipoEvento::ScegliCategoria:
         case TipoEvento::ProssimaDomanda:
@@ -201,6 +202,7 @@ Esito Centos::su_in_corso(const Evento& e, Traccia* t) {
         case TipoEvento::MostraRiquadro:
         case TipoEvento::NascondiRiquadro:
         case TipoEvento::AggiornaRiquadro:
+        case TipoEvento::ImpostaMontepremi:
         case TipoEvento::RicaricaContenuti:
         case TipoEvento::ScegliCategoria:
         case TipoEvento::MostraDomanda:
@@ -236,6 +238,7 @@ Esito Centos::su_tempo_scaduto(const Evento& e, Traccia* t) {
         case TipoEvento::MostraRiquadro:
         case TipoEvento::NascondiRiquadro:
         case TipoEvento::AggiornaRiquadro:
+        case TipoEvento::ImpostaMontepremi:
         case TipoEvento::RicaricaContenuti:
         case TipoEvento::ScegliCategoria:
         case TipoEvento::ProssimaDomanda:

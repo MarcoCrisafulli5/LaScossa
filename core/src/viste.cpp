@@ -362,6 +362,17 @@ StatoOpzione stato_parola(const CicloDomanda& d, int i) {
     return stato_opzione(d, i);
 }
 
+// Montepremi della Ghigliottina (30/12), solo grafica: quello impostato dalla plancia, dimezzato (per difetto,
+// all'euro) a ogni parola sbagliata del round aperto. Con `senza_in_gioco` non conta la coppia in onda: è il
+// valore che il pubblico mostra finché la parola scelta non "taglia" il riquadro.
+std::int64_t montepremi_attuale(std::int64_t base, const Ghigliottina& m, bool senza_in_gioco) {
+    std::size_t sbagliate = 0;
+    const std::vector<CicloDomanda>& cicli = m.coppie_giocate();
+    const std::size_t contate = senza_in_gioco && m.coppia() != nullptr ? cicli.size() - 1 : cicli.size();
+    for (std::size_t i = 0; i < contate; ++i) sbagliate += cicli[i].stato() == CicloDomanda::Stato::Sbagliata ? 1 : 0;
+    return sbagliate >= 63 ? 0 : base >> sbagliate;
+}
+
 GhigliottinaPubblico ghigliottina_pubblico(const Ghigliottina& m) {
     GhigliottinaPubblico v;
     v.stato = std::string(m.nome_stato());
@@ -384,6 +395,7 @@ GhigliottinaPubblico ghigliottina_pubblico(const Ghigliottina& m) {
         for (int i = 0; i < 2; ++i) v.coppia.push_back({c.parole[static_cast<std::size_t>(i)], stato_parola(*d, i)});
     }
     if (m.parola_finale_rivelata()) v.parola_finale = r->parola_finale;
+    v.apertura_coppia_ms = m.apertura_coppia_ms();
     return v;
 }
 
@@ -493,6 +505,7 @@ std::vector<int> argomenti(TipoEvento t, const Serata& s) {
         case TipoEvento::RiprendiTimer:
         case TipoEvento::MostraElenco:
         case TipoEvento::Annulla: args.push_back(-1); break;
+        case TipoEvento::ImpostaMontepremi: args.push_back(0); break;  // l'importo lo scrive la plancia
     }
     return args;
 }
@@ -566,6 +579,11 @@ VistaPubblico vista_pubblico(const Partita& p) {
         if (const Ghigliottina* m = come_ghigliottina(s.modalita())) {
             v.ghigliottina = ghigliottina_pubblico(*m);
             v.ghigliottina->attesa_esito_ms = s.configurazione().ghigliottina.attesa_esito_ms;
+            v.ghigliottina->comparsa_parola_ms = s.configurazione().ghigliottina.comparsa_parola_ms;
+            if (s.montepremi() > 0 && m->round_aperto() != nullptr) {
+                v.ghigliottina->montepremi = montepremi_attuale(s.montepremi(), *m, false);
+                v.ghigliottina->montepremi_prima = montepremi_attuale(s.montepremi(), *m, true);
+            }
         }
     }
     return v;
@@ -622,6 +640,8 @@ VistaPlancia vista_plancia(const Partita& p, std::size_t quanti_debug) {
         if (const Ghigliottina* m = come_ghigliottina(s.modalita())) {
             v.ghigliottina = ghigliottina_plancia(*m);
             v.ghigliottina->attesa_esito_ms = s.configurazione().ghigliottina.attesa_esito_ms;
+            v.ghigliottina->montepremi = s.montepremi();
+            v.ghigliottina->montepremi_attuale = montepremi_attuale(s.montepremi(), *m, false);
         }
     }
     v.ammessi = eventi_ammessi(p);

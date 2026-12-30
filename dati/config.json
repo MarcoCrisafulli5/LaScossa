@@ -7,7 +7,7 @@
   "lascossa": { "attesaEsitoMs": 2500, "comparsaAlternativaMs": 800 },
   "triello": { "attesaEsitoMs": 2000, "comparsaAlternativaMs": 1000 },
   "centos": { "durataSec": 100, "tentativoSec": 5, "avviiPerDomanda": 2, "ritardoAvvioMs": 1500 },
-  "ghigliottina": { "timerSec": 120, "attesaEsitoMs": 2000 },
+  "ghigliottina": { "timerSec": 120, "attesaEsitoMs": 2000, "comparsaParolaMs": 800 },
   "duelli": { "timerSec": 60, "secondaLetteraSec": 3, "lettereOgniSec": 2, "cambioParolaMs": 1500, "ritardoTimerMs": 1000 },
   "suoni": { "volume": 80, "sfumaturaMs": 1500 },
   "selezione": { "escluse": ["esa", "centos", "duelli"] }

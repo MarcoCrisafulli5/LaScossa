@@ -93,18 +93,20 @@ Esito Ghigliottina::prossimo_round(TipoEvento ev, Traccia* t) {
     return Esito::ok();
 }
 
-void Ghigliottina::metti_in_onda_coppia() {
+void Ghigliottina::metti_in_onda_coppia(std::int64_t ora) {
+    apertura_coppia_ms_ = ora;
     const RoundGhigliottina& r = round_[static_cast<std::size_t>(corrente_)];
     cicli_.emplace_back(2, r.coppie[cicli_.size()].corretta, false);
 }
 
 // Dopo una coppia conclusa: la successiva va subito in onda; dopo l'ultima restano le parole.
-Esito Ghigliottina::prossima_coppia(TipoEvento ev, Traccia* t) {
+Esito Ghigliottina::prossima_coppia(const Evento& e, Traccia* t) {
+    const TipoEvento ev = e.tipo;
     if (!cicli_.back().conclusa()) {
         return Esito::rifiuto("la coppia in gioco non è conclusa: prima \"Conferma\" o \"Rivela\"");
     }
     if (cicli_.size() < round_[static_cast<std::size_t>(corrente_)].coppie.size()) {
-        metti_in_onda_coppia();
+        metti_in_onda_coppia(e.t_ms);
         traccia(t, kMacchina, nome(stato_), ev, nome(stato_));
         return Esito::ok();
     }
@@ -142,6 +144,7 @@ Esito Ghigliottina::su_scelta_round(const Evento& e, Traccia* t) {
         case TipoEvento::MostraRiquadro:
         case TipoEvento::NascondiRiquadro:
         case TipoEvento::AggiornaRiquadro:
+        case TipoEvento::ImpostaMontepremi:
         case TipoEvento::RicaricaContenuti:
         case TipoEvento::MostraDomanda:
         case TipoEvento::Seleziona:
@@ -164,7 +167,7 @@ Esito Ghigliottina::su_attesa_round(const Evento& e, Traccia* t) {
     switch (e.tipo) {
         case TipoEvento::MostraDomanda:
             giocati_[static_cast<std::size_t>(corrente_)] = true;
-            metti_in_onda_coppia();
+            metti_in_onda_coppia(e.t_ms);
             vai(Stato::CoppiaInGioco, e.tipo, t);
             return Esito::ok();
         case TipoEvento::ScegliCategoria:
@@ -184,6 +187,7 @@ Esito Ghigliottina::su_attesa_round(const Evento& e, Traccia* t) {
         case TipoEvento::MostraRiquadro:
         case TipoEvento::NascondiRiquadro:
         case TipoEvento::AggiornaRiquadro:
+        case TipoEvento::ImpostaMontepremi:
         case TipoEvento::RicaricaContenuti:
         case TipoEvento::ProssimaDomanda:
         case TipoEvento::Seleziona:
@@ -208,7 +212,7 @@ Esito Ghigliottina::su_coppia_in_gioco(const Evento& e, Traccia* t) {
         case TipoEvento::Seleziona:
         case TipoEvento::Conferma:
         case TipoEvento::Rivela: return cicli_.back().gestisci(e, t);
-        case TipoEvento::ProssimaDomanda: return prossima_coppia(e.tipo, t);
+        case TipoEvento::ProssimaDomanda: return prossima_coppia(e, t);
         case TipoEvento::ScegliCategoria:
             return Esito::rifiuto("il round è in onda: si cambia round dopo aver rivelato la parola finale");
         case TipoEvento::ConfermaGiusta:
@@ -226,6 +230,7 @@ Esito Ghigliottina::su_coppia_in_gioco(const Evento& e, Traccia* t) {
         case TipoEvento::MostraRiquadro:
         case TipoEvento::NascondiRiquadro:
         case TipoEvento::AggiornaRiquadro:
+        case TipoEvento::ImpostaMontepremi:
         case TipoEvento::RicaricaContenuti:
         case TipoEvento::MostraDomanda:
         case TipoEvento::AvviaTimer:
@@ -261,6 +266,7 @@ Esito Ghigliottina::su_parole_complete(const Evento& e, Traccia* t) {
         case TipoEvento::MostraRiquadro:
         case TipoEvento::NascondiRiquadro:
         case TipoEvento::AggiornaRiquadro:
+        case TipoEvento::ImpostaMontepremi:
         case TipoEvento::RicaricaContenuti:
         case TipoEvento::ScegliCategoria:
         case TipoEvento::MostraDomanda:
@@ -304,6 +310,7 @@ Esito Ghigliottina::su_riflessione(const Evento& e, Traccia* t) {
         case TipoEvento::MostraRiquadro:
         case TipoEvento::NascondiRiquadro:
         case TipoEvento::AggiornaRiquadro:
+        case TipoEvento::ImpostaMontepremi:
         case TipoEvento::RicaricaContenuti:
         case TipoEvento::ScegliCategoria:
         case TipoEvento::MostraDomanda:
@@ -337,6 +344,7 @@ Esito Ghigliottina::su_tempo_scaduto(const Evento& e, Traccia* t) {
         case TipoEvento::MostraRiquadro:
         case TipoEvento::NascondiRiquadro:
         case TipoEvento::AggiornaRiquadro:
+        case TipoEvento::ImpostaMontepremi:
         case TipoEvento::RicaricaContenuti:
         case TipoEvento::ScegliCategoria:
         case TipoEvento::MostraDomanda:
@@ -369,6 +377,7 @@ Esito Ghigliottina::su_rivelata(const Evento& e, Traccia* t) {
         case TipoEvento::MostraRiquadro:
         case TipoEvento::NascondiRiquadro:
         case TipoEvento::AggiornaRiquadro:
+        case TipoEvento::ImpostaMontepremi:
         case TipoEvento::RicaricaContenuti:
         case TipoEvento::MostraDomanda:
         case TipoEvento::Seleziona:

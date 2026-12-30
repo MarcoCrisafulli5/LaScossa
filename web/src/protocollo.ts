@@ -16,6 +16,7 @@ export type NomeEvento =
   | "MOSTRA_RIQUADRO"
   | "NASCONDI_RIQUADRO"
   | "AGGIORNA_RIQUADRO"
+  | "IMPOSTA_MONTEPREMI"
   | "RICARICA_CONTENUTI"
   | "SCEGLI_CATEGORIA"
   | "MOSTRA_DOMANDA"
@@ -172,6 +173,12 @@ export interface GhigliottinaPubblico {
   timer: TimerVista;
   timerMs: number; // durata del timer, per disegnarlo pieno quando è spento
   attesaEsitoMs: number;
+  aperturaCoppiaMs: number; // ora del server: da qui entrano le due parole, una dopo l'altra (30/12)
+  comparsaParolaMs: number;
+  // Montepremi in euro, solo grafica (30/12): già dimezzato per le parole sbagliate del round; null se non c'è.
+  // montepremiPrima non conta la coppia in onda: resta a schermo finché la parola non taglia il riquadro.
+  montepremi: number | null;
+  montepremiPrima: number;
 }
 
 export interface VistaPubblico {
@@ -309,6 +316,8 @@ export interface GhigliottinaPlancia {
   timer: TimerVista;
   timerMs: number;
   attesaEsitoMs: number;
+  montepremi: number; // impostato dalla plancia (0 = nessuno), solo grafica (30/12)
+  montepremiAttuale: number; // dimezzato per le parole sbagliate del round aperto
 }
 
 export interface EventoRegistrato {
@@ -537,6 +546,12 @@ export function ammesso(v: VistaPlancia | VistaPlanciaDuello, evento: NomeEvento
 }
 
 // Come si scrive il valore di una domanda del Triello, uguale in plancia e sul pubblico: in euro (29/12).
+// Euro con il punto delle migliaia anche a quattro cifre ("2.500 €", che toLocaleString scriverebbe "2500"):
+// montepremi della Ghigliottina.
+export function testoEuro(euro: number): string {
+  return `${String(Math.trunc(euro)).replace(/\B(?=(\d{3})+(?!\d))/g, ".")} €`;
+}
+
 export function testoValore(v: ValoreTriello): string {
   return v.scossa ? "⚡ Scossa" : `${v.punti.toLocaleString("it-IT")} €`;
 }

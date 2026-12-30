@@ -23,6 +23,7 @@ Serata::Serata(const Serata& altra)
       blackout_(altra.blackout_),
       riquadro_visibile_(altra.riquadro_visibile_),
       riquadro_testo_(altra.riquadro_testo_),
+      montepremi_(altra.montepremi_),
       modalita_(altra.modalita_ ? altra.modalita_->clona() : nullptr),
       giocate_(altra.giocate_) {}
 
@@ -119,6 +120,11 @@ Esito Serata::globale(const Evento& e, Traccia* t) {
         case TipoEvento::AggiornaRiquadro:
             riquadro_testo_ = e.testo;
             break;
+        case TipoEvento::ImpostaMontepremi:
+            // Solo grafica (30/12): il montepremi della Ghigliottina non entra nel gioco, come il riquadro.
+            if (e.arg < 0) return Esito::rifiuto("montepremi negativo");
+            montepremi_ = e.arg;
+            break;
         case TipoEvento::AvviaSerata:
         case TipoEvento::ScegliModalita:
         case TipoEvento::FineModalita:
@@ -153,7 +159,8 @@ Esito Serata::su_lobby(const Evento& e, Traccia* t) {
         case TipoEvento::BlackoutOff:
         case TipoEvento::MostraRiquadro:
         case TipoEvento::NascondiRiquadro:
-        case TipoEvento::AggiornaRiquadro: return globale(e, t);
+        case TipoEvento::AggiornaRiquadro:
+        case TipoEvento::ImpostaMontepremi: return globale(e, t);
         case TipoEvento::RicaricaContenuti:
             // il server rilegge i CSV fuori dalla macchina; qui si registra solo l'evento
             traccia(t, kMacchina, nome(stato_), e.tipo, nome(stato_));
@@ -206,7 +213,8 @@ Esito Serata::su_scelta_modalita(const Evento& e, Traccia* t) {
         case TipoEvento::BlackoutOff:
         case TipoEvento::MostraRiquadro:
         case TipoEvento::NascondiRiquadro:
-        case TipoEvento::AggiornaRiquadro: return globale(e, t);
+        case TipoEvento::AggiornaRiquadro:
+        case TipoEvento::ImpostaMontepremi: return globale(e, t);
         case TipoEvento::RicaricaContenuti:
             // il server rilegge i CSV fuori dalla macchina; qui si registra solo l'evento
             traccia(t, kMacchina, nome(stato_), e.tipo, nome(stato_));
@@ -245,7 +253,8 @@ Esito Serata::su_in_gioco(const Evento& e, Traccia* t) {
         case TipoEvento::BlackoutOff:
         case TipoEvento::MostraRiquadro:
         case TipoEvento::NascondiRiquadro:
-        case TipoEvento::AggiornaRiquadro: return globale(e, t);
+        case TipoEvento::AggiornaRiquadro:
+        case TipoEvento::ImpostaMontepremi: return globale(e, t);
         case TipoEvento::ScegliCategoria:
         case TipoEvento::MostraDomanda:
         case TipoEvento::ProssimaDomanda:

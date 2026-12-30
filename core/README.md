@@ -37,8 +37,8 @@ evento senza gestirlo in ogni `switch` blocca la build.
 ## Macchine
 
 **Serata**: `Lobby` → `SceltaModalita` ⇄ `InGioco` → `Chiusa`.
-Pausa generale, blackout e riquadro punteggio (`MOSTRA_RIQUADRO`, `NASCONDI_RIQUADRO`, `AGGIORNA_RIQUADRO`)
-valgono in ogni stato aperto; in pausa gli eventi di gioco sono rifiutati. `RICARICA_CONTENUTI` è ammesso solo fuori dal gioco.
+Pausa generale, blackout, riquadro punteggio (`MOSTRA_RIQUADRO`, `NASCONDI_RIQUADRO`, `AGGIORNA_RIQUADRO`) e
+montepremi della Ghigliottina (`IMPOSTA_MONTEPREMI`, `arg` = euro, 30/12) valgono in ogni stato aperto; in pausa gli eventi di gioco sono rifiutati. `RICARICA_CONTENUTI` è ammesso solo fuori dal gioco.
 In `InGioco` gli eventi di gioco scendono alla modalità attiva.
 
 **Domanda** (riusata dalle modalità a scelta): `Mostrata` → `Selezionata` (giallo) → `Giusta` (verde) / `Sbagliata` (rosso);
@@ -116,6 +116,10 @@ una sola scelta, la sbagliata chiude la coppia e nelle viste la giusta diventa `
 colonna del pubblico e gli esiti in plancia. Il timer (`timer_ms`, 120 s) parte una volta sola con `AVVIA_TIMER`.
 Il `RIVELA` della parola finale è lo stesso evento di quello della coppia: non sono mai ammessi insieme. Niente giudizio
 sulla parola finale (`CONFERMA_GIUSTA`/`CONFERMA_SBAGLIATA` rifiutati) né turni; il round non si cambia a coppie in corso.
+Il montepremi (30/12) è solo grafica e non entra nella macchina: lo tiene la Serata come il riquadro (evento di
+presentazione, Annulla lo salta) e le viste lo dimezzano, per difetto, a ogni coppia `Sbagliata` del round aperto
+(`montepremi_prima` non conta la coppia in onda, per il taglio animato). `apertura_coppia_ms()` è l'ora in cui la coppia
+è andata in onda: da lì il pubblico fa entrare le due parole.
 
 **Duello** (15/12, partita a parte: `PartitaDuello`, con registro e Annulla propri): `SceltaDuellanti` →
 (`SCEGLI_CATEGORIA` due volte: sinistra, poi destra) `Pronti` → (`MOSTRA_DOMANDA` "Via") `ParolaInGioco`, palla alla

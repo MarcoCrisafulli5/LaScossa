@@ -375,9 +375,13 @@ TEST_CASE("config: tempi della Ghigliottina") {
     Impostazioni imp;
     CHECK(cfg.ghigliottina.timer_ms == 120000);
     CHECK(cfg.ghigliottina.attesa_esito_ms == 2000);
-    leggi_config(R"({"ghigliottina":{"timerSec":90,"attesaEsitoMs":1500}})", cfg, imp);
+    CHECK(cfg.ghigliottina.comparsa_parola_ms == 800);
+    leggi_config(R"({"ghigliottina":{"timerSec":90,"attesaEsitoMs":1500,"comparsaParolaMs":0}})", cfg, imp);
     CHECK(cfg.ghigliottina.timer_ms == 90000);
     CHECK(cfg.ghigliottina.attesa_esito_ms == 1500);
+    CHECK(cfg.ghigliottina.comparsa_parola_ms == 0);
+    CHECK_THROWS_WITH_AS(leggi_config(R"({"ghigliottina":{"comparsaParolaMs":4000}})", cfg, imp),
+                         doctest::Contains("ghigliottina.comparsaParolaMs"), ErroreDati);
     CHECK_THROWS_WITH_AS(leggi_config(R"({"ghigliottina":{"timerSec":0}})", cfg, imp),
                          doctest::Contains("ghigliottina.timerSec"), ErroreDati);
     CHECK_THROWS_WITH_AS(leggi_config(R"({"ghigliottina":{"attesaEsitoMs":-1}})", cfg, imp),

@@ -68,6 +68,8 @@ public:
     const TimerGioco& timer() const { return timer_; }
     std::int64_t timer_ms() const { return timer_ms_; }
     bool parola_finale_rivelata() const { return stato_ == Stato::Rivelata; }
+    // Ora del server in cui è andata in onda la coppia in gioco: da lì il pubblico fa entrare le due parole (30/12).
+    std::int64_t apertura_coppia_ms() const { return apertura_coppia_ms_; }
 
     static std::string_view nome(Stato s);
 
@@ -83,8 +85,8 @@ private:
 
     Esito apri_round(int r, TipoEvento ev, Traccia* t);
     Esito prossimo_round(TipoEvento ev, Traccia* t);
-    Esito prossima_coppia(TipoEvento ev, Traccia* t);
-    void metti_in_onda_coppia();
+    Esito prossima_coppia(const Evento& e, Traccia* t);
+    void metti_in_onda_coppia(std::int64_t ora);
     std::optional<int> primo_non_giocato() const;
     bool round_valido(int i) const { return i >= 0 && i < static_cast<int>(round_.size()); }
     void vai(Stato nuovo, TipoEvento ev, Traccia* t);
@@ -95,6 +97,7 @@ private:
     Stato stato_ = Stato::SceltaRound;
     int corrente_ = -1;
     std::vector<CicloDomanda> cicli_;
+    std::int64_t apertura_coppia_ms_ = 0;
     TimerGioco timer_;
 };
 

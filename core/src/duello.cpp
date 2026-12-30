@@ -218,6 +218,7 @@ Esito Duello::gestisci(const Evento& e, Traccia* t) {
         case TipoEvento::MostraRiquadro:
         case TipoEvento::NascondiRiquadro:
         case TipoEvento::AggiornaRiquadro:
+        case TipoEvento::ImpostaMontepremi:
         case TipoEvento::RicaricaContenuti:
         case TipoEvento::ProssimaDomanda:
         case TipoEvento::Seleziona:
@@ -297,6 +298,7 @@ Esito Duello::su_scelta_duellanti(const Evento& e, Traccia* t) {
         case TipoEvento::MostraRiquadro:
         case TipoEvento::NascondiRiquadro:
         case TipoEvento::AggiornaRiquadro:
+        case TipoEvento::ImpostaMontepremi:
         case TipoEvento::RicaricaContenuti:
         case TipoEvento::ProssimaDomanda:
         case TipoEvento::Seleziona:
@@ -345,6 +347,7 @@ Esito Duello::su_pronti(const Evento& e, Traccia* t) {
         case TipoEvento::MostraRiquadro:
         case TipoEvento::NascondiRiquadro:
         case TipoEvento::AggiornaRiquadro:
+        case TipoEvento::ImpostaMontepremi:
         case TipoEvento::RicaricaContenuti:
         case TipoEvento::ProssimaDomanda:
         case TipoEvento::Seleziona:
@@ -401,6 +404,7 @@ Esito Duello::su_parola_in_gioco(const Evento& e, Traccia* t) {
         case TipoEvento::MostraRiquadro:
         case TipoEvento::NascondiRiquadro:
         case TipoEvento::AggiornaRiquadro:
+        case TipoEvento::ImpostaMontepremi:
         case TipoEvento::RicaricaContenuti:
         case TipoEvento::ProssimaDomanda:
         case TipoEvento::Seleziona:
@@ -438,6 +442,7 @@ Esito Duello::su_concluso(const Evento& e, Traccia* t) {
         case TipoEvento::MostraRiquadro:
         case TipoEvento::NascondiRiquadro:
         case TipoEvento::AggiornaRiquadro:
+        case TipoEvento::ImpostaMontepremi:
         case TipoEvento::RicaricaContenuti:
         case TipoEvento::ProssimaDomanda:
         case TipoEvento::Seleziona:

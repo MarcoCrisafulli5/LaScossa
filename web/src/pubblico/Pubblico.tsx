@@ -3,12 +3,14 @@
 
 import { useEffect, type CSSProperties } from "react";
 import { useAttesaEsito } from "../attesaEsito";
+import { useAnimazioneCoppia, type AnimazioneCoppia } from "../animazioneGhigliottina";
 import { useAdattaTesto } from "../adattaTesto";
 import { suAudio, useAudioPubblico } from "../audio";
 import { BarraTimer, timerPieno } from "../BarraTimer";
 import { useConnessione } from "../connessione";
 import { mancaAlConto, oraServer, trascorso, useOraServer } from "../orologio";
 import {
+  testoEuro,
   testoValore,
   type CentosPubblico,
   type DatePubblico,
@@ -359,36 +361,38 @@ function ModalitaCentos({ c }: { c: CentosPubblico }) {
 }
 
 function ModalitaGhigliottina({ g }: { g: GhigliottinaPubblico }) {
-  // Suspense come nelle altre modalità a scelta: la chiave è la coppia in onda, che la conferma non cambia.
-  const inAttesa = useAttesaEsito(
+  // L'animazione della coppia (30/12): la chiave è la coppia in onda, che la conferma non cambia.
+  const anim = useAnimazioneCoppia(
     `${g.numeroCoppie}|${g.numeroCoppia}|${g.coppia.map((p) => p.etichetta).join("|")}`,
     g.coppia.map((p) => p.stato),
     g.attesaEsitoMs,
   );
-  const ora = useOraServer(g.timer.stato === "corre");
+  // Le due parole entrano una dopo l'altra, contate dall'ora del server: una pagina ricaricata riprende da lì.
+  const inComparsa =
+    g.stato === "CoppiaInGioco" && g.comparsaParolaMs > 0 && oraServer() < g.aperturaCoppiaMs + g.comparsaParolaMs;
+  const ora = useOraServer(g.timer.stato === "corre" || inComparsa);
 
   if (g.numeroCoppie === 0) return <div className="categoria-sola">Ghigliottinas</div>;
 
-  // Durante la suspense nulla anticipa l'esito: la parola scelta resta gialla, la giusta non si rivela,
-  // la lama non cala e la colonna non riceve la parola nuova.
-  const stato = (st: StatoOpzione, i: number): StatoOpzione =>
-    i === inAttesa ? "selezionata" : inAttesa !== null ? "neutra" : st;
-  const parole = inAttesa !== null ? g.parole.slice(0, -1) : g.parole;
+  // Finché dura l'animazione la colonna non riceve la parola nuova: ci entra quando la parola è uscita di scena.
+  const parole = anim !== null ? g.parole.slice(0, -1) : g.parole;
   const timer = g.timer.stato === "spento" ? timerPieno(g.timerMs) : g.timer;
+  const conclusa = g.statoCoppia !== "" && g.statoCoppia !== "Mostrata" && g.statoCoppia !== "Selezionata";
+  const visibili = inComparsa ? 1 : 2;
 
-  let centro;
+  // Classe di ogni parola della coppia; null = non più a schermo (coppia conclusa, animazione finita).
+  const classeParola = (stato: StatoOpzione, i: number): string | null => {
+    if (anim === null) return conclusa ? null : `opzione ${stato}${i < visibili ? " entra" : " nascosto"}`;
+    if (i !== anim.scelta) return "opzione neutra esce-sinistra";
+    if (anim.tipo === "rivela") return anim.passo === 0 ? "opzione giusta rivelata" : "opzione giusta esce-sinistra";
+    if (anim.passo === 0) return "opzione selezionata";
+    if (anim.passo === 1) return "opzione selezionata cade";
+    return anim.giusta ? "opzione giusta rimbalza" : "opzione sbagliata precipita";
+  };
+
+  let centro = null;
   if (g.stato === "AttesaRound") {
     centro = <div className="ghigliottina-titolo">Ghigliottinas</div>;
-  } else if (g.stato === "CoppiaInGioco") {
-    centro = (
-      <div className="ghigliottina-coppia">
-        {g.coppia.map((p, i) => (
-          <div key={i} className={`opzione ${stato(p.stato, i)}`} style={lunghezza(p.etichetta)}>
-            {p.etichetta}
-          </div>
-        ))}
-      </div>
-    );
   } else if (g.stato === "TempoScaduto") {
     centro = <div className="ghigliottina-tempo">Tempo!</div>;
   } else if (g.stato === "Rivelata" && g.parolaFinale !== null) {
@@ -397,7 +401,7 @@ function ModalitaGhigliottina({ g }: { g: GhigliottinaPubblico }) {
         {g.parolaFinale}
       </div>
     );
-  } else {
+  } else if (g.stato !== "CoppiaInGioco") {
     // Parole complete e riflessione: al centro solo il timer, grande; le parole restano nella colonna.
     centro = (
       <div className="ghigliottina-timer">
@@ -410,9 +414,24 @@ function ModalitaGhigliottina({ g }: { g: GhigliottinaPubblico }) {
   }
 
   return (
-    <div className="ghigliottina-pubblico">
+    <div className={`ghigliottina-pubblico${g.montepremi !== null ? " con-montepremi" : ""}`}>
       {g.stato !== "AttesaRound" && <div className="categoria-pubblico">Ghigliottinas</div>}
-      <div className="ghigliottina-centro">{centro}</div>
+      {centro && <div className="ghigliottina-centro">{centro}</div>}
+      {g.stato === "CoppiaInGioco" && (
+        <div className="ghigliottina-coppia">
+          {g.coppia.map((p, i) => {
+            const classe = classeParola(p.stato, i);
+            return (
+              classe && (
+                <div key={i} className={`${classe} posto-${i}`} style={lunghezza(p.etichetta)}>
+                  {p.etichetta}
+                </div>
+              )
+            );
+          })}
+        </div>
+      )}
+      {g.montepremi !== null && <Montepremi g={g} anim={anim} />}
       <div className="colonna-parole">
         {Array.from({ length: g.numeroCoppie }, (_, i) => {
           const p = parole[i];
@@ -422,6 +441,31 @@ function ModalitaGhigliottina({ g }: { g: GhigliottinaPubblico }) {
             </div>
           );
         })}
+      </div>
+    </div>
+  );
+}
+
+// Montepremi della Ghigliottina (30/12), solo grafica: in basso a sinistra, sotto le parole. La parola sbagliata lo
+// taglia in due e lo dimezza; la giusta ci rimbalza sopra. È fatto di due metà sovrapposte, che il taglio separa.
+function Montepremi({ g, anim }: { g: GhigliottinaPubblico; anim: AnimazioneCoppia | null }) {
+  const conferma = anim?.tipo === "conferma" && anim.passo >= 2 ? anim : null;
+  const tagliato = conferma !== null && !conferma.giusta;
+  // Fino al taglio resta il valore di prima della coppia in onda; poi la metà.
+  const valore = anim?.tipo === "conferma" && !anim.giusta && anim.passo < 3 ? g.montepremiPrima : g.montepremi ?? 0;
+  const contenuto = (
+    <>
+      <span className="montepremi-etichetta">Montepremi</span>
+      <span key={valore} className="montepremi-valore">
+        {testoEuro(valore)}
+      </span>
+    </>
+  );
+  return (
+    <div className="montepremi">
+      <div className={`montepremi-corpo${tagliato ? " tagliato" : ""}${conferma?.giusta ? " urtato" : ""}`}>
+        <div className="montepremi-meta sinistra">{contenuto}</div>
+        <div className="montepremi-meta destra">{contenuto}</div>
       </div>
     </div>
   );

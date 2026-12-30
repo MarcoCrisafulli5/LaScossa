@@ -478,6 +478,8 @@ TEST_CASE("Ghigliottina: il pubblico non vede mai la parola giusta prima della c
     CHECK(pub["numeroCoppie"] == 2);
     CHECK(pub["parolaFinale"].is_null());
     CHECK(pub["attesaEsitoMs"] == 1200);
+    CHECK(pub["comparsaParolaMs"] == 800);
+    CHECK(pub["montepremi"].is_null());  // la plancia non l'ha ancora impostato
     std::string pubblico = per(out, kPubblico).back().dump();
     CHECK(pubblico.find("Treno") == std::string::npos);
     CHECK(pubblico.find("Merci") == std::string::npos);  // la coppia non è ancora in onda
@@ -492,9 +494,16 @@ TEST_CASE("Ghigliottina: il pubblico non vede mai la parola giusta prima della c
     CHECK(pubblico.find("Treno") == std::string::npos);
     CHECK(pubblico.find("Binario") == std::string::npos);  // la coppia successiva
 
+    out = s.invia("IMPOSTA_MONTEPREMI", 10001);
+    pub = per(out, kPubblico).back()["vista"]["ghigliottina"];
+    CHECK(pub["montepremi"] == 10001);
+    CHECK(per(out, kPlancia).back()["vista"]["ghigliottina"]["montepremi"] == 10001);
     s.invia("SELEZIONA", 1);
     out = s.invia("CONFERMA");
     pub = per(out, kPubblico).back()["vista"]["ghigliottina"];
+    CHECK(pub["montepremi"] == 5000);
+    CHECK(pub["montepremiPrima"] == 10001);
+    CHECK(per(out, kPlancia).back()["vista"]["ghigliottina"]["montepremiAttuale"] == 5000);
     CHECK(pub["coppia"][1]["stato"] == "sbagliata");
     CHECK(pub["coppia"][0]["stato"] == "soluzione");
     CHECK(pub["parole"][0]["etichetta"] == "Merci");

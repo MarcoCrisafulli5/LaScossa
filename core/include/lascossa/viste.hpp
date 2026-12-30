@@ -142,7 +142,7 @@ struct CentosPubblico {
 
 // Ghigliottina: la coppia in onda e la colonna delle parole già trovate o rivelate (una per coppia
 // conclusa). Nessun campo dice quale parola della coppia è giusta prima della conferma, né qual è la
-// parola finale: `parola_finale` c'è solo dopo "Rivela la parola finale".
+// parola finale: `parola_finale` c'è solo dopo "Rivela la parola finale". Il montepremi è solo grafica (30/12).
 struct GhigliottinaPubblico {
     std::string stato;          // stato della macchina Ghigliottina
     std::string stato_coppia;   // stato del ciclo della coppia in onda, vuoto altrimenti
@@ -154,6 +154,12 @@ struct GhigliottinaPubblico {
     TimerVista timer;
     std::int64_t timer_ms = 0;  // durata del timer, per disegnarlo pieno quando è spento
     int attesa_esito_ms = 0;    // da config
+    std::int64_t apertura_coppia_ms = 0;  // ora del server: da qui entrano le due parole, una dopo l'altra
+    int comparsa_parola_ms = 0;           // da config
+    // In euro, già dimezzato per le parole sbagliate del round; nullopt se la plancia non l'ha impostato o
+    // nessun round è aperto. `montepremi_prima` non conta la coppia in onda: resta a schermo fino al taglio.
+    std::optional<std::int64_t> montepremi;
+    std::int64_t montepremi_prima = 0;
 };
 
 struct VistaPubblico {
@@ -322,6 +328,8 @@ struct GhigliottinaPlancia {
     TimerVista timer;
     std::int64_t timer_ms = 0;
     int attesa_esito_ms = 0;
+    std::int64_t montepremi = 0;          // impostato dalla plancia (0 = nessuno), solo grafica (30/12)
+    std::int64_t montepremi_attuale = 0;  // dimezzato per le parole sbagliate del round aperto
 };
 
 // Riepilogo dei contenuti caricati, mostrato in plancia prima di iniziare.

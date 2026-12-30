@@ -88,6 +88,7 @@ Esito CicloScossa::su_aperto(const Evento& e, Traccia* t) {
         case TipoEvento::MostraRiquadro:
         case TipoEvento::NascondiRiquadro:
         case TipoEvento::AggiornaRiquadro:
+        case TipoEvento::ImpostaMontepremi:
         case TipoEvento::RicaricaContenuti:
         case TipoEvento::ScegliCategoria:
         case TipoEvento::MostraDomanda:
@@ -123,6 +124,7 @@ Esito CicloScossa::su_selezionata(const Evento& e, Traccia* t) {
         case TipoEvento::MostraRiquadro:
         case TipoEvento::NascondiRiquadro:
         case TipoEvento::AggiornaRiquadro:
+        case TipoEvento::ImpostaMontepremi:
         case TipoEvento::RicaricaContenuti:
         case TipoEvento::ScegliCategoria:
         case TipoEvento::MostraDomanda:
@@ -238,6 +240,7 @@ Esito LaScossa::su_scelta_round(const Evento& e, Traccia* t) {
         case TipoEvento::MostraRiquadro:
         case TipoEvento::NascondiRiquadro:
         case TipoEvento::AggiornaRiquadro:
+        case TipoEvento::ImpostaMontepremi:
         case TipoEvento::RicaricaContenuti:
         case TipoEvento::MostraDomanda:
         case TipoEvento::Seleziona:
@@ -276,6 +279,7 @@ Esito LaScossa::su_attesa_round(const Evento& e, Traccia* t) {
         case TipoEvento::MostraRiquadro:
         case TipoEvento::NascondiRiquadro:
         case TipoEvento::AggiornaRiquadro:
+        case TipoEvento::ImpostaMontepremi:
         case TipoEvento::RicaricaContenuti:
         case TipoEvento::ProssimaDomanda:
         case TipoEvento::Seleziona:
@@ -322,6 +326,7 @@ Esito LaScossa::su_round_in_gioco(const Evento& e, Traccia* t) {
         case TipoEvento::MostraRiquadro:
         case TipoEvento::NascondiRiquadro:
         case TipoEvento::AggiornaRiquadro:
+        case TipoEvento::ImpostaMontepremi:
         case TipoEvento::RicaricaContenuti:
         case TipoEvento::MostraDomanda:
         case TipoEvento::ConfermaGiusta:

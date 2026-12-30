@@ -78,6 +78,7 @@ Esito CicloDomanda::su_mostrata(const Evento& e, Traccia* t) {
         case TipoEvento::MostraRiquadro:
         case TipoEvento::NascondiRiquadro:
         case TipoEvento::AggiornaRiquadro:
+        case TipoEvento::ImpostaMontepremi:
         case TipoEvento::RicaricaContenuti:
         case TipoEvento::ConfermaGiusta:
         case TipoEvento::ConfermaSbagliata:
@@ -119,6 +120,7 @@ Esito CicloDomanda::su_selezionata(const Evento& e, Traccia* t) {
         case TipoEvento::MostraRiquadro:
         case TipoEvento::NascondiRiquadro:
         case TipoEvento::AggiornaRiquadro:
+        case TipoEvento::ImpostaMontepremi:
         case TipoEvento::RicaricaContenuti:
         case TipoEvento::ConfermaGiusta:
         case TipoEvento::ConfermaSbagliata:
@@ -170,6 +172,7 @@ Esito CicloDomanda::su_sbagliata(const Evento& e, Traccia* t) {
         case TipoEvento::MostraRiquadro:
         case TipoEvento::NascondiRiquadro:
         case TipoEvento::AggiornaRiquadro:
+        case TipoEvento::ImpostaMontepremi:
         case TipoEvento::RicaricaContenuti:
         case TipoEvento::ConfermaGiusta:
         case TipoEvento::ConfermaSbagliata:

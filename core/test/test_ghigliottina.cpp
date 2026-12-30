@@ -225,6 +225,54 @@ TEST_CASE("Ghigliottina: pausa generale e annulla con il timer che corre") {
     CHECK(ghigliottina(p).timer().residuo_ms() == 90000);  // fermo all'ora del clic annullato
 }
 
+TEST_CASE("Ghigliottina: montepremi solo grafico, dimezzato a ogni parola sbagliata; Annulla lo lascia dov'è") {
+    Partita p = in_gioco_ghigliottina();
+    VistaPlancia pl = vista_plancia(p);
+    bool montepremi_ammesso = false;
+    for (const EventoAmmesso& a : pl.ammessi) montepremi_ammesso |= a.tipo == TipoEvento::ImpostaMontepremi && a.arg == 0;
+    CHECK(montepremi_ammesso);
+    CHECK_FALSE(p.applica(ev(TipoEvento::ImpostaMontepremi, 0, -5)));
+    REQUIRE(p.applica(ev(TipoEvento::ImpostaMontepremi, 0, 25001)));
+    CHECK(evento_di_presentazione(ev(TipoEvento::ImpostaMontepremi, 0, 25001)));
+    CHECK_FALSE(vista_pubblico(p).ghigliottina->montepremi.has_value());  // nessun round aperto
+
+    REQUIRE(p.applica(ev(TipoEvento::ScegliCategoria, 0, 0)));
+    VistaPubblico pub = vista_pubblico(p);
+    REQUIRE(pub.ghigliottina->montepremi.has_value());
+    CHECK(*pub.ghigliottina->montepremi == 25001);
+    CHECK(pub.ghigliottina->montepremi_prima == 25001);
+
+    REQUIRE(p.applica(ev(TipoEvento::MostraDomanda, 7000)));
+    CHECK(vista_pubblico(p).ghigliottina->apertura_coppia_ms == 7000);
+    REQUIRE(p.applica(ev(TipoEvento::Seleziona, 7500, 1)));  // sbagliata: la giusta è Miele
+    REQUIRE(p.applica(ev(TipoEvento::Conferma, 8000)));
+    pub = vista_pubblico(p);
+    pl = vista_plancia(p);
+    CHECK(*pub.ghigliottina->montepremi == 12500);       // metà, per difetto all'euro
+    CHECK(pub.ghigliottina->montepremi_prima == 25001);  // a schermo fino al taglio
+    CHECK(pl.ghigliottina->montepremi == 25001);
+    CHECK(pl.ghigliottina->montepremi_attuale == 12500);
+
+    REQUIRE(p.applica(ev(TipoEvento::ProssimaDomanda, 9000)));
+    pub = vista_pubblico(p);
+    CHECK(pub.ghigliottina->apertura_coppia_ms == 9000);
+    CHECK(pub.ghigliottina->montepremi_prima == 12500);
+    REQUIRE(p.applica(ev(TipoEvento::Rivela, 9500)));  // rivelata: il montepremi non cambia
+    CHECK(*vista_pubblico(p).ghigliottina->montepremi == 12500);
+
+    // Come il riquadro: Annulla toglie l'ultimo comando di gioco e lascia il montepremi impostato dopo.
+    REQUIRE(p.applica(ev(TipoEvento::ImpostaMontepremi, 10000, 40000)));
+    REQUIRE(p.applica(ev(TipoEvento::Annulla, 11000)));
+    pub = vista_pubblico(p);
+    CHECK(pub.ghigliottina->stato_coppia == "Mostrata");
+    CHECK(*pub.ghigliottina->montepremi == 20000);
+    REQUIRE(p.applica(ev(TipoEvento::Annulla, 12000)));  // via anche la seconda coppia: in onda la sbagliata
+    pub = vista_pubblico(p);
+    CHECK(pub.ghigliottina->numero_coppia == 1);
+    CHECK(*pub.ghigliottina->montepremi == 20000);
+    CHECK(pub.ghigliottina->montepremi_prima == 40000);
+}
+
 TEST_CASE("Ghigliottina: viste; il pubblico non vede la parola giusta prima della conferma né la parola finale") {
     Partita p = in_gioco_ghigliottina();
     VistaPlancia pl = vista_plancia(p);

@@ -109,6 +109,7 @@ Esito Date::su_scelta_round(const Evento& e, Traccia* t) {
         case TipoEvento::MostraRiquadro:
         case TipoEvento::NascondiRiquadro:
         case TipoEvento::AggiornaRiquadro:
+        case TipoEvento::ImpostaMontepremi:
         case TipoEvento::RicaricaContenuti:
         case TipoEvento::MostraDomanda:
         case TipoEvento::ProssimaDomanda:
@@ -148,6 +149,7 @@ Esito Date::su_attesa_domanda(const Evento& e, Traccia* t) {
         case TipoEvento::MostraRiquadro:
         case TipoEvento::NascondiRiquadro:
         case TipoEvento::AggiornaRiquadro:
+        case TipoEvento::ImpostaMontepremi:
         case TipoEvento::RicaricaContenuti:
         case TipoEvento::ProssimaDomanda:
         case TipoEvento::Seleziona:
@@ -196,6 +198,7 @@ Esito Date::su_domanda_in_gioco(const Evento& e, Traccia* t) {
         case TipoEvento::MostraRiquadro:
         case TipoEvento::NascondiRiquadro:
         case TipoEvento::AggiornaRiquadro:
+        case TipoEvento::ImpostaMontepremi:
         case TipoEvento::RicaricaContenuti:
         case TipoEvento::MostraDomanda:
         case TipoEvento::ConfermaGiusta:
@@ -225,6 +228,7 @@ Esito Date::su_round_finito(const Evento& e, Traccia* t) {
         case TipoEvento::MostraRiquadro:
         case TipoEvento::NascondiRiquadro:
         case TipoEvento::AggiornaRiquadro:
+        case TipoEvento::ImpostaMontepremi:
         case TipoEvento::RicaricaContenuti:
         case TipoEvento::MostraDomanda:
         case TipoEvento::ProssimaDomanda:

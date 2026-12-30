@@ -106,6 +106,7 @@ Esito Estas::su_scelta_categoria(const Evento& e, Traccia* t) {
         case TipoEvento::MostraRiquadro:
         case TipoEvento::NascondiRiquadro:
         case TipoEvento::AggiornaRiquadro:
+        case TipoEvento::ImpostaMontepremi:
         case TipoEvento::RicaricaContenuti:
         case TipoEvento::Rivela:
         case TipoEvento::ConfermaGiusta:
@@ -145,6 +146,7 @@ Esito Estas::su_attesa_oggetto(const Evento& e, Traccia* t) {
         case TipoEvento::MostraRiquadro:
         case TipoEvento::NascondiRiquadro:
         case TipoEvento::AggiornaRiquadro:
+        case TipoEvento::ImpostaMontepremi:
         case TipoEvento::RicaricaContenuti:
         case TipoEvento::Rivela:
         case TipoEvento::ConfermaGiusta:
@@ -194,6 +196,7 @@ Esito Estas::su_oggetto_in_gioco(const Evento& e, Traccia* t) {
         case TipoEvento::MostraRiquadro:
         case TipoEvento::NascondiRiquadro:
         case TipoEvento::AggiornaRiquadro:
+        case TipoEvento::ImpostaMontepremi:
         case TipoEvento::RicaricaContenuti:
         case TipoEvento::ConfermaGiusta:
         case TipoEvento::ConfermaSbagliata:
@@ -226,6 +229,7 @@ Esito Estas::su_categoria_finita(const Evento& e, Traccia* t) {
         case TipoEvento::MostraRiquadro:
         case TipoEvento::NascondiRiquadro:
         case TipoEvento::AggiornaRiquadro:
+        case TipoEvento::ImpostaMontepremi:
         case TipoEvento::RicaricaContenuti:
         case TipoEvento::Rivela:
         case TipoEvento::ConfermaGiusta:
