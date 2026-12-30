@@ -13,9 +13,12 @@ Ogni modifica aggiunge una riga in **Non rilasciato**. Al rilascio quella sezion
 - **Avvio con un doppio clic sul Mac** (`sala/avvia.command`): accende Docker e il server, apre plancia e soundboard in
   Firefox e, in un Firefox a parte, gli schermi del pubblico della serata e del duello, che suonano senza bisogno di
   cliccarci sopra. Volendo, il pubblico si apre già a schermo intero sul proiettore (`MONITOR_KIOSK` in cima allo script).
+- Alla fine dell'avvio, `sala/avvia.command` mostra anche gli indirizzi per aprire pubblico, duello e plancia da un
+  altro dispositivo sulla stessa Wi-Fi: con l'IP del Mac e con il suo nome `.local`, che vale anche se l'IP cambia.
 - L'avviso della soundboard sull'audio bloccato spiega come sbloccarlo in Firefox.
 - **Suoni veri nella soundboard**: al posto di quelli di esempio ci sono i dieci effetti della serata, in tre gruppi
-  ("Invece vero" sui tasti 1–5, "Scossa" su S e F, "Altri" su R, L e M).
+  ("Invece vero" sui tasti 1–5, "Scossa" su S e F, "Altri" su R, L e M), più il sottofondo in loop "La ghigliottina"
+  (tasto G).
 - **ESA, definizione della frase**: nel riquadro della soluzione compare una definizione (per esempio "Frase celebre,
   4 parole") già prima degli indizi, in bianco e corsivo. Resta lì durante gli indizi e allo scadere del tempo; con
   "Risposta giusta" o "Rivela" la frase prende il suo posto. Si scrive nella colonna `definizione` di `mod2_esa.csv`,

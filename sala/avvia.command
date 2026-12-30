@@ -11,7 +11,8 @@
 
 set -u
 
-INDIRIZZO="http://localhost:8080"
+PORTA=8080                        # la stessa di docker-compose.yml
+INDIRIZZO="http://localhost:$PORTA"
 PROFILO="$HOME/.lascossa-firefox" # profilo del Firefox del proiettore, separato da quello di tutti i giorni
 ATTESA_DOCKER_S=120
 ATTESA_SERVER_S=180               # la prima volta, senza immagine, compose la costruisce: ci vuole di più
@@ -40,6 +41,30 @@ aspetta() { # aspetta <secondi> <comando...>: vero appena il comando riesce, fal
     sleep 1
   done
   return 1
+}
+
+# Indirizzi con cui gli altri dispositivi della stessa rete raggiungono il server: l'IP del Mac sull'interfaccia
+# della rotta predefinita (Wi-Fi o cavo) e il nome .local che macOS annuncia da solo (Bonjour), che resta
+# valido anche se il router cambia l'IP. Stampa un testo pronto da mostrare.
+indirizzi_rete() {
+  local interfaccia ip nome
+  interfaccia=$(route -n get default 2>/dev/null | awk '/interface:/ {print $2}')
+  ip=""
+  [ -n "$interfaccia" ] && ip=$(ipconfig getifaddr "$interfaccia" 2>/dev/null)
+  [ -z "$ip" ] && ip=$(ipconfig getifaddr en0 2>/dev/null || ipconfig getifaddr en1 2>/dev/null)
+  nome=$(scutil --get LocalHostName 2>/dev/null)
+
+  echo "Da un altro dispositivo sulla stessa rete (porta $PORTA aperta nel firewall del Mac):"
+  if [ -n "$ip" ]; then
+    echo "  Pubblico:    http://$ip:$PORTA/pubblico"
+    echo "  Duello:      http://$ip:$PORTA/pubblico-duello"
+    echo "  Plancia:     http://$ip:$PORTA/plancia"
+    if [ -n "$nome" ]; then
+      echo "  Oppure, con il nome del Mac: http://$nome.local:$PORTA/pubblico (e le altre pagine)"
+    fi
+  else
+    echo "  il Mac non è collegato a nessuna rete: gli schermi funzionano solo qui."
+  fi
 }
 
 # Preferenze del profilo del proiettore, riscritte a ogni avvio: Firefox legge user.js quando parte.
@@ -105,6 +130,8 @@ Pronto.
   Duelli:      $INDIRIZZO/plancia-duello
   Pubblico:    la seconda finestra di Firefox; trascinala sul proiettore e mettila a schermo intero
                (Ctrl+Cmd+F); Ctrl+Tab cambia tra serata e duello.
+
+$(indirizzi_rete)
 
 Questa finestra si può chiudere: il server continua in Docker (docker compose down per fermarlo).
 FINE
