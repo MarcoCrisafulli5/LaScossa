@@ -383,6 +383,8 @@ function ModalitaGhigliottina({ g }: { g: GhigliottinaPubblico }) {
   const visibili = inComparsa ? 1 : 2;
   // Finite le coppie il montepremi scivola sotto la colonna delle parole (30/12): a sinistra resta il timer.
   const montepremiADestra = g.stato !== "AttesaRound" && g.stato !== "CoppiaInGioco";
+  // La parola sbagliata colpisce il montepremi con peso: tutto lo schermo trema un attimo (30/12).
+  const colpo = anim?.tipo === "conferma" && !anim.giusta && anim.passo >= 2;
 
   // Classe di ogni parola della coppia; null = non più a schermo (coppia conclusa, animazione finita).
   const classeParola = (stato: StatoOpzione, i: number): string | null => {
@@ -418,7 +420,9 @@ function ModalitaGhigliottina({ g }: { g: GhigliottinaPubblico }) {
   }
 
   return (
-    <div className={`ghigliottina-pubblico${g.montepremi !== null && !montepremiADestra ? " con-montepremi" : ""}`}>
+    <div
+      className={`ghigliottina-pubblico${g.montepremi !== null && !montepremiADestra ? " con-montepremi" : ""}${colpo ? " colpo" : ""}`}
+    >
       {titolo}
       {centro && <div className="ghigliottina-centro">{centro}</div>}
       {g.stato === "CoppiaInGioco" && (

@@ -768,7 +768,7 @@ button.rivela-finale { font-size: 1.25em; padding: 0.9em 1.6em; background: var(
 }
 /* La parola "va giù" e scivola nella colonna. */
 @keyframes parola-entra {
-  0% { opacity: 0; transform: translate(-22cqw, -4cqh) scale(0.85); }
+  0% { opacity: 0; transform: translate(-22cqw, -4cqh) scale(0.95); }
   60% { opacity: 1; }
   100% { opacity: 1; transform: none; }
 }
@@ -813,7 +813,7 @@ button.rivela-finale { font-size: 1.25em; padding: 0.9em 1.6em; background: var(
 }
 @keyframes parola-rivelata {
   0% { transform: scale(1); }
-  40% { transform: scale(1.06); }
+  40% { transform: scale(1.03); }
   100% { transform: scale(1); }
 }
 @keyframes parola-esce-sinistra {
@@ -824,14 +824,25 @@ button.rivela-finale { font-size: 1.25em; padding: 0.9em 1.6em; background: var(
   to { transform: translateY(var(--caduta)); }
 }
 @keyframes parola-rimbalza {
-  0% { transform: translateY(var(--caduta)) scale(1.03, 0.94); }
-  25% { transform: translateY(calc(var(--caduta) - 8cqh)); }
-  45% { opacity: 1; transform: translateY(calc(var(--caduta) - 5cqh)); }
-  100% { opacity: 0; transform: translate(-62cqw, calc(var(--caduta) - 11cqh)) rotate(-7deg); }
+  0% { transform: translateY(var(--caduta)); }
+  25% { transform: translateY(calc(var(--caduta) - 6cqh)); }
+  45% { opacity: 1; transform: translateY(calc(var(--caduta) - 4cqh)); }
+  100% { opacity: 0; transform: translate(-62cqw, calc(var(--caduta) - 9cqh)) rotate(-3deg); }
 }
 @keyframes parola-precipita {
   0% { transform: translateY(var(--caduta)); }
-  100% { transform: translateY(calc(var(--caduta) + 60cqh)) rotate(7deg); }
+  100% { transform: translateY(calc(var(--caduta) + 60cqh)) rotate(3deg); }
+}
+
+/* La parola sbagliata colpisce il montepremi: lo schermo trema un attimo, soprattutto in verticale, e si smorza. */
+.ghigliottina-pubblico.colpo { animation: schermo-colpo 0.5s ease-out; }
+@keyframes schermo-colpo {
+  0%, 100% { transform: none; }
+  15% { transform: translate(0, 0.9cqh); }
+  30% { transform: translate(-0.3cqw, -0.5cqh); }
+  45% { transform: translate(0.25cqw, 0.35cqh); }
+  62% { transform: translate(-0.15cqw, -0.2cqh); }
+  80% { transform: translate(0, 0.1cqh); }
 }
 
 /* --- il montepremi (30/12), solo grafica: oro e arancio, in basso a sinistra sotto la coppia --- */
@@ -894,21 +905,21 @@ button.rivela-finale { font-size: 1.25em; padding: 0.9em 1.6em; background: var(
   opacity: 0;
   animation: lama-taglia 0.7s ease-out;
 }
-/* La giusta ci rimbalza sopra: il riquadro si schiaccia appena e brilla. */
+/* La giusta ci rimbalza sopra: il riquadro cede appena e brilla. */
 .montepremi-corpo.urtato { animation: montepremi-urto 0.5s ease-out; }
 
 @keyframes montepremi-entra {
-  from { opacity: 0; transform: translateY(6cqh) scale(0.9); }
+  from { opacity: 0; transform: translateY(4cqh) scale(0.96); }
   to { opacity: 1; transform: none; }
 }
 @keyframes montepremi-valore {
-  0% { transform: scale(0.7); opacity: 0.4; }
-  70% { transform: scale(1.1); opacity: 1; }
+  0% { transform: scale(0.92); opacity: 0.4; }
+  70% { transform: scale(1.03); opacity: 1; }
   100% { transform: none; }
 }
 @keyframes montepremi-urto {
   0% { transform: none; }
-  30% { transform: translateY(1.2cqh) scale(1.03, 0.93); box-shadow: 0 0 5cqw var(--rivela-luce); }
+  30% { transform: translateY(0.8cqh); box-shadow: 0 0 5cqw var(--rivela-luce); }
   100% { transform: none; }
 }
 @keyframes montepremi-rosso {
@@ -917,11 +928,11 @@ button.rivela-finale { font-size: 1.25em; padding: 0.9em 1.6em; background: var(
 }
 @keyframes meta-sinistra {
   0%, 100% { transform: none; }
-  25%, 60% { transform: translate(-2.2cqw, 1.5cqh) rotate(-5deg); }
+  25%, 60% { transform: translate(-1.5cqw, 1cqh) rotate(-2deg); }
 }
 @keyframes meta-destra {
   0%, 100% { transform: none; }
-  25%, 60% { transform: translate(2.2cqw, 1.5cqh) rotate(5deg); }
+  25%, 60% { transform: translate(1.5cqw, 1cqh) rotate(2deg); }
 }
 @keyframes lama-taglia {
   0% { opacity: 0; transform: scaleY(0); }
@@ -952,8 +963,8 @@ button.rivela-finale { font-size: 1.25em; padding: 0.9em 1.6em; background: var(
   animation: finale-entra 0.7s ease-out;
 }
 @keyframes finale-entra {
-  0% { opacity: 0; transform: scale(0.6); }
-  70% { opacity: 1; transform: scale(1.06); }
+  0% { opacity: 0; transform: scale(0.85); }
+  70% { opacity: 1; transform: scale(1.02); }
   100% { transform: none; }
 }
 

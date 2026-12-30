@@ -33,7 +33,8 @@ Ogni modifica aggiunge una riga in **Non rilasciato**. Al rilascio quella sezion
   sotto la colonna delle parole e ci resta durante il timer e la parola finale; al round dopo torna a sinistra. Le due parole della coppia entrano da
   sinistra una sotto l'altra, la seconda poco dopo la prima (`ghigliottina.comparsaParolaMs`, 800). Alla conferma la
   parola non scelta esce a sinistra; dopo la suspense la scelta cade sul montepremi: se è giusta diventa verde, ci
-  rimbalza sopra ed esce a sinistra; se è sbagliata diventa rossa, taglia il montepremi a metà e precipita in basso.
+  rimbalza sopra ed esce a sinistra; se è sbagliata diventa rossa, taglia il montepremi a metà (con un breve scossone dello schermo, come un colpo
+  pesante) e precipita in basso.
   In entrambi i casi la parola giusta compare poi nella colonna in alto a destra. Con "Rivela coppia" tutte e due le
   parole escono a sinistra, la giusta in verde, e il montepremi non cambia. Il montepremi è solo grafica: lo
   dimezza ogni parola sbagliata del round (per difetto, all'euro), riparte dal valore scritto a ogni round, e
