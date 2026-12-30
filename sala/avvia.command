@@ -1,7 +1,8 @@
 #!/bin/bash
 # Avvio della serata sul Mac della sala: doppio clic in Finder.
 #
-# 1. apre Docker Desktop e avvia il server (docker compose up -d, l'immagine dev'essere già pronta);
+# 1. apre Docker Desktop, ricostruisce l'immagine se il codice è cambiato (docker compose build: con la cache di
+#    Docker, a codice invariato bastano pochi secondi) e avvia il server (docker compose up -d);
 # 2. apre plancia e soundboard nel Firefox di tutti i giorni;
 # 3. apre gli schermi del pubblico (serata e duello, in due schede) in un Firefox a parte, con un profilo
 #    suo in cui l'audio può partire senza clic (media.autoplay.default = 0 nel suo user.js). In sala si
@@ -15,7 +16,7 @@ PORTA=8080                        # la stessa di docker-compose.yml
 INDIRIZZO="http://localhost:$PORTA"
 PROFILO="$HOME/.lascossa-firefox" # profilo del Firefox del proiettore, separato da quello di tutti i giorni
 ATTESA_DOCKER_S=120
-ATTESA_SERVER_S=180               # la prima volta, senza immagine, compose la costruisce: ci vuole di più
+ATTESA_SERVER_S=180               # margine largo: dopo la build il server parte in pochi secondi
 
 # Schermo intero senza barre (modalità kiosk) sul monitor indicato, contando da 0: per esempio 1 per il
 # proiettore come secondo schermo. Vuoto = finestra normale, da portare a schermo intero con Ctrl+Cmd+F.
@@ -99,8 +100,18 @@ echo "Avvio Docker Desktop..."
 open -a Docker
 aspetta "$ATTESA_DOCKER_S" docker info || errore "Docker Desktop non ha risposto entro $ATTESA_DOCKER_S secondi"
 
+# La cache di Docker rifà solo i passaggi i cui file sono cambiati: dopo un git pull o una modifica senza
+# rilascio (stesso tag) l'immagine si aggiorna da sola. Se la build fallisce si parte con l'immagine che c'è.
+echo "Controllo l'immagine (se il codice è cambiato la ricostruisco: qualche minuto)..."
+if ! docker compose build; then
+  echo
+  echo "ATTENZIONE: la ricostruzione non è riuscita, avvio l'immagine che c'è già (il codice potrebbe essere vecchio)."
+  echo
+fi
+
 echo "Avvio il server..."
-docker compose up -d || errore "docker compose up non è riuscito (vedi sopra)"
+# Se l'immagine è cambiata compose ricrea il container; altrimenti lo lascia acceso e la partita continua.
+docker compose up -d --no-build || errore "docker compose up non è riuscito (vedi sopra)"
 aspetta "$ATTESA_SERVER_S" curl -fs "$INDIRIZZO/plancia" ||
   errore "il server non risponde su $INDIRIZZO (docker compose logs per vedere perché)"
 

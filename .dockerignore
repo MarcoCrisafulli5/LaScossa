@@ -8,3 +8,10 @@ dati/partite
 *.md
 !web/**/*.md
 sala
+# file di sala che l'immagine non usa (suoni e foto possono essere grandi)
+dati/suoni
+dati/foto
+dati/duelli
+.scratch
+.impeccable
+*.zip

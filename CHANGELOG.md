@@ -15,6 +15,9 @@ Ogni modifica aggiunge una riga in **Non rilasciato**. Al rilascio quella sezion
   cliccarci sopra. Volendo, il pubblico si apre già a schermo intero sul proiettore (`MONITOR_KIOSK` in cima allo script).
 - Alla fine dell'avvio, `sala/avvia.command` mostra anche gli indirizzi per aprire pubblico, duello e plancia da un
   altro dispositivo sulla stessa Wi-Fi: con l'IP del Mac e con il suo nome `.local`, che vale anche se l'IP cambia.
+- `sala/avvia.command` si accorge da solo se il codice è cambiato (per esempio dopo un aggiornamento) e ricostruisce
+  l'immagine prima di avviare il server: a codice invariato ci mette pochi secondi, altrimenti qualche minuto. Se la
+  ricostruzione non riesce, avvisa e parte con la versione che c'era.
 - L'avviso della soundboard sull'audio bloccato spiega come sbloccarlo in Firefox.
 - **Suoni veri nella soundboard**: al posto di quelli di esempio ci sono i dieci effetti della serata, in tre gruppi
   ("Invece vero" sui tasti 1–5, "Scossa" su S e F, "Altri" su R, L e M), più il sottofondo in loop "La ghigliottina"
